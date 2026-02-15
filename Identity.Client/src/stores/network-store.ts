@@ -1,7 +1,8 @@
 import { defineStore } from 'pinia'
 
 export const useNetworkStore = defineStore('network-store', () => {
-  const envUrl = 'http://localhost:3000'
+  // const envUrl = 'http://localhost:3000'
+  const envUrl = import.meta.env.VITE_API_URL
   // env.VITE_API_URL = "http://localhost:3000";
   function getBaseUrl(url?: string, defaultUrl?: string | undefined | null) {
     return transformBaseUrl(envUrl ?? defaultUrl ?? url)

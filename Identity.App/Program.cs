@@ -29,9 +29,21 @@ builder
     .ConfigureSwagger()
     .ConfigureReverseProxySupport();
 
+builder.Services.AddPasskeySupport(builder.Configuration);
+
+builder.Services
+    .AddDistributedMemoryCache();
 
 builder.Services
     .AddAntiforgery();
+
+builder.Services
+    .AddSession(options =>
+    {
+        options.IdleTimeout = TimeSpan.FromMinutes(10);
+        options.Cookie.HttpOnly = true;
+        options.Cookie.IsEssential = true;
+    });
 
 builder.Services
     .AddDatabaseDeveloperPageExceptionFilter();
@@ -46,6 +58,7 @@ app.UseUrlsFromConfig();
 
 
 app.UseReverseProxySupport();
+app.UseSession();
 app.UseOpenIddict();
 app.UseAntiforgery();
 app.UseAuthentication();
