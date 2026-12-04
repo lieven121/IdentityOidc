@@ -24,22 +24,22 @@ interface Emits {
 
 const emit = defineEmits<Emits>()
 
+const { t } = useTranslation('admin-apps')
 const adminClient = new AdminClient()
 const { ask, confirm } = useConfirmDialog()
 
-const clientTypes = [
+const clientTypes = computed(() => [
   {
-    label: 'Public',
+    label: t('type.public'),
     value: 'public',
-    description: 'Browser and mobile apps. No secret; PKCE is always required.',
+    description: t('type.public.description'),
   },
   {
-    label: 'Confidential',
+    label: t('type.confidential'),
     value: 'confidential',
-    description:
-      'Server-side apps and services that can keep a secret. Also allows client credentials.',
+    description: t('type.confidential.description'),
   },
-]
+])
 
 const form = reactive({
   clientId: '',
@@ -123,7 +123,7 @@ const save = async () => {
     visible.value = false
     emit('saved', result?.clientSecret ? result : null)
   } catch (error) {
-    errorMessage.value = apiErrorMessage(error, 'The application could not be saved.')
+    errorMessage.value = apiErrorMessage(error, t('dialog.save-failed'))
     console.error('Failed to save application:', error)
   } finally {
     isSaving.value = false
@@ -138,21 +138,20 @@ const changeSecret = async (custom: boolean) => {
   let clientSecret: string | undefined
   if (custom) {
     const value = await ask({
-      title: 'Set Client Secret',
-      message:
-        'Enter a new secret of at least 24 characters. The current secret stops working immediately.',
-      confirm: { text: 'Set Secret', severity: 'warning' },
-      cancel: { text: 'Cancel', severity: 'secondary' },
-      input: { label: 'New client secret', type: 'password', autocomplete: 'new-password' },
+      title: t('secret.set.title'),
+      message: t('secret.set.message'),
+      confirm: { text: t('secret.set.submit'), severity: 'warning' },
+      cancel: { text: t('common:cancel'), severity: 'secondary' },
+      input: { label: t('secret.set.label'), type: 'password', autocomplete: 'new-password' },
     })
     if (value === null) return
     clientSecret = value
   } else {
     const confirmed = await confirm({
-      title: 'Regenerate Client Secret',
-      message: `Generate a new secret for "${app.displayName ?? app.clientId}"? The current secret stops working immediately, so update the application's configuration right away.`,
-      confirm: { text: 'Regenerate', severity: 'warning' },
-      cancel: { text: 'Cancel', severity: 'secondary' },
+      title: t('secret.regenerate.title'),
+      message: t('secret.regenerate.message', { name: app.displayName ?? app.clientId }),
+      confirm: { text: t('secret.regenerate.submit'), severity: 'warning' },
+      cancel: { text: t('common:cancel'), severity: 'secondary' },
     })
     if (!confirmed) return
   }
@@ -166,7 +165,7 @@ const changeSecret = async (custom: boolean) => {
     visible.value = false
     emit('saved', result)
   } catch (error) {
-    errorMessage.value = apiErrorMessage(error, 'The secret could not be changed.')
+    errorMessage.value = apiErrorMessage(error, t('secret.failed'))
     console.error('Failed to change secret:', error)
   } finally {
     isChangingSecret.value = false
@@ -177,22 +176,21 @@ const changeSecret = async (custom: boolean) => {
 <template>
   <Dialog
     v-model:visible="visible"
-    :header="isNew ? 'Register Application' : application?.displayName || application?.clientId"
+    :header="isNew ? t('dialog.register-title') : application?.displayName || application?.clientId"
     :modal="true"
     :style="{ width: '50rem' }"
     :breakpoints="{ '960px': '75vw', '640px': '90vw' }"
   >
     <form class="app-form" @submit.prevent="save">
       <Message v-if="readOnly" severity="info" :closable="false">
-        This application is managed by configuration (OpenIddict:ApplicationConfigs) and is
-        recreated on every start, so it can't be changed here.
+        {{ t('dialog.read-only') }}
       </Message>
       <Message v-if="errorMessage" severity="error" :closable="false">
         {{ errorMessage }}
       </Message>
 
       <div class="field">
-        <label for="app-display-name">Display name</label>
+        <label for="app-display-name">{{ t('field.display-name') }}</label>
         <InputText
           id="app-display-name"
           v-model="form.displayName"
@@ -202,7 +200,7 @@ const changeSecret = async (custom: boolean) => {
       </div>
 
       <div class="field">
-        <label for="app-client-id">Client ID</label>
+        <label for="app-client-id">{{ t('field.client-id') }}</label>
         <InputText
           id="app-client-id"
           v-model="form.clientId"
@@ -210,11 +208,11 @@ const changeSecret = async (custom: boolean) => {
           placeholder="my-application"
           maxlength="100"
         />
-        <small v-if="isNew">Letters, digits, '.', '_' or '-'. Can't be changed later.</small>
+        <small v-if="isNew">{{ t('field.client-id.hint') }}</small>
       </div>
 
       <div class="field">
-        <label>Client type</label>
+        <label>{{ t('field.client-type') }}</label>
         <SelectButton
           v-model="form.clientType"
           :options="clientTypes"
@@ -223,21 +221,19 @@ const changeSecret = async (custom: boolean) => {
           :allow-empty="false"
           :disabled="readOnly"
         />
-        <small>{{ clientTypes.find((t) => t.value === form.clientType)?.description }}</small>
+        <small>{{ clientTypes.find((type) => type.value === form.clientType)?.description }}</small>
         <small v-if="switchingToConfidential" class="warn">
-          A client secret will be generated when you save.
+          {{ t('field.client-type.secret-on-save') }}
         </small>
       </div>
 
       <div class="field checkbox-field">
         <Checkbox v-model="form.pkce" input-id="app-pkce" binary :disabled="readOnly || isPublic" />
-        <label for="app-pkce"
-          >Require PKCE{{ isPublic ? ' (always on for public clients)' : '' }}</label
-        >
+        <label for="app-pkce">{{ isPublic ? t('field.pkce.public') : t('field.pkce') }}</label>
       </div>
 
       <div class="field">
-        <label for="app-redirect-uris">Redirect URIs</label>
+        <label for="app-redirect-uris">{{ t('field.redirect-uris') }}</label>
         <Textarea
           id="app-redirect-uris"
           v-model="form.redirectUris"
@@ -246,11 +242,11 @@ const changeSecret = async (custom: boolean) => {
           :disabled="readOnly"
           placeholder="https://app.example.com/oidc"
         />
-        <small>One absolute URI per line.</small>
+        <small>{{ t('field.redirect-uris.hint') }}</small>
       </div>
 
       <div class="field">
-        <label for="app-logout-uris">Post-logout redirect URIs</label>
+        <label for="app-logout-uris">{{ t('field.post-logout-uris') }}</label>
         <Textarea
           id="app-logout-uris"
           v-model="form.postLogoutRedirectUris"
@@ -262,61 +258,58 @@ const changeSecret = async (custom: boolean) => {
       </div>
 
       <div class="field">
-        <label for="app-scopes">Scopes</label>
+        <label for="app-scopes">{{ t('field.scopes') }}</label>
         <MultiSelect
           id="app-scopes"
           v-model="form.scopes"
           :options="scopeOptions"
           display="chip"
           filter
-          placeholder="No additional scopes"
+          :placeholder="t('scopes.none')"
           :disabled="readOnly"
         />
         <InputGroup v-if="!readOnly">
           <InputText
             v-model="customScope"
-            placeholder="New scope name"
+            :placeholder="t('scopes.new')"
             @keydown.enter.prevent="addCustomScope"
           />
           <Button
-            label="Add scope"
+            :label="t('scopes.add')"
             icon="fa-duotone fa-plus"
             severity="secondary"
             :disabled="!customScope.trim()"
             @click="addCustomScope"
           />
         </InputGroup>
-        <small>
-          openid, offline_access, email, profile and roles are always allowed. The admin scope
-          grants the External API to confidential clients.
-        </small>
+        <small>{{ t('scopes.hint') }}</small>
       </div>
 
       <div class="field">
-        <label for="app-roles">Required roles</label>
+        <label for="app-roles">{{ t('field.required-roles') }}</label>
         <MultiSelect
           id="app-roles"
           v-model="form.requiredRoles"
           :options="roles"
           display="chip"
-          placeholder="Any signed-in user"
+          :placeholder="t('roles.any-user')"
           :disabled="readOnly"
         />
-        <small>Users need at least one of these roles to sign in to this application.</small>
+        <small>{{ t('roles.hint') }}</small>
       </div>
 
       <div
         v-if="!isNew && !readOnly && savedAsConfidential && !isPublic"
         class="field secret-field"
       >
-        <label>Client secret</label>
+        <label>{{ t('field.client-secret') }}</label>
         <div class="secret-row">
-          <Tag value="Secret set" severity="success" icon="fa-duotone fa-lock" />
-          <span class="hint">Stored hashed; it can be replaced but not viewed.</span>
+          <Tag :value="t('secret.is-set')" severity="success" icon="fa-duotone fa-lock" />
+          <span class="hint">{{ t('secret.hint') }}</span>
         </div>
         <div class="secret-actions">
           <Button
-            label="Regenerate secret"
+            :label="t('secret.regenerate.button')"
             icon="fa-duotone fa-arrows-rotate"
             severity="warning"
             outlined
@@ -325,7 +318,7 @@ const changeSecret = async (custom: boolean) => {
             @click="changeSecret(false)"
           />
           <Button
-            label="Set custom secret"
+            :label="t('secret.set.button')"
             icon="fa-duotone fa-pen"
             severity="secondary"
             outlined
@@ -342,14 +335,14 @@ const changeSecret = async (custom: boolean) => {
 
     <template #footer>
       <Button
-        :label="readOnly ? 'Close' : 'Cancel'"
+        :label="readOnly ? t('common:close') : t('common:cancel')"
         severity="secondary"
         text
         @click="visible = false"
       />
       <Button
         v-if="!readOnly"
-        :label="isNew ? 'Register' : 'Save'"
+        :label="isNew ? t('dialog.register') : t('common:save')"
         severity="success"
         :loading="isSaving"
         :disabled="!form.displayName.trim() || (isNew && !form.clientId.trim())"

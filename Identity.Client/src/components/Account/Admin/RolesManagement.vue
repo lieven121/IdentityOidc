@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import {
   AdminClient,
+  BulkRolesDto,
   RoleInfo,
   RoleMemberDto,
   RoleNameDto,
@@ -8,13 +9,18 @@ import {
   UsersFilter,
 } from '@/resources/api-clients/identity-api-client'
 import { apiErrorMessage, useConfirmDialog } from '@/utils/dialogs'
+import { useToast } from 'primevue'
 
+const { t } = useTranslation('admin-roles')
+const toast = useToast()
 const adminClient = new AdminClient()
 const { ask, confirm } = useConfirmDialog()
 
+const notify = (severity: 'success' | 'warn' | 'error', summary: string, detail?: string) =>
+  toast.add({ severity, summary, detail, life: 4000, group: 'notifications' })
+
 const roles = ref<RoleInfo[]>([])
 const isLoading = ref(false)
-const errorMessage = ref<string | null>(null)
 const busyRole = ref<string | null>(null)
 const search = ref('')
 
@@ -27,10 +33,10 @@ const selectedRole = ref<RoleInfo | null>(null)
 const showRoleDialog = ref(false)
 const members = ref<RoleMemberDto[]>([])
 const isLoadingMembers = ref(false)
-const memberError = ref<string | null>(null)
 const busyMemberId = ref<string | null>(null)
-const userQuery = ref<UserDto | string | null>(null)
+const usersToAdd = ref<UserDto[]>([])
 const userSuggestions = ref<UserDto[]>([])
+const isAddingMembers = ref(false)
 
 const loadRoles = async () => {
   isLoading.value = true
@@ -38,6 +44,7 @@ const loadRoles = async () => {
     roles.value = (await adminClient.admin_GetAllRoles()) ?? []
   } catch (error) {
     console.error('Failed to load roles:', error)
+    notify('error', t('toast.load-failed'))
   } finally {
     isLoading.value = false
   }
@@ -47,68 +54,70 @@ onMounted(() => {
   loadRoles()
 })
 
-const roleNameInput = { label: 'Role name', placeholder: 'Support' }
+const roleNameInput = computed(() => ({
+  label: t('name.label'),
+  placeholder: t('name.placeholder'),
+}))
 
 const createRole = async () => {
-  errorMessage.value = null
   const name = await ask({
-    title: 'Create Role',
-    message: "Letters, digits, spaces, '.', '_' or '-'.",
-    confirm: { text: 'Create', severity: 'success' },
-    cancel: { text: 'Cancel', severity: 'secondary' },
-    input: roleNameInput,
+    title: t('create.title'),
+    message: t('name.rules'),
+    confirm: { text: t('create.submit'), severity: 'success' },
+    cancel: { text: t('common:cancel'), severity: 'secondary' },
+    input: roleNameInput.value,
   })
   if (name === null) return
 
   try {
     await adminClient.admin_CreateRole(new RoleNameDto({ name }))
+    notify('success', t('toast.created', { name }))
     await loadRoles()
   } catch (error) {
-    errorMessage.value = apiErrorMessage(error, 'The role could not be created.')
+    notify('error', apiErrorMessage(error, t('toast.create-failed')))
   }
 }
 
 const renameRole = async (role: RoleInfo) => {
-  errorMessage.value = null
   const name = await ask({
-    title: `Rename "${role.name}"`,
-    message:
-      'Users keep the role under its new name, and applications that require it are updated. Signed-in users pick up the new name on their next token refresh.',
-    confirm: { text: 'Rename', severity: 'primary' },
-    cancel: { text: 'Cancel', severity: 'secondary' },
-    input: roleNameInput,
+    title: t('rename.title', { name: role.name }),
+    message: t('rename.message'),
+    confirm: { text: t('rename.submit'), severity: 'primary' },
+    cancel: { text: t('common:cancel'), severity: 'secondary' },
+    input: roleNameInput.value,
   })
   if (name === null) return
 
   busyRole.value = role.id
   try {
     await adminClient.admin_RenameRole(role.name, new RoleNameDto({ name }))
+    notify('success', t('toast.renamed', { name }))
     await loadRoles()
   } catch (error) {
-    errorMessage.value = apiErrorMessage(error, 'The role could not be renamed.')
+    notify('error', apiErrorMessage(error, t('toast.rename-failed')))
   } finally {
     busyRole.value = null
   }
 }
 
 const deleteRole = async (role: RoleInfo) => {
-  errorMessage.value = null
   const confirmed = await confirm({
-    title: 'Delete Role',
+    title: t('delete.title'),
     message: role.userCount
-      ? `Delete "${role.name}"? It is removed from ${role.userCount} user(s). This can't be undone.`
-      : `Delete "${role.name}"? This can't be undone.`,
-    confirm: { text: 'Yes, Delete', severity: 'danger' },
-    cancel: { text: 'Cancel', severity: 'secondary' },
+      ? t('delete.message-members', { name: role.name, count: role.userCount })
+      : t('delete.message', { name: role.name }),
+    confirm: { text: t('delete.submit'), severity: 'danger' },
+    cancel: { text: t('common:cancel'), severity: 'secondary' },
   })
   if (!confirmed) return
 
   busyRole.value = role.id
   try {
     await adminClient.admin_DeleteRole(role.name)
+    notify('success', t('toast.deleted', { name: role.name }))
     await loadRoles()
   } catch (error) {
-    errorMessage.value = apiErrorMessage(error, 'The role could not be deleted.')
+    notify('error', apiErrorMessage(error, t('toast.delete-failed')))
   } finally {
     busyRole.value = null
   }
@@ -130,50 +139,73 @@ const loadMembers = async () => {
 const viewRole = async (role: RoleInfo) => {
   selectedRole.value = role
   members.value = []
-  memberError.value = null
-  userQuery.value = null
+  usersToAdd.value = []
   showRoleDialog.value = true
   await loadMembers()
 }
 
+// The AutoComplete has its own delay; the server search matches email or username.
+let searchId = 0
 const searchUsers = async (event: { query: string }) => {
+  const id = ++searchId
   try {
     const page = await adminClient.admin_GetUsersSearch(
-      new UsersFilter({ email: event.query, username: '', page: 0, pageSize: 10 }),
+      new UsersFilter({ search: event.query, page: 0, pageSize: 10 }),
     )
-    const memberIds = new Set(members.value.map((m) => m.id))
-    userSuggestions.value = (page?.items ?? []).filter((u) => u.id && !memberIds.has(u.id))
+    if (id !== searchId) return
+    const excluded = new Set([
+      ...members.value.map((m) => m.id),
+      ...usersToAdd.value.map((u) => u.id),
+    ])
+    userSuggestions.value = (page?.items ?? []).filter((u) => u.id && !excluded.has(u.id))
   } catch (error) {
     console.error('Failed to search users:', error)
     userSuggestions.value = []
   }
 }
 
-const addMember = async () => {
-  const user = userQuery.value
-  if (!selectedRole.value || !user || typeof user === 'string' || !user.id) return
-  memberError.value = null
-  busyMemberId.value = user.id
+const addMembers = async () => {
+  const role = selectedRole.value
+  const users = usersToAdd.value.filter((u) => typeof u === 'object' && u.id)
+  if (!role || users.length === 0) return
+  isAddingMembers.value = true
   try {
-    await adminClient.admin_AddUserToRoleById(user.id, selectedRole.value.name)
-    userQuery.value = null
+    const results =
+      (await adminClient.admin_BulkChangeRoles(
+        new BulkRolesDto({ userIds: users.map((u) => u.id!), add: [role.name], remove: [] }),
+      )) ?? []
+    const failed = results.filter((r) => !r.succeeded)
+    if (failed.length === 0) {
+      notify('success', t('toast.members-added', { count: results.length }))
+    } else {
+      notify(
+        'warn',
+        t('toast.members-partial', {
+          succeeded: results.length - failed.length,
+          failed: failed.length,
+        }),
+        [...new Set(failed.map((r) => t(`admin-users:bulk.error.${r.error ?? 'failed'}`)))].join(
+          ' ',
+        ),
+      )
+    }
+    usersToAdd.value = []
     await Promise.all([loadMembers(), loadRoles()])
   } catch (error) {
-    memberError.value = apiErrorMessage(error, 'The user could not be added to the role.')
+    notify('error', apiErrorMessage(error, t('toast.member-add-failed')))
   } finally {
-    busyMemberId.value = null
+    isAddingMembers.value = false
   }
 }
 
 const removeMember = async (member: RoleMemberDto) => {
   if (!selectedRole.value) return
-  memberError.value = null
   busyMemberId.value = member.id
   try {
     await adminClient.admin_RemoveUserFromRoleById(member.id, selectedRole.value.name)
     await Promise.all([loadMembers(), loadRoles()])
   } catch (error) {
-    memberError.value = apiErrorMessage(error, 'The user could not be removed from the role.')
+    notify('error', apiErrorMessage(error, t('toast.member-remove-failed')))
   } finally {
     busyMemberId.value = null
   }
@@ -186,10 +218,10 @@ const removeMember = async (member: RoleMemberDto) => {
       <div class="card-header with-actions">
         <div class="title-section">
           <i class="fa-duotone fa-key"></i>
-          <h1>Role Management</h1>
+          <h1>{{ t('title') }}</h1>
         </div>
         <Button
-          label="Create Role"
+          :label="t('create.button')"
           icon="fa-duotone fa-plus"
           severity="success"
           @click="createRole"
@@ -198,16 +230,13 @@ const removeMember = async (member: RoleMemberDto) => {
     </template>
     <template #content>
       <div class="roles-content">
-        <p class="section-description">
-          Define and manage roles to control user permissions and access levels across the platform.
-          Roles defined in configuration can't be renamed or deleted.
-        </p>
+        <p class="section-description">{{ t('description') }}</p>
 
         <InputGroup class="search-bar">
           <InputGroupAddon>
             <i class="fa-duotone fa-magnifying-glass"></i>
           </InputGroupAddon>
-          <InputText v-model="search" placeholder="Search roles" />
+          <InputText v-model="search" :placeholder="t('search.placeholder')" />
           <InputGroupAddon v-if="search">
             <Button
               icon="fa-duotone fa-xmark"
@@ -219,13 +248,9 @@ const removeMember = async (member: RoleMemberDto) => {
           </InputGroupAddon>
         </InputGroup>
 
-        <Message v-if="errorMessage" severity="error" :closable="false" class="error-message">
-          {{ errorMessage }}
-        </Message>
-
         <div v-if="isLoading && roles.length === 0" class="loading-state">
           <ProgressSpinner />
-          <p>Loading roles...</p>
+          <p>{{ t('loading') }}</p>
         </div>
 
         <template v-else>
@@ -238,11 +263,11 @@ const removeMember = async (member: RoleMemberDto) => {
                   <h3>{{ role.name }}</h3>
                   <span class="user-count">
                     <i class="fa-duotone fa-users"></i>
-                    {{ role.userCount }} {{ role.userCount === 1 ? 'user' : 'users' }}
+                    {{ t('user-count', { count: role.userCount }) }}
                   </span>
                   <Tag
                     v-if="role.isConfigManaged"
-                    value="Managed by configuration"
+                    :value="t('config-managed')"
                     severity="secondary"
                     icon="fa-duotone fa-lock"
                   />
@@ -254,7 +279,7 @@ const removeMember = async (member: RoleMemberDto) => {
                     rounded
                     severity="info"
                     @click="viewRole(role)"
-                    v-tooltip.top="'Members'"
+                    v-tooltip.top="t('members.tooltip')"
                   />
                   <template v-if="!role.isConfigManaged">
                     <Button
@@ -264,7 +289,7 @@ const removeMember = async (member: RoleMemberDto) => {
                       severity="secondary"
                       :disabled="busyRole === role.id"
                       @click="renameRole(role)"
-                      v-tooltip.top="'Rename'"
+                      v-tooltip.top="t('rename.tooltip')"
                     />
                     <Button
                       icon="fa-duotone fa-trash"
@@ -273,7 +298,7 @@ const removeMember = async (member: RoleMemberDto) => {
                       severity="danger"
                       :loading="busyRole === role.id"
                       @click="deleteRole(role)"
-                      v-tooltip.top="'Delete'"
+                      v-tooltip.top="t('delete.tooltip')"
                     />
                   </template>
                 </div>
@@ -283,7 +308,7 @@ const removeMember = async (member: RoleMemberDto) => {
 
           <div v-if="filteredRoles.length === 0" class="empty-state">
             <i class="fa-duotone fa-key"></i>
-            <p>{{ search ? `No roles match "${search}"` : 'No roles found' }}</p>
+            <p>{{ search ? t('search.no-match', { search }) : t('empty') }}</p>
           </div>
         </template>
       </div>
@@ -293,22 +318,20 @@ const removeMember = async (member: RoleMemberDto) => {
   <!-- Role Members Dialog -->
   <Dialog
     v-model:visible="showRoleDialog"
-    :header="selectedRole ? `${selectedRole.name} members` : 'Role Members'"
+    :header="selectedRole ? t('members.title', { name: selectedRole.name }) : ''"
     :modal="true"
     :style="{ width: '50rem' }"
     :breakpoints="{ '960px': '75vw', '640px': '90vw' }"
   >
     <div class="role-details">
-      <Message v-if="memberError" severity="error" :closable="false">
-        {{ memberError }}
-      </Message>
-
       <div class="add-member">
         <AutoComplete
-          v-model="userQuery"
+          v-model="usersToAdd"
           :suggestions="userSuggestions"
           option-label="email"
-          placeholder="Search users by email"
+          :placeholder="t('members.search')"
+          :delay="300"
+          multiple
           force-selection
           fluid
           @complete="searchUsers"
@@ -321,13 +344,11 @@ const removeMember = async (member: RoleMemberDto) => {
           </template>
         </AutoComplete>
         <Button
-          label="Add"
+          :label="t('members.add')"
           icon="fa-duotone fa-user-plus"
-          :disabled="!userQuery || typeof userQuery === 'string'"
-          :loading="
-            !!busyMemberId && typeof userQuery === 'object' && userQuery?.id === busyMemberId
-          "
-          @click="addMember"
+          :disabled="usersToAdd.length === 0"
+          :loading="isAddingMembers"
+          @click="addMembers"
         />
       </div>
 
@@ -343,12 +364,10 @@ const removeMember = async (member: RoleMemberDto) => {
           </div>
           <Tag
             v-if="member.isConfigManaged"
-            value="Configured user"
+            :value="t('members.config-user')"
             severity="secondary"
             icon="fa-duotone fa-lock"
-            v-tooltip.top="
-              'Roles of users in OpenIddict:Users are re-synced from configuration on every start.'
-            "
+            v-tooltip.top="t('members.config-user-hint')"
           />
           <Button
             v-else
@@ -358,12 +377,12 @@ const removeMember = async (member: RoleMemberDto) => {
             severity="danger"
             :loading="busyMemberId === member.id"
             @click="removeMember(member)"
-            v-tooltip.top="'Remove from role'"
+            v-tooltip.top="t('members.remove')"
           />
         </li>
       </ul>
 
-      <p v-else class="no-members">No users have this role.</p>
+      <p v-else class="no-members">{{ t('members.empty') }}</p>
     </div>
   </Dialog>
 </template>
@@ -386,10 +405,6 @@ const removeMember = async (member: RoleMemberDto) => {
 
 .search-bar {
   margin: 1rem 0 0.5rem;
-}
-
-.error-message {
-  margin: 1rem 0;
 }
 
 .role-section {

@@ -8,15 +8,20 @@ import {
   ApplicationSecretDto,
 } from '@/resources/api-clients/identity-api-client'
 import { apiErrorMessage, useConfirmDialog } from '@/utils/dialogs'
+import { useToast } from 'primevue'
 
+const { t } = useTranslation('admin-apps')
+const toast = useToast()
 const adminClient = new AdminClient()
 const { confirm } = useConfirmDialog()
+
+const notify = (severity: 'success' | 'error', summary: string) =>
+  toast.add({ severity, summary, life: 4000, group: 'notifications' })
 
 const applications = ref<ApplicationDto[]>([])
 const roles = ref<string[]>([])
 const scopes = ref<string[]>([])
 const isLoading = ref(false)
-const errorMessage = ref<string | null>(null)
 const deletingId = ref<string | null>(null)
 const search = ref('')
 
@@ -53,6 +58,7 @@ const loadApplications = async () => {
     scopes.value = allScopes ?? []
   } catch (error) {
     console.error('Failed to load applications:', error)
+    notify('error', t('toast.load-failed'))
   } finally {
     isLoading.value = false
   }
@@ -63,18 +69,17 @@ onMounted(() => {
 })
 
 const viewApplication = (app: ApplicationDto) => {
-  errorMessage.value = null
   selectedApp.value = app
   showAppDialog.value = true
 }
 
 const createApplication = () => {
-  errorMessage.value = null
   selectedApp.value = null
   showAppDialog.value = true
 }
 
 const handleSaved = async (secret: ApplicationSecretDto | null) => {
+  notify('success', t('toast.saved'))
   if (secret?.clientSecret) {
     issuedSecret.value = secret
     showSecretDialog.value = true
@@ -83,21 +88,21 @@ const handleSaved = async (secret: ApplicationSecretDto | null) => {
 }
 
 const deleteApplication = async (app: ApplicationDto) => {
-  errorMessage.value = null
   const confirmed = await confirm({
-    title: 'Delete Application',
-    message: `Delete "${app.displayName ?? app.clientId}"? Its tokens and authorizations are revoked and it can no longer sign users in. This can't be undone.`,
-    confirm: { text: 'Yes, Delete', severity: 'danger' },
-    cancel: { text: 'Cancel', severity: 'secondary' },
+    title: t('delete.title'),
+    message: t('delete.message', { name: app.displayName ?? app.clientId }),
+    confirm: { text: t('delete.submit'), severity: 'danger' },
+    cancel: { text: t('common:cancel'), severity: 'secondary' },
   })
   if (!confirmed) return
 
   deletingId.value = app.clientId
   try {
     await adminClient.admin_DeleteApplication(app.clientId)
+    notify('success', t('toast.deleted', { name: app.displayName ?? app.clientId }))
     await loadApplications()
   } catch (error) {
-    errorMessage.value = apiErrorMessage(error, 'The application could not be deleted.')
+    notify('error', apiErrorMessage(error, t('toast.delete-failed')))
     console.error('Failed to delete application:', error)
   } finally {
     deletingId.value = null
@@ -111,10 +116,10 @@ const deleteApplication = async (app: ApplicationDto) => {
       <div class="card-header with-actions">
         <div class="title-section">
           <i class="fa-duotone fa-box"></i>
-          <h1>Application Management</h1>
+          <h1>{{ t('title') }}</h1>
         </div>
         <Button
-          label="Register Application"
+          :label="t('register')"
           icon="fa-duotone fa-plus"
           severity="success"
           @click="createApplication"
@@ -123,16 +128,13 @@ const deleteApplication = async (app: ApplicationDto) => {
     </template>
     <template #content>
       <div class="apps-content">
-        <p class="section-description">
-          Manage OAuth/OIDC applications, client credentials, and redirect URIs for integrated
-          services. Applications defined in configuration are read-only.
-        </p>
+        <p class="section-description">{{ t('description') }}</p>
 
         <InputGroup class="search-bar">
           <InputGroupAddon>
             <i class="fa-duotone fa-magnifying-glass"></i>
           </InputGroupAddon>
-          <InputText v-model="search" placeholder="Search by name, client ID, scope or role" />
+          <InputText v-model="search" :placeholder="t('search.placeholder')" />
           <InputGroupAddon v-if="search">
             <Button
               icon="fa-duotone fa-xmark"
@@ -144,13 +146,9 @@ const deleteApplication = async (app: ApplicationDto) => {
           </InputGroupAddon>
         </InputGroup>
 
-        <Message v-if="errorMessage" severity="error" :closable="false" class="error-message">
-          {{ errorMessage }}
-        </Message>
-
         <div v-if="isLoading && applications.length === 0" class="loading-state">
           <ProgressSpinner />
-          <p>Loading applications...</p>
+          <p>{{ t('loading') }}</p>
         </div>
 
         <template v-else>
@@ -162,12 +160,14 @@ const deleteApplication = async (app: ApplicationDto) => {
                 <div class="subsection-title">
                   <h3>{{ app.displayName || app.clientId }}</h3>
                   <Tag
-                    :value="app.clientType === 'confidential' ? 'Confidential' : 'Public'"
+                    :value="
+                      app.clientType === 'confidential' ? t('type.confidential') : t('type.public')
+                    "
                     :severity="app.clientType === 'confidential' ? 'warn' : 'info'"
                   />
                   <Tag
                     v-if="app.isConfigManaged"
-                    value="Managed by configuration"
+                    :value="t('config-managed')"
                     severity="secondary"
                     icon="fa-duotone fa-lock"
                   />
@@ -179,7 +179,7 @@ const deleteApplication = async (app: ApplicationDto) => {
                     rounded
                     severity="info"
                     @click="viewApplication(app)"
-                    v-tooltip.top="app.isConfigManaged ? 'View Details' : 'Edit'"
+                    v-tooltip.top="app.isConfigManaged ? t('view') : t('edit')"
                   />
                   <Button
                     v-if="!app.isConfigManaged"
@@ -189,16 +189,16 @@ const deleteApplication = async (app: ApplicationDto) => {
                     severity="danger"
                     :loading="deletingId === app.clientId"
                     @click="deleteApplication(app)"
-                    v-tooltip.top="'Delete'"
+                    v-tooltip.top="t('delete.tooltip')"
                   />
                 </div>
               </div>
 
               <div class="app-details-section">
-                <CopyField label="Client ID" :value="app.clientId" />
+                <CopyField :label="t('field.client-id')" :value="app.clientId" />
 
                 <div class="detail-item">
-                  <label>Scopes</label>
+                  <label>{{ t('field.scopes') }}</label>
                   <div class="roles-section">
                     <Tag
                       v-for="scope in app.scopes"
@@ -206,16 +206,20 @@ const deleteApplication = async (app: ApplicationDto) => {
                       :value="scope"
                       severity="secondary"
                     />
-                    <span v-if="!app.scopes?.length" class="no-roles"> Default scopes only </span>
+                    <span v-if="!app.scopes?.length" class="no-roles">{{
+                      t('scopes.default-only')
+                    }}</span>
                   </div>
                 </div>
 
                 <div class="detail-item">
-                  <label>Required Roles ({{ app.requiredRoles?.length || 0 }})</label>
+                  <label>{{
+                    t('field.required-roles-count', { count: app.requiredRoles?.length || 0 })
+                  }}</label>
                   <div class="roles-section">
                     <Tag v-for="role in app.requiredRoles" :key="role" :value="role" />
                     <span v-if="!app.requiredRoles?.length" class="no-roles">
-                      No roles required
+                      {{ t('roles.none-required') }}
                     </span>
                   </div>
                 </div>
@@ -225,7 +229,7 @@ const deleteApplication = async (app: ApplicationDto) => {
 
           <div v-if="filteredApplications.length === 0" class="empty-state">
             <i class="fa-duotone fa-box"></i>
-            <p>{{ search ? `No applications match "${search}"` : 'No applications found' }}</p>
+            <p>{{ search ? t('search.no-match', { search }) : t('empty') }}</p>
           </div>
         </template>
       </div>
@@ -261,10 +265,6 @@ const deleteApplication = async (app: ApplicationDto) => {
 
 .search-bar {
   margin: 1rem 0 0.5rem;
-}
-
-.error-message {
-  margin: 1rem 0;
 }
 
 .app-section {

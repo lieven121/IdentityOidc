@@ -9,7 +9,7 @@ watch(
   () => userStore.user,
   (newUser) => {
     if (newUser) {
-      user.value = new UserDto({ ...newUser })
+      user.value = new UserDto({ ...newUser, roles: [...(newUser.roles ?? [])] })
     }
   },
   { immediate: true },
