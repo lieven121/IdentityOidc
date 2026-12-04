@@ -21,6 +21,7 @@ const notify = (severity: 'success' | 'error', summary: string) =>
 const applications = ref<ApplicationDto[]>([])
 const roles = ref<string[]>([])
 const scopes = ref<string[]>([])
+const permissions = ref<string[]>([])
 const isLoading = ref(false)
 const deletingId = ref<string | null>(null)
 const search = ref('')
@@ -35,6 +36,7 @@ const filteredApplications = computed(() => {
       app.clientId,
       app.clientType,
       ...(app.scopes ?? []),
+      ...(app.permissions ?? []),
       ...(app.requiredRoles ?? []),
     ].some((value) => value?.toLowerCase().includes(term)),
   )
@@ -48,14 +50,16 @@ const showSecretDialog = ref(false)
 const loadApplications = async () => {
   isLoading.value = true
   try {
-    const [apps, allRoles, allScopes] = await Promise.all([
+    const [apps, allRoles, allScopes, allPermissions] = await Promise.all([
       adminClient.admin_GetApplications(),
       adminClient.admin_GetAllRoles(),
       adminClient.admin_GetScopes(),
+      adminClient.admin_GetPermissions(),
     ])
     applications.value = apps ?? []
     roles.value = (allRoles ?? []).map((r) => r.name)
     scopes.value = allScopes ?? []
+    permissions.value = allPermissions ?? []
   } catch (error) {
     console.error('Failed to load applications:', error)
     notify('error', t('toast.load-failed'))
@@ -212,6 +216,19 @@ const deleteApplication = async (app: ApplicationDto) => {
                   </div>
                 </div>
 
+                <div v-if="app.permissions?.length" class="detail-item">
+                  <label>{{ t('field.permissions') }}</label>
+                  <div class="roles-section">
+                    <Tag
+                      v-for="permission in app.permissions"
+                      :key="permission"
+                      :value="permission"
+                      severity="warn"
+                      icon="fa-duotone fa-key"
+                    />
+                  </div>
+                </div>
+
                 <div class="detail-item">
                   <label>{{
                     t('field.required-roles-count', { count: app.requiredRoles?.length || 0 })
@@ -241,6 +258,7 @@ const deleteApplication = async (app: ApplicationDto) => {
     :application="selectedApp"
     :roles="roles"
     :scopes="scopes"
+    :permissions="permissions"
     @saved="handleSaved"
   />
 

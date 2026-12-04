@@ -29,6 +29,7 @@ public class OpenIddictWorker(
             .MigrateAsync();
 
         await CreateRolesAsync(scope, cancellationToken);
+        await CreatePermissionScopesAsync(scope, cancellationToken);
         await CreateApplicationsAsync(scope, cancellationToken);
         await CreateUsersAsync(scope, cancellationToken);
     }
@@ -52,6 +53,25 @@ public class OpenIddictWorker(
                     logger.LogError("Failed to create role {Role}: {Errors}", roleName, string.Join(", ", result.Errors.Select(e => e.Description)));
                 }
             }
+        }
+    }
+
+    // The External API permission scopes (Models.Consts.Scopes.Permissions); admin remains the superset.
+    private async Task CreatePermissionScopesAsync(IServiceScope scope, CancellationToken cancellationToken)
+    {
+        var scopeManager = scope.ServiceProvider.GetRequiredService<IOpenIddictScopeManager>();
+        foreach (var name in Models.Consts.Scopes.Permissions)
+        {
+            if (await scopeManager.FindByNameAsync(name, cancellationToken) != null)
+                continue;
+
+            await scopeManager.CreateAsync(new OpenIddictScopeDescriptor
+            {
+                Name = name,
+                DisplayName = name,
+                Description = "External API permission for machine-to-machine clients",
+            }, cancellationToken);
+            logger.LogInformation("Created permission scope {Scope}", name);
         }
     }
 

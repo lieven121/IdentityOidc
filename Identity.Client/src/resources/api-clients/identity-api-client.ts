@@ -1930,6 +1930,49 @@ export class AdminClient extends ClientBase {
         return Promise.resolve<string[] | null>(null as any);
     }
 
+    admin_GetPermissions(): Promise<string[] | null> {
+        let url_ = this.baseUrl + "/api/Admin/permissions";
+        url_ = url_.replace(/[?&]$/, "");
+
+        let options_: RequestInit = {
+            method: "GET",
+            headers: {
+                "Accept": "application/json"
+            }
+        };
+
+        return this.transformOptions(options_).then(transformedOptions_ => {
+            return this.http.fetch(url_, transformedOptions_);
+        }).then((_response: Response) => {
+            return this.transformResult(url_, _response, (_response: Response) => this.processAdmin_GetPermissions(_response));
+        });
+    }
+
+    protected processAdmin_GetPermissions(response: Response): Promise<string[] | null> {
+        const status = response.status;
+        let _headers: any = {}; if (response.headers && response.headers.forEach) { response.headers.forEach((v: any, k: any) => _headers[k] = v); };
+        if (status === 200) {
+            return response.text().then((_responseText) => {
+            let result200: any = null;
+            let resultData200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
+            if (Array.isArray(resultData200)) {
+                result200 = [] as any;
+                for (let item of resultData200)
+                    result200!.push(item);
+            }
+            else {
+                result200 = null as any;
+            }
+            return result200;
+            });
+        } else if (status !== 200 && status !== 204) {
+            return response.text().then((_responseText) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            });
+        }
+        return Promise.resolve<string[] | null>(null as any);
+    }
+
     admin_GetAllRoles(): Promise<RoleInfo[] | null> {
         let url_ = this.baseUrl + "/api/Admin/roles";
         url_ = url_.replace(/[?&]$/, "");
@@ -2742,6 +2785,219 @@ export class ExternalClient extends ClientBase {
             });
         }
         return Promise.resolve<UserDto | null>(null as any);
+    }
+
+    external_GetUserRoles(userId: string): Promise<string[] | null> {
+        let url_ = this.baseUrl + "/api/External/users/{userId}/roles";
+        if (userId === undefined || userId === null)
+            throw new globalThis.Error("The parameter 'userId' must be defined.");
+        url_ = url_.replace("{userId}", encodeURIComponent("" + userId));
+        url_ = url_.replace(/[?&]$/, "");
+
+        let options_: RequestInit = {
+            method: "GET",
+            headers: {
+                "Accept": "application/json"
+            }
+        };
+
+        return this.transformOptions(options_).then(transformedOptions_ => {
+            return this.http.fetch(url_, transformedOptions_);
+        }).then((_response: Response) => {
+            return this.transformResult(url_, _response, (_response: Response) => this.processExternal_GetUserRoles(_response));
+        });
+    }
+
+    protected processExternal_GetUserRoles(response: Response): Promise<string[] | null> {
+        const status = response.status;
+        let _headers: any = {}; if (response.headers && response.headers.forEach) { response.headers.forEach((v: any, k: any) => _headers[k] = v); };
+        if (status === 200) {
+            return response.text().then((_responseText) => {
+            let result200: any = null;
+            let resultData200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
+            if (Array.isArray(resultData200)) {
+                result200 = [] as any;
+                for (let item of resultData200)
+                    result200!.push(item);
+            }
+            else {
+                result200 = null as any;
+            }
+            return result200;
+            });
+        } else if (status === 404) {
+            return response.text().then((_responseText) => {
+            return throwException("A server side error occurred.", status, _responseText, _headers);
+            });
+        } else if (status !== 200 && status !== 204) {
+            return response.text().then((_responseText) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            });
+        }
+        return Promise.resolve<string[] | null>(null as any);
+    }
+
+    external_AddUserToRole(userId: string, roleName: string): Promise<void> {
+        let url_ = this.baseUrl + "/api/External/users/{userId}/roles/{roleName}";
+        if (userId === undefined || userId === null)
+            throw new globalThis.Error("The parameter 'userId' must be defined.");
+        url_ = url_.replace("{userId}", encodeURIComponent("" + userId));
+        if (roleName === undefined || roleName === null)
+            throw new globalThis.Error("The parameter 'roleName' must be defined.");
+        url_ = url_.replace("{roleName}", encodeURIComponent("" + roleName));
+        url_ = url_.replace(/[?&]$/, "");
+
+        let options_: RequestInit = {
+            method: "POST",
+            headers: {
+            }
+        };
+
+        return this.transformOptions(options_).then(transformedOptions_ => {
+            return this.http.fetch(url_, transformedOptions_);
+        }).then((_response: Response) => {
+            return this.transformResult(url_, _response, (_response: Response) => this.processExternal_AddUserToRole(_response));
+        });
+    }
+
+    protected processExternal_AddUserToRole(response: Response): Promise<void> {
+        const status = response.status;
+        let _headers: any = {}; if (response.headers && response.headers.forEach) { response.headers.forEach((v: any, k: any) => _headers[k] = v); };
+        if (status === 200) {
+            return response.text().then((_responseText) => {
+            return;
+            });
+        } else if (status === 400) {
+            return response.text().then((_responseText) => {
+            let result400: any = null;
+            let resultData400 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
+                result400 = resultData400 !== undefined ? resultData400 : null as any;
+    
+            return throwException("A server side error occurred.", status, _responseText, _headers, result400);
+            });
+        } else if (status === 404) {
+            return response.text().then((_responseText) => {
+            return throwException("A server side error occurred.", status, _responseText, _headers);
+            });
+        } else if (status === 409) {
+            return response.text().then((_responseText) => {
+            let result409: any = null;
+            let resultData409 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
+                result409 = resultData409 !== undefined ? resultData409 : null as any;
+    
+            return throwException("A server side error occurred.", status, _responseText, _headers, result409);
+            });
+        } else if (status !== 200 && status !== 204) {
+            return response.text().then((_responseText) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            });
+        }
+        return Promise.resolve<void>(null as any);
+    }
+
+    external_RemoveUserFromRole(userId: string, roleName: string): Promise<void> {
+        let url_ = this.baseUrl + "/api/External/users/{userId}/roles/{roleName}";
+        if (userId === undefined || userId === null)
+            throw new globalThis.Error("The parameter 'userId' must be defined.");
+        url_ = url_.replace("{userId}", encodeURIComponent("" + userId));
+        if (roleName === undefined || roleName === null)
+            throw new globalThis.Error("The parameter 'roleName' must be defined.");
+        url_ = url_.replace("{roleName}", encodeURIComponent("" + roleName));
+        url_ = url_.replace(/[?&]$/, "");
+
+        let options_: RequestInit = {
+            method: "DELETE",
+            headers: {
+            }
+        };
+
+        return this.transformOptions(options_).then(transformedOptions_ => {
+            return this.http.fetch(url_, transformedOptions_);
+        }).then((_response: Response) => {
+            return this.transformResult(url_, _response, (_response: Response) => this.processExternal_RemoveUserFromRole(_response));
+        });
+    }
+
+    protected processExternal_RemoveUserFromRole(response: Response): Promise<void> {
+        const status = response.status;
+        let _headers: any = {}; if (response.headers && response.headers.forEach) { response.headers.forEach((v: any, k: any) => _headers[k] = v); };
+        if (status === 200) {
+            return response.text().then((_responseText) => {
+            return;
+            });
+        } else if (status === 400) {
+            return response.text().then((_responseText) => {
+            let result400: any = null;
+            let resultData400 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
+                result400 = resultData400 !== undefined ? resultData400 : null as any;
+    
+            return throwException("A server side error occurred.", status, _responseText, _headers, result400);
+            });
+        } else if (status === 404) {
+            return response.text().then((_responseText) => {
+            return throwException("A server side error occurred.", status, _responseText, _headers);
+            });
+        } else if (status === 409) {
+            return response.text().then((_responseText) => {
+            let result409: any = null;
+            let resultData409 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
+                result409 = resultData409 !== undefined ? resultData409 : null as any;
+    
+            return throwException("A server side error occurred.", status, _responseText, _headers, result409);
+            });
+        } else if (status !== 200 && status !== 204) {
+            return response.text().then((_responseText) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            });
+        }
+        return Promise.resolve<void>(null as any);
+    }
+
+    external_InviteUser(userId: string): Promise<void> {
+        let url_ = this.baseUrl + "/api/External/users/{userId}/invite";
+        if (userId === undefined || userId === null)
+            throw new globalThis.Error("The parameter 'userId' must be defined.");
+        url_ = url_.replace("{userId}", encodeURIComponent("" + userId));
+        url_ = url_.replace(/[?&]$/, "");
+
+        let options_: RequestInit = {
+            method: "POST",
+            headers: {
+            }
+        };
+
+        return this.transformOptions(options_).then(transformedOptions_ => {
+            return this.http.fetch(url_, transformedOptions_);
+        }).then((_response: Response) => {
+            return this.transformResult(url_, _response, (_response: Response) => this.processExternal_InviteUser(_response));
+        });
+    }
+
+    protected processExternal_InviteUser(response: Response): Promise<void> {
+        const status = response.status;
+        let _headers: any = {}; if (response.headers && response.headers.forEach) { response.headers.forEach((v: any, k: any) => _headers[k] = v); };
+        if (status === 200) {
+            return response.text().then((_responseText) => {
+            return;
+            });
+        } else if (status === 404) {
+            return response.text().then((_responseText) => {
+            return throwException("A server side error occurred.", status, _responseText, _headers);
+            });
+        } else if (status === 409) {
+            return response.text().then((_responseText) => {
+            let result409: any = null;
+            let resultData409 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
+                result409 = resultData409 !== undefined ? resultData409 : null as any;
+    
+            return throwException("A server side error occurred.", status, _responseText, _headers, result409);
+            });
+        } else if (status !== 200 && status !== 204) {
+            return response.text().then((_responseText) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            });
+        }
+        return Promise.resolve<void>(null as any);
     }
 }
 
@@ -4215,6 +4471,7 @@ export class ApplicationDto implements IApplicationDto {
     redirectUris?: string[];
     postLogoutRedirectUris?: string[];
     scopes?: string[];
+    permissions?: string[];
     requiredRoles?: string[];
     isConfigManaged?: boolean;
 
@@ -4247,6 +4504,11 @@ export class ApplicationDto implements IApplicationDto {
                 this.scopes = [] as any;
                 for (let item of _data["scopes"])
                     this.scopes!.push(item);
+            }
+            if (Array.isArray(_data["permissions"])) {
+                this.permissions = [] as any;
+                for (let item of _data["permissions"])
+                    this.permissions!.push(item);
             }
             if (Array.isArray(_data["requiredRoles"])) {
                 this.requiredRoles = [] as any;
@@ -4285,6 +4547,11 @@ export class ApplicationDto implements IApplicationDto {
             for (let item of this.scopes)
                 data["scopes"].push(item);
         }
+        if (Array.isArray(this.permissions)) {
+            data["permissions"] = [];
+            for (let item of this.permissions)
+                data["permissions"].push(item);
+        }
         if (Array.isArray(this.requiredRoles)) {
             data["requiredRoles"] = [];
             for (let item of this.requiredRoles)
@@ -4303,6 +4570,7 @@ export interface IApplicationDto {
     redirectUris?: string[];
     postLogoutRedirectUris?: string[];
     scopes?: string[];
+    permissions?: string[];
     requiredRoles?: string[];
     isConfigManaged?: boolean;
 }
@@ -4355,6 +4623,7 @@ export class SaveApplicationDto implements ISaveApplicationDto {
     redirectUris?: string[];
     postLogoutRedirectUris?: string[];
     scopes?: string[];
+    permissions?: string[];
     requiredRoles?: string[];
 
     constructor(data?: ISaveApplicationDto) {
@@ -4386,6 +4655,11 @@ export class SaveApplicationDto implements ISaveApplicationDto {
                 this.scopes = [] as any;
                 for (let item of _data["scopes"])
                     this.scopes!.push(item);
+            }
+            if (Array.isArray(_data["permissions"])) {
+                this.permissions = [] as any;
+                for (let item of _data["permissions"])
+                    this.permissions!.push(item);
             }
             if (Array.isArray(_data["requiredRoles"])) {
                 this.requiredRoles = [] as any;
@@ -4423,6 +4697,11 @@ export class SaveApplicationDto implements ISaveApplicationDto {
             for (let item of this.scopes)
                 data["scopes"].push(item);
         }
+        if (Array.isArray(this.permissions)) {
+            data["permissions"] = [];
+            for (let item of this.permissions)
+                data["permissions"].push(item);
+        }
         if (Array.isArray(this.requiredRoles)) {
             data["requiredRoles"] = [];
             for (let item of this.requiredRoles)
@@ -4440,6 +4719,7 @@ export interface ISaveApplicationDto {
     redirectUris?: string[];
     postLogoutRedirectUris?: string[];
     scopes?: string[];
+    permissions?: string[];
     requiredRoles?: string[];
 }
 

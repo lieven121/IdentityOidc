@@ -17,6 +17,12 @@ public class ApplicationDto
     /// Scopes beyond the defaults (openid, offline_access, email, profile, roles) every application gets.
     /// </summary>
     public List<string> Scopes { get; set; } = [];
+
+    /// <summary>
+    /// External API permission scopes (admin and identity:*) of a confidential client, used with
+    /// client credentials.
+    /// </summary>
+    public List<string> Permissions { get; set; } = [];
     public List<string> RequiredRoles { get; set; } = [];
 
     /// <summary>

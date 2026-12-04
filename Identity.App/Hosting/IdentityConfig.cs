@@ -66,7 +66,8 @@ public static class IdentityConfig
         });
 
 
-        app.Services.AddAuthorization();
+        // One policy per External API permission scope.
+        app.Services.AddAuthorization(Identity.App.EndPoints.External.ExternalEndpoints.AddPolicies);
 
 
         return app;

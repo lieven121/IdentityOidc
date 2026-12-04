@@ -20,5 +20,10 @@ public class SaveApplicationDto
     public List<string> RedirectUris { get; set; } = [];
     public List<string> PostLogoutRedirectUris { get; set; } = [];
     public List<string> Scopes { get; set; } = [];
+
+    /// <summary>
+    /// External API permission scopes (admin and identity:*); confidential clients only.
+    /// </summary>
+    public List<string> Permissions { get; set; } = [];
     public List<string> RequiredRoles { get; set; } = [];
 }

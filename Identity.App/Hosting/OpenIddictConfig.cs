@@ -47,7 +47,8 @@ public static class OpenIddictConfig
                     Permissions.Scopes.Profile,
                     Permissions.Scopes.Roles,
                     Models.Consts.Scopes.Admin,
-                }.Select(s => s.Replace(Permissions.Prefixes.Scope, ""));
+                }.Select(s => s.Replace(Permissions.Prefixes.Scope, ""))
+                .Concat(Models.Consts.Scopes.Permissions);
 
                 options.RegisterScopes(scopes.ToArray());
 

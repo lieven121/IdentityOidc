@@ -1,6 +1,7 @@
 ﻿using Identity.App.EndPoints.External.Models;
 using Identity.App.EndPoints.Users.Models;
 using Identity.App.Models;
+using Identity.App.Models.Consts;
 using Identity.App.Services;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Mvc;
@@ -10,66 +11,82 @@ namespace Identity.App.EndPoints.Users;
 
 public static class UsersAdminEndpointsHelper
 {
-    public static RouteGroupBuilder RegisterUserAdminEndpoints(this RouteGroupBuilder group, string prefix)
+    /// <param name="policyFor">
+    /// Maps a permission scope (Scopes.UsersRead, ...) to the authorization policy each route
+    /// requires; null (Admin) adds none, the group's policy applies.
+    /// </param>
+    public static RouteGroupBuilder RegisterUserAdminEndpoints(this RouteGroupBuilder group, string prefix, Func<string, string>? policyFor = null)
     {
         group
-            .RegisterUserAdminEndpointsRead(prefix)
-            .RegisterUserAdminEndpointsCreate(prefix)
-            .RegisterUserAdminEndpointsById(prefix)
-            .RegisterUserAdminEndpointsByEmail(prefix);
+            .RegisterUserAdminEndpointsRead(prefix, policyFor)
+            .RegisterUserAdminEndpointsCreate(prefix, policyFor)
+            .RegisterUserAdminEndpointsById(prefix, policyFor)
+            .RegisterUserAdminEndpointsByEmail(prefix, policyFor);
 
         return group;
     }
 
-    public static RouteGroupBuilder RegisterUserAdminEndpointsRead(this RouteGroupBuilder group, string prefix)
+    public static RouteGroupBuilder RegisterUserAdminEndpointsRead(this RouteGroupBuilder group, string prefix, Func<string, string>? policyFor = null)
     {
         group.MapGet("users", GetUsersHandler)
-           .WithName($"{prefix}GetUsers");
+           .WithName($"{prefix}GetUsers")
+           .RequirePermission(policyFor, Scopes.UsersRead);
 
         group.MapPost("users/search", GetUsersHandlerSearch)
-            .WithName($"{prefix}GetUsersSearch");
+            .WithName($"{prefix}GetUsersSearch")
+            .RequirePermission(policyFor, Scopes.UsersRead);
 
         return group;
     }
 
-    public static RouteGroupBuilder RegisterUserAdminEndpointsCreate(this RouteGroupBuilder group, string prefix)
+    public static RouteGroupBuilder RegisterUserAdminEndpointsCreate(this RouteGroupBuilder group, string prefix, Func<string, string>? policyFor = null)
     {
         group.MapPost("users", CreateUserHandler)
-            .WithName($"{prefix}CreateUser");
+            .WithName($"{prefix}CreateUser")
+            .RequirePermission(policyFor, Scopes.UsersCreate);
 
         return group;
     }
 
 
-    public static RouteGroupBuilder RegisterUserAdminEndpointsById(this RouteGroupBuilder group, string prefix)
+    public static RouteGroupBuilder RegisterUserAdminEndpointsById(this RouteGroupBuilder group, string prefix, Func<string, string>? policyFor = null)
     {
         group.MapGet("users/{id}", GetUserById)
-            .WithName($"{prefix}GetUserById");
+            .WithName($"{prefix}GetUserById")
+            .RequirePermission(policyFor, Scopes.UsersRead);
 
         group.MapPost("users/{userId}", UpdateUserHandler)
-            .WithName($"{prefix}UpdateUser");
+            .WithName($"{prefix}UpdateUser")
+            .RequirePermission(policyFor, Scopes.UsersUpdate);
 
         group.MapPost("users/{userId}/password", ResetPasswordHandler)
-            .WithName($"{prefix}ResetPassword");
+            .WithName($"{prefix}ResetPassword")
+            .RequirePermission(policyFor, Scopes.UsersPassword);
 
         return group;
     }
 
 
-    public static RouteGroupBuilder RegisterUserAdminEndpointsByEmail(this RouteGroupBuilder group, string prefix)
+    public static RouteGroupBuilder RegisterUserAdminEndpointsByEmail(this RouteGroupBuilder group, string prefix, Func<string, string>? policyFor = null)
     {
        
         group.MapGet("users/email/{email}", GetUserByEmail)
-            .WithName($"{prefix}GetUserByEmail");
+            .WithName($"{prefix}GetUserByEmail")
+            .RequirePermission(policyFor, Scopes.UsersRead);
 
         group.MapPost("users/email/{email}", UpdateUserByEmailHandler)
-            .WithName($"{prefix}UpdateUserByEmail");
+            .WithName($"{prefix}UpdateUserByEmail")
+            .RequirePermission(policyFor, Scopes.UsersUpdate);
 
         group.MapPost("users/email/{email}/password", ResetPasswordByEmailHandler)
-            .WithName($"{prefix}ResetPasswordByEmail");
+            .WithName($"{prefix}ResetPasswordByEmail")
+            .RequirePermission(policyFor, Scopes.UsersPassword);
 
         return group;
     }
+
+    private static RouteHandlerBuilder RequirePermission(this RouteHandlerBuilder builder, Func<string, string>? policyFor, string permission)
+        => policyFor == null ? builder : builder.RequireAuthorization(policyFor(permission));
 
     private static async Task<Results<Ok<UserDto?>, NotFound>> GetUserByEmail(
         string email,

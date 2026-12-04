@@ -50,19 +50,23 @@ public partial class ApplicationManagementService(
     }
 
     /// <summary>
-    /// Scopes an application can be given: those in the scope store plus the admin scope.
+    /// Scopes an application can be given: those in the scope store, without the External API
+    /// permission scopes (see <see cref="ListPermissions"/>).
     /// </summary>
     public async Task<List<string>> ListScopesAsync()
     {
-        var scopes = new SortedSet<string>(StringComparer.Ordinal) { Models.Consts.Scopes.Admin };
+        var scopes = new SortedSet<string>(StringComparer.Ordinal);
         await foreach (var scope in scopeManager.ListAsync())
         {
             var name = await scopeManager.GetNameAsync(scope);
-            if (!string.IsNullOrEmpty(name))
+            if (!string.IsNullOrEmpty(name) && !Models.Consts.Scopes.IsApiScope(name))
                 scopes.Add(name);
         }
         return scopes.ToList();
     }
+
+    /// <summary>The External API permission scopes a confidential client can be given (admin first).</summary>
+    public static List<string> ListPermissions() => [.. Models.Consts.Scopes.ApiScopes];
 
     public async Task<Results<Ok<ApplicationSecretDto>, BadRequest<string>, Conflict<string>>> CreateAsync(SaveApplicationDto dto)
     {
@@ -237,7 +241,8 @@ public partial class ApplicationManagementService(
             Pkce = descriptor.Requirements.Contains(Requirements.Features.ProofKeyForCodeExchange),
             RedirectUris = descriptor.RedirectUris.Select(u => u.OriginalString).ToList(),
             PostLogoutRedirectUris = descriptor.PostLogoutRedirectUris.Select(u => u.OriginalString).ToList(),
-            Scopes = ApplicationDescriptorBuilder.GetScopes(descriptor),
+            Scopes = ApplicationDescriptorBuilder.GetScopes(descriptor).Where(s => !Models.Consts.Scopes.IsApiScope(s)).ToList(),
+            Permissions = ApplicationDescriptorBuilder.GetScopes(descriptor).Where(Models.Consts.Scopes.IsApiScope).ToList(),
             RequiredRoles = ApplicationDescriptorBuilder.GetRequiredRoles(descriptor),
             IsConfigManaged = configEntries.IsConfigApplication(descriptor.ClientId),
         };
@@ -267,6 +272,20 @@ public partial class ApplicationManagementService(
         var invalidScope = scopes.FirstOrDefault(s => !ScopePattern().IsMatch(s));
         if (invalidScope != null)
             return (null, $"'{invalidScope}' is not a valid scope: use lowercase letters, digits, ':', '_', '.' or '-'.");
+
+        // API permissions (also accepted in Scopes) only make sense with client credentials.
+        var permissions = (dto.Permissions ?? [])
+            .Select(p => p.Trim())
+            .Where(p => p.Length > 0)
+            .Concat(scopes.Where(Models.Consts.Scopes.IsApiScope))
+            .Distinct(StringComparer.Ordinal)
+            .ToList();
+        var unknownPermission = permissions.FirstOrDefault(p => !Models.Consts.Scopes.IsApiScope(p));
+        if (unknownPermission != null)
+            return (null, $"'{unknownPermission}' is not an API permission.");
+        if (permissions.Count > 0 && dto.ClientType != ClientTypes.Confidential)
+            return (null, "API permissions can only be given to confidential clients.");
+        scopes = [.. scopes.Where(s => !Models.Consts.Scopes.IsApiScope(s)), .. permissions];
 
         var (roles, rolesError) = await NormalizeRolesAsync(dto.RequiredRoles);
         if (roles == null)

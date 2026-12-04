@@ -89,6 +89,9 @@ public static class AdminEndpoints
         group.MapGet("scopes", GetScopesHandler)
             .WithName("Admin/GetScopes");
 
+        group.MapGet("permissions", GetPermissionsHandler)
+            .WithName("Admin/GetPermissions");
+
         // Roles
         group.MapGet("roles", GetAllRolesHandler)
             .WithName("Admin/GetAllRoles");
@@ -265,6 +268,9 @@ public static class AdminEndpoints
     private static async Task<Ok<List<string>>> GetScopesHandler(
         ApplicationManagementService applicationService)
         => TypedResults.Ok(await applicationService.ListScopesAsync());
+
+    private static Ok<List<string>> GetPermissionsHandler()
+        => TypedResults.Ok(ApplicationManagementService.ListPermissions());
 
     // Role Handlers
 

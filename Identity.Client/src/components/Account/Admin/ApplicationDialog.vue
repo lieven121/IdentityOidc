@@ -15,6 +15,8 @@ const props = defineProps<{
   application: ApplicationDto | null
   roles: string[]
   scopes: string[]
+  /** External API permission scopes (admin first); confidential clients only. */
+  permissions: string[]
 }>()
 
 interface Emits {
@@ -49,6 +51,7 @@ const form = reactive({
   redirectUris: '',
   postLogoutRedirectUris: '',
   scopes: [] as string[],
+  permissions: [] as string[],
   requiredRoles: [] as string[],
 })
 const customScope = ref('')
@@ -61,7 +64,9 @@ const isNew = computed(() => props.application === null)
 const readOnly = computed(() => props.application?.isConfigManaged === true)
 const isPublic = computed(() => form.clientType === 'public')
 const scopeOptions = computed(() =>
-  [...new Set([...props.scopes, ...extraScopes.value, ...form.scopes])].sort(),
+  [...new Set([...props.scopes, ...extraScopes.value, ...form.scopes])]
+    .filter((scope) => !props.permissions.includes(scope))
+    .sort(),
 )
 const savedAsConfidential = computed(() => props.application?.clientType === 'confidential')
 const switchingToConfidential = computed(
@@ -80,6 +85,7 @@ watch(
     form.redirectUris = (app?.redirectUris ?? []).join('\n')
     form.postLogoutRedirectUris = (app?.postLogoutRedirectUris ?? []).join('\n')
     form.scopes = [...(app?.scopes ?? [])]
+    form.permissions = [...(app?.permissions ?? [])]
     form.requiredRoles = [...(app?.requiredRoles ?? [])]
     customScope.value = ''
     extraScopes.value = []
@@ -94,9 +100,12 @@ const lines = (value: string) =>
     .map((l) => l.trim())
     .filter((l) => l.length > 0)
 
+// identity:users.read -> permission.identity-users-read
+const permissionLabel = (scope: string) => t(`permission.${scope.replace(/[:.]/g, '-')}`)
+
 const addCustomScope = () => {
   const scope = customScope.value.trim().toLowerCase()
-  if (!scope) return
+  if (!scope || props.permissions.includes(scope)) return
   if (!extraScopes.value.includes(scope)) extraScopes.value.push(scope)
   if (!form.scopes.includes(scope)) form.scopes.push(scope)
   customScope.value = ''
@@ -115,6 +124,8 @@ const save = async () => {
       redirectUris: lines(form.redirectUris),
       postLogoutRedirectUris: lines(form.postLogoutRedirectUris),
       scopes: form.scopes,
+      // Only confidential clients use client credentials.
+      permissions: isPublic.value ? [] : form.permissions,
       requiredRoles: form.requiredRoles,
     })
     const result = isNew.value
@@ -285,6 +296,25 @@ const changeSecret = async (custom: boolean) => {
         <small>{{ t('scopes.hint') }}</small>
       </div>
 
+      <div v-if="!isPublic" class="field">
+        <label>{{ t('field.permissions') }}</label>
+        <div class="permission-list">
+          <div v-for="permission in permissions" :key="permission" class="permission-item">
+            <Checkbox
+              v-model="form.permissions"
+              :input-id="`app-permission-${permission}`"
+              :value="permission"
+              :disabled="readOnly"
+            />
+            <label :for="`app-permission-${permission}`">
+              {{ permissionLabel(permission) }}
+              <code>{{ permission }}</code>
+            </label>
+          </div>
+        </div>
+        <small>{{ t('permissions.hint') }}</small>
+      </div>
+
       <div class="field">
         <label for="app-roles">{{ t('field.required-roles') }}</label>
         <MultiSelect
@@ -384,6 +414,28 @@ const changeSecret = async (custom: boolean) => {
 
   label {
     font-weight: normal;
+  }
+}
+
+.permission-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.permission-item {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+
+  label {
+    font-weight: normal;
+
+    code {
+      margin-left: 0.35rem;
+      font-size: 0.8rem;
+      color: var(--p-slate-500);
+    }
   }
 }
 
