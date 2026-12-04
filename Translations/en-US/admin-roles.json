@@ -40,5 +40,17 @@
   "toast.members-partial": "{{succeeded}} added, {{failed}} failed",
   "toast.rename-failed": "The role could not be renamed.",
   "toast.renamed": "Role renamed to \"{{name}}\"",
+  "toast.two-factor-disabled": "2FA is no longer required for \"{{name}}\"",
+  "toast.two-factor-enabled": "2FA is now required for \"{{name}}\"",
+  "toast.two-factor-failed": "The 2FA requirement could not be changed.",
+  "two-factor.config-hint": "Required by OpenIddict:EnforceTwoFactorRoles in the configuration.",
+  "two-factor.disable.message": "Stop requiring two-factor authentication for members of \"{{name}}\"? Members keep 2FA if they set it up, but can turn it off.",
+  "two-factor.disable.submit": "Stop requiring",
+  "two-factor.disable.title": "Stop Requiring Two-Factor Authentication",
+  "two-factor.enable.message": "Require two-factor authentication for the {{count}} member(s) of \"{{name}}\"? Members without an authenticator app or passkey must set one up at their next sign-in.",
+  "two-factor.enable.submit": "Require 2FA",
+  "two-factor.enable.title": "Require Two-Factor Authentication",
+  "two-factor.tag": "2FA required",
+  "two-factor.toggle": "Require two-factor authentication for members",
   "user-count": "{{count}} user(s)"
 }

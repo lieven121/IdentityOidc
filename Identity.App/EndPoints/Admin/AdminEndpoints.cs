@@ -99,6 +99,9 @@ public static class AdminEndpoints
         group.MapGet("roles/{name}/users", GetRoleMembersHandler)
             .WithName("Admin/GetRoleMembers");
 
+        group.MapPut("roles/{name}/two-factor", SetRoleTwoFactorHandler)
+            .WithName("Admin/SetRoleTwoFactor");
+
         // Two-Factor Authentication reset endpoints
         group.MapPost("users/{userId}/2fa/reset", ResetUser2faByIdHandler)
             .WithName("Admin/ResetUser2faById");
@@ -261,6 +264,12 @@ public static class AdminEndpoints
         [FromRoute] string name,
         RoleManagementService roleService)
         => await roleService.GetMembersAsync(name);
+
+    private static async Task<Results<Ok<RoleInfo>, Conflict<string>, NotFound>> SetRoleTwoFactorHandler(
+        [FromRoute] string name,
+        [FromBody] RoleTwoFactorDto dto,
+        RoleManagementService roleService)
+        => await roleService.SetTwoFactorAsync(name, dto);
 
     // Two-Factor Authentication Reset Handlers
 

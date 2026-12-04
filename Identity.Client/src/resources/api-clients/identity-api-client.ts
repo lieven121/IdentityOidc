@@ -2087,6 +2087,61 @@ export class AdminClient extends ClientBase {
         return Promise.resolve<RoleMemberDto[] | null>(null as any);
     }
 
+    admin_SetRoleTwoFactor(name: string, dto: RoleTwoFactorDto): Promise<RoleInfo | null> {
+        let url_ = this.baseUrl + "/api/Admin/roles/{name}/two-factor";
+        if (name === undefined || name === null)
+            throw new globalThis.Error("The parameter 'name' must be defined.");
+        url_ = url_.replace("{name}", encodeURIComponent("" + name));
+        url_ = url_.replace(/[?&]$/, "");
+
+        const content_ = JSON.stringify(dto);
+
+        let options_: RequestInit = {
+            body: content_,
+            method: "PUT",
+            headers: {
+                "Content-Type": "application/json",
+                "Accept": "application/json"
+            }
+        };
+
+        return this.transformOptions(options_).then(transformedOptions_ => {
+            return this.http.fetch(url_, transformedOptions_);
+        }).then((_response: Response) => {
+            return this.transformResult(url_, _response, (_response: Response) => this.processAdmin_SetRoleTwoFactor(_response));
+        });
+    }
+
+    protected processAdmin_SetRoleTwoFactor(response: Response): Promise<RoleInfo | null> {
+        const status = response.status;
+        let _headers: any = {}; if (response.headers && response.headers.forEach) { response.headers.forEach((v: any, k: any) => _headers[k] = v); };
+        if (status === 200) {
+            return response.text().then((_responseText) => {
+            let result200: any = null;
+            let resultData200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
+            result200 = resultData200 ? RoleInfo.fromJS(resultData200) : null as any;
+            return result200;
+            });
+        } else if (status === 404) {
+            return response.text().then((_responseText) => {
+            return throwException("A server side error occurred.", status, _responseText, _headers);
+            });
+        } else if (status === 409) {
+            return response.text().then((_responseText) => {
+            let result409: any = null;
+            let resultData409 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
+                result409 = resultData409 !== undefined ? resultData409 : null as any;
+    
+            return throwException("A server side error occurred.", status, _responseText, _headers, result409);
+            });
+        } else if (status !== 200 && status !== 204) {
+            return response.text().then((_responseText) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            });
+        }
+        return Promise.resolve<RoleInfo | null>(null as any);
+    }
+
     admin_ResetUser2faById(userId: string): Promise<void> {
         let url_ = this.baseUrl + "/api/Admin/users/{userId}/2fa/reset";
         if (userId === undefined || userId === null)
@@ -4114,6 +4169,8 @@ export class RoleInfo implements IRoleInfo {
     name!: string;
     userCount?: number;
     isConfigManaged?: boolean;
+    requiresTwoFactor?: boolean;
+    twoFactorConfigManaged?: boolean;
 
     constructor(data?: IRoleInfo) {
         if (data) {
@@ -4130,6 +4187,8 @@ export class RoleInfo implements IRoleInfo {
             this.name = _data["name"];
             this.userCount = _data["userCount"];
             this.isConfigManaged = _data["isConfigManaged"];
+            this.requiresTwoFactor = _data["requiresTwoFactor"];
+            this.twoFactorConfigManaged = _data["twoFactorConfigManaged"];
         }
     }
 
@@ -4146,6 +4205,8 @@ export class RoleInfo implements IRoleInfo {
         data["name"] = this.name;
         data["userCount"] = this.userCount;
         data["isConfigManaged"] = this.isConfigManaged;
+        data["requiresTwoFactor"] = this.requiresTwoFactor;
+        data["twoFactorConfigManaged"] = this.twoFactorConfigManaged;
         return data;
     }
 }
@@ -4155,6 +4216,8 @@ export interface IRoleInfo {
     name: string;
     userCount?: number;
     isConfigManaged?: boolean;
+    requiresTwoFactor?: boolean;
+    twoFactorConfigManaged?: boolean;
 }
 
 export class RoleNameDto implements IRoleNameDto {
@@ -4239,6 +4302,42 @@ export interface IRoleMemberDto {
     username?: string | undefined;
     email?: string | undefined;
     isConfigManaged?: boolean;
+}
+
+export class RoleTwoFactorDto implements IRoleTwoFactorDto {
+    required?: boolean;
+
+    constructor(data?: IRoleTwoFactorDto) {
+        if (data) {
+            for (var property in data) {
+                if (data.hasOwnProperty(property))
+                    (this as any)[property] = (data as any)[property];
+            }
+        }
+    }
+
+    init(_data?: any) {
+        if (_data) {
+            this.required = _data["required"];
+        }
+    }
+
+    static fromJS(data: any): RoleTwoFactorDto {
+        data = typeof data === 'object' ? data : {};
+        let result = new RoleTwoFactorDto();
+        result.init(data);
+        return result;
+    }
+
+    toJSON(data?: any) {
+        data = typeof data === 'object' ? data : {};
+        data["required"] = this.required;
+        return data;
+    }
+}
+
+export interface IRoleTwoFactorDto {
+    required?: boolean;
 }
 
 export class LoginRequest implements ILoginRequest {

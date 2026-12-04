@@ -40,5 +40,17 @@
   "toast.members-partial": "{{succeeded}} toegevoegd, {{failed}} mislukt",
   "toast.rename-failed": "De rol kon niet worden hernoemd.",
   "toast.renamed": "Rol hernoemd naar \"{{name}}\"",
+  "toast.two-factor-disabled": "2FA is niet langer verplicht voor \"{{name}}\"",
+  "toast.two-factor-enabled": "2FA is nu verplicht voor \"{{name}}\"",
+  "toast.two-factor-failed": "De 2FA-vereiste kon niet worden gewijzigd.",
+  "two-factor.config-hint": "Verplicht door OpenIddict:EnforceTwoFactorRoles in de configuratie.",
+  "two-factor.disable.message": "Tweestapsverificatie niet langer verplichten voor leden van \"{{name}}\"? Leden die 2FA hebben ingesteld behouden het, maar kunnen het uitschakelen.",
+  "two-factor.disable.submit": "Niet langer verplichten",
+  "two-factor.disable.title": "Tweestapsverificatie niet langer verplichten",
+  "two-factor.enable.message": "Tweestapsverificatie verplichten voor de {{count}} leden van \"{{name}}\"? Leden zonder authenticator-app of passkey moeten er bij hun volgende aanmelding een instellen.",
+  "two-factor.enable.submit": "2FA verplichten",
+  "two-factor.enable.title": "Tweestapsverificatie verplichten",
+  "two-factor.tag": "2FA verplicht",
+  "two-factor.toggle": "Tweestapsverificatie verplichten voor leden",
   "user-count": "{{count}} gebruiker(s)"
 }

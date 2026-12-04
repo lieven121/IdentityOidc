@@ -5,6 +5,7 @@ import {
   RoleInfo,
   RoleMemberDto,
   RoleNameDto,
+  RoleTwoFactorDto,
   UserDto,
   UsersFilter,
 } from '@/resources/api-clients/identity-api-client'
@@ -118,6 +119,36 @@ const deleteRole = async (role: RoleInfo) => {
     await loadRoles()
   } catch (error) {
     notify('error', apiErrorMessage(error, t('toast.delete-failed')))
+  } finally {
+    busyRole.value = null
+  }
+}
+
+const setTwoFactor = async (role: RoleInfo, required: boolean) => {
+  const confirmed = await confirm({
+    title: required ? t('two-factor.enable.title') : t('two-factor.disable.title'),
+    message: t(required ? 'two-factor.enable.message' : 'two-factor.disable.message', {
+      name: role.name,
+      count: role.userCount,
+    }),
+    confirm: {
+      text: required ? t('two-factor.enable.submit') : t('two-factor.disable.submit'),
+      severity: required ? 'primary' : 'danger',
+    },
+    cancel: { text: t('common:cancel'), severity: 'secondary' },
+  })
+  if (!confirmed) return
+
+  busyRole.value = role.id
+  try {
+    await adminClient.admin_SetRoleTwoFactor(role.name, new RoleTwoFactorDto({ required }))
+    notify(
+      'success',
+      t(required ? 'toast.two-factor-enabled' : 'toast.two-factor-disabled', { name: role.name }),
+    )
+    await loadRoles()
+  } catch (error) {
+    notify('error', apiErrorMessage(error, t('toast.two-factor-failed')))
   } finally {
     busyRole.value = null
   }
@@ -271,8 +302,25 @@ const removeMember = async (member: RoleMemberDto) => {
                     severity="secondary"
                     icon="fa-duotone fa-lock"
                   />
+                  <Tag
+                    v-if="role.requiresTwoFactor"
+                    :value="t('two-factor.tag')"
+                    severity="warn"
+                    icon="fa-duotone fa-shield-check"
+                    v-tooltip.top="
+                      role.twoFactorConfigManaged ? t('two-factor.config-hint') : undefined
+                    "
+                  />
                 </div>
                 <div class="subsection-actions">
+                  <div class="two-factor-toggle" v-tooltip.top="t('two-factor.toggle')">
+                    <ToggleSwitch
+                      :model-value="!!role.requiresTwoFactor"
+                      :disabled="role.twoFactorConfigManaged || busyRole === role.id"
+                      :aria-label="t('two-factor.toggle')"
+                      @update:model-value="(value: boolean) => setTwoFactor(role, value)"
+                    />
+                  </div>
                   <Button
                     icon="fa-duotone fa-users"
                     text
@@ -411,6 +459,12 @@ const removeMember = async (member: RoleMemberDto) => {
   display: flex;
   flex-direction: column;
   gap: 1rem;
+}
+
+.two-factor-toggle {
+  display: flex;
+  align-items: center;
+  margin-right: 0.5rem;
 }
 
 .user-count {
