@@ -1,5 +1,6 @@
 {
   "email": "Email",
+  "forgot-password": "Forgot password?",
   "otp": "Verification code",
   "passkey.error": "Passkey sign-in failed. Try again or use your password.",
   "passkey.submit": "Sign in with a passkey",

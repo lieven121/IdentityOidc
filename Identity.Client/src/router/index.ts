@@ -20,6 +20,29 @@ const router = createRouter({
       name: RouteNames.Logout,
       component: () => import('../views/LogoutView.vue'),
     },
+    // Account recovery; the mailed links point here (Email/AccountMailer.cs).
+    {
+      path: '/forgot-password',
+      name: RouteNames.ForgotPassword,
+      component: () => import('../views/ForgotPasswordView.vue'),
+    },
+    {
+      path: '/reset-password',
+      name: RouteNames.ResetPassword,
+      component: () => import('../views/ResetPasswordView.vue'),
+      props: { mode: 'reset' },
+    },
+    {
+      path: '/accept-invite',
+      name: RouteNames.AcceptInvite,
+      component: () => import('../views/ResetPasswordView.vue'),
+      props: { mode: 'invite' },
+    },
+    {
+      path: '/confirm-email',
+      name: RouteNames.ConfirmEmail,
+      component: () => import('../views/ConfirmEmailView.vue'),
+    },
     {
       path: '/account',
       name: RouteNames.Account,
@@ -90,6 +113,10 @@ router.beforeEach(async (to, from, next) => {
     RouteNames.Security,
     RouteNames.Logout,
     RouteNames.Login,
+    RouteNames.ForgotPassword,
+    RouteNames.ResetPassword,
+    RouteNames.AcceptInvite,
+    RouteNames.ConfirmEmail,
     RouteNames.Error,
     RouteNames.NotFound,
   ]

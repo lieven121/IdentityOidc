@@ -2,6 +2,7 @@
 import {
   AdminClient,
   BulkRolesDto,
+  BulkUsersDto,
   BulkUserResultDto,
   CreateUserDto,
   ResetPasswordDto,
@@ -151,6 +152,30 @@ const reportBulk = (results: BulkUserResultDto[] | null, successKey: string) => 
     t('bulk.partial', { succeeded, failed: failed.length }),
     reasons.join(' '),
   )
+}
+
+const bulkInvite = async () => {
+  if (selection.value.length === 0) return
+  const confirmed = await confirm({
+    title: t('bulk.invite.title'),
+    message: t('bulk.invite.message', { count: selection.value.length }),
+    confirm: { text: t('bulk.invite.submit'), severity: 'primary' },
+    cancel: { text: t('common:cancel'), severity: 'secondary' },
+  })
+  if (!confirmed) return
+
+  isBulkBusy.value = true
+  try {
+    const results = await adminClient.admin_BulkInvite(
+      new BulkUsersDto({ userIds: selection.value.map((u) => u.id!) }),
+    )
+    reportBulk(results, 'bulk.invite.done')
+    selection.value = []
+  } catch (error) {
+    notify('error', apiErrorMessage(error, t('bulk.failed')))
+  } finally {
+    isBulkBusy.value = false
+  }
 }
 
 const bulkChangeRole = async (add: boolean) => {
@@ -310,6 +335,37 @@ const resetTwoFactor = async () => {
   )
 }
 
+const sendInvite = async () => {
+  const user = selectedUser.value
+  if (!user) return
+  await runAccountAction(
+    () => adminClient.admin_InviteUser(user.id!),
+    t('toast.invite-sent', { email: user.email }),
+    t('toast.invite-failed'),
+  )
+}
+
+const sendResetEmail = async () => {
+  const user = selectedUser.value
+  if (!user) return
+  const confirmed = await confirm({
+    title: t('reset-email.title'),
+    message: t('reset-email.message', { email: user.email }),
+    confirm: { text: t('reset-email.submit'), severity: 'warning' },
+    cancel: { text: t('common:cancel'), severity: 'secondary' },
+  })
+  if (!confirmed) return
+  await runAccountAction(
+    () =>
+      adminClient.admin_ResetPassword(
+        user.id!,
+        new ResetPasswordDto({ newPassword: undefined, resetSilent: false }),
+      ),
+    t('toast.reset-email-sent', { email: user.email }),
+    t('toast.reset-email-failed'),
+  )
+}
+
 const unlockUser = async () => {
   const user = selectedUser.value
   if (!user) return
@@ -323,17 +379,21 @@ const unlockUser = async () => {
 // Create user.
 const showCreateUserDialog = ref(false)
 const isCreatingUser = ref(false)
-const newUserForm = reactive({ email: '', username: '', password: '' })
+const newUserForm = reactive({ email: '', username: '', password: '', sendInvite: true })
 
 const openCreateUserDialog = () => {
   newUserForm.email = ''
   newUserForm.username = ''
   newUserForm.password = ''
+  newUserForm.sendInvite = true
   showCreateUserDialog.value = true
 }
 
 const canCreateUser = computed(
-  () => !!newUserForm.email.trim() && !!newUserForm.username.trim() && !!newUserForm.password,
+  () =>
+    !!newUserForm.email.trim() &&
+    !!newUserForm.username.trim() &&
+    (newUserForm.sendInvite || !!newUserForm.password),
 )
 
 const handleCreateUser = async () => {
@@ -344,12 +404,13 @@ const handleCreateUser = async () => {
       new CreateUserDto({
         email: newUserForm.email.trim(),
         username: newUserForm.username.trim(),
-        password: newUserForm.password,
-        emailConfirmed: true,
+        password: newUserForm.sendInvite ? '' : newUserForm.password,
+        emailConfirmed: !newUserForm.sendInvite,
+        sendInvite: newUserForm.sendInvite,
       }),
     )
     showCreateUserDialog.value = false
-    notify('success', t('toast.user-created'))
+    notify('success', newUserForm.sendInvite ? t('toast.user-invited') : t('toast.user-created'))
     await loadUsers()
   } catch (error) {
     notify('error', apiErrorMessage(error, t('toast.user-create-failed')))
@@ -469,6 +530,15 @@ const handleResetPassword = async () => {
             outlined
             :disabled="!bulkRole || isBulkBusy"
             @click="bulkChangeRole(false)"
+          />
+          <Button
+            :label="t('bulk.invite.button')"
+            icon="fa-duotone fa-paper-plane"
+            size="small"
+            severity="secondary"
+            outlined
+            :disabled="isBulkBusy"
+            @click="bulkInvite"
           />
           <Button
             :label="t('bulk.clear')"
@@ -653,6 +723,22 @@ const handleResetPassword = async () => {
           @click="openResetPasswordDialog"
         />
         <Button
+          :label="t('action.send-reset-email')"
+          icon="fa-duotone fa-envelope"
+          severity="warning"
+          outlined
+          :disabled="isAccountActionBusy || selectedUser.deactivated"
+          @click="sendResetEmail"
+        />
+        <Button
+          :label="t('action.send-invite')"
+          icon="fa-duotone fa-paper-plane"
+          severity="secondary"
+          outlined
+          :disabled="isAccountActionBusy || selectedUser.deactivated"
+          @click="sendInvite"
+        />
+        <Button
           :label="t('action.reset-2fa')"
           icon="fa-duotone fa-shield-xmark"
           severity="danger"
@@ -695,7 +781,12 @@ const handleResetPassword = async () => {
         <label for="new-username">{{ t('field.username') }}</label>
         <InputText id="new-username" v-model="newUserForm.username" />
       </div>
-      <div class="field">
+      <div class="checkbox-field">
+        <Checkbox v-model="newUserForm.sendInvite" input-id="new-send-invite" binary />
+        <label for="new-send-invite">{{ t('create.send-invite') }}</label>
+      </div>
+      <small class="hint">{{ t('create.send-invite.hint') }}</small>
+      <div v-if="!newUserForm.sendInvite" class="field">
         <label for="new-password">{{ t('field.password') }}</label>
         <Password id="new-password" v-model="newUserForm.password" toggle-mask />
       </div>
@@ -709,7 +800,7 @@ const handleResetPassword = async () => {
         @click="showCreateUserDialog = false"
       />
       <Button
-        :label="t('create.submit')"
+        :label="newUserForm.sendInvite ? t('create.submit-invite') : t('create.submit')"
         icon="fa-duotone fa-plus"
         severity="success"
         :disabled="!canCreateUser"
@@ -886,6 +977,11 @@ const handleResetPassword = async () => {
   display: flex;
   flex-direction: column;
   gap: 1.25rem;
+}
+
+.hint {
+  color: var(--p-slate-500);
+  margin-top: -0.75rem;
 }
 
 .error-text {

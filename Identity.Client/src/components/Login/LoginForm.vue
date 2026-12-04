@@ -230,6 +230,15 @@ onMounted(() => {
                 toggle-mask
               ></Password>
               <label for="PasswordInput">{{ t('password') }}</label>
+              <RouterLink
+                class="forgot-password"
+                :to="{
+                  name: RouteNames.ForgotPassword,
+                  query: username ? { email: username } : {},
+                }"
+              >
+                {{ t('forgot-password') }}
+              </RouterLink>
             </div>
 
             <div class="input-label otp" v-if="showOtp">
@@ -407,6 +416,13 @@ onMounted(() => {
       label {
         grid-row: 1;
       }
+    }
+
+    .forgot-password {
+      justify-self: end;
+      margin-top: 0.25rem;
+      font-size: 0.875rem;
+      color: var(--p-primary-color);
     }
 
     .input-label.otp {

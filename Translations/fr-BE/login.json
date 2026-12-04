@@ -1,5 +1,6 @@
 {
   "email": "E-mail",
+  "forgot-password": "Mot de passe oublié ?",
   "otp": "Code de vérification",
   "passkey.error": "La connexion avec une clé d’accès a échoué. Réessayez ou utilisez votre mot de passe.",
   "passkey.submit": "Se connecter avec une clé d’accès",
