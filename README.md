@@ -36,7 +36,31 @@ client stay `https://localhost:7038`. In Development, `/health` and `/alive` rep
 
 The old way still works: run `Identity.App` (e.g. `dotnet run --project Identity.App
 --launch-profile https`) and `npm run dev` in `Identity.Client`. Without the app host no telemetry
-is exported; everything else behaves the same.
+is exported and the development secrets below aren't passed.
+
+### Development secrets
+
+`appsettings.Development.json` holds no secrets. The app host passes them to the API from Aspire
+parameters, which it reads from its own user secrets (the dashboard asks for missing ones):
+
+```
+cd Identity.AppHost
+dotnet user-secrets set "Parameters:backend-client-secret" "<secret of the backend-application client>"
+dotnet user-secrets set "Parameters:test-user-password" "<password of Test@example.com>"
+```
+
+| Parameter | Passed to the API as |
+| --- | --- |
+| `backend-client-secret` | `OpenIddict:ApplicationConfigs:1:ClientSecret` |
+| `test-user-password` | `OpenIddict:Users:0:Password` |
+
+When you run `Identity.App` without the app host, set those same configuration keys as user
+secrets of `Identity.App` (`dotnet user-secrets set "OpenIddict:Users:0:Password" "..."` in
+`Identity.App`). Without them the seeding still runs:
+
+- `backend-application` is skipped with a warning (an existing registration is left as it is);
+- a Test user that doesn't exist yet gets a generated password, written to
+  `Identity.App/initial-password-Test@example.com.txt`; an existing Test user keeps its password.
 
 ## Email
 

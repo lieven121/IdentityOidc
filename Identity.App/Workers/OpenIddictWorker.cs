@@ -77,7 +77,9 @@ public class OpenIddictWorker(
 
     private async Task CreateApplicationsAsync(IServiceScope scope, CancellationToken cancellationToken)
     {
-        var applications = configuration.GetSection("OpenIddict:ApplicationConfigs").Get<IEnumerable<ApplicationConfig>>();
+        var applications = (configuration.GetSection("OpenIddict:ApplicationConfigs").Get<IEnumerable<ApplicationConfig>>() ?? [])
+            .Where(IsUsable)
+            .ToList();
 
         var manager = scope.ServiceProvider.GetRequiredService<IOpenIddictApplicationManager>();
 
@@ -133,6 +135,23 @@ public class OpenIddictWorker(
                 appScope.Value.Resources.Add(resource);
             await scopeManager.UpdateAsync(s, appScope.Value, cancellationToken);
         }
+    }
+
+    // An application without a secret becomes a public client, which needs redirect URIs to be of
+    // any use. Without either, its secret is just missing (e.g. Identity.App started without the
+    // Aspire app host or user secrets): skip it and leave an existing registration untouched,
+    // instead of silently turning a confidential client into an unusable public one.
+    private bool IsUsable(ApplicationConfig config)
+    {
+        if (string.IsNullOrWhiteSpace(config.ClientId))
+            return false;
+
+        if (!string.IsNullOrWhiteSpace(config.ClientSecret) || (config.RedirectUri?.Any() ?? false))
+            return true;
+
+        logger.LogWarning("Application {ClientId} has no client secret and no redirect URIs; skipped. Set OpenIddict:ApplicationConfigs:<index>:ClientSecret (e.g. in user secrets).",
+            config.ClientId);
+        return false;
     }
 
     private async Task CreateUsersAsync(IServiceScope scope, CancellationToken cancellationToken)
