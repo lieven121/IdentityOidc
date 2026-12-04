@@ -6,9 +6,8 @@
   "scripts": {
     "dev": "vp dev",
     "build-watch": "vp build --watch",
-    "build": "run-p type-check \"build-only {@}\" --",
+    "build": "vue-tsc --build && vp build",
     "preview": "vp preview",
-    "build-only": "vp build",
     "type-check": "vue-tsc --build",
     "check": "vp check",
     "lint": "vp lint . --fix",
@@ -18,6 +17,8 @@
     "@primevue/themes": "4.3.7",
     "@simplewebauthn/browser": "^13.1.2",
     "@vueuse/core": "13.7.0",
+    "i18next": "^27.2.10",
+    "i18next-vue": "^5.4.0",
     "pinia": "^3.0.3",
     "primevue": "4.3.7",
     "qr": "^0.5.4",
@@ -30,15 +31,13 @@
     "@types/node": "^24.3.0",
     "@vitejs/plugin-vue": "^6.0.1",
     "@vue/tsconfig": "^0.8.1",
-    "npm-run-all2": "^8.0.4",
     "sass": "^1.90.0",
     "typescript": "~5.9.2",
     "unplugin-auto-import": "20.0.0",
     "unplugin-vue-components": "29.0.0",
-    "vite": "npm:@voidzero-dev/vite-plus-core@1.4.0",
     "vite-plugin-vue-devtools": "^8.0.0",
-    "vue-tsc": "^3.0.6",
-    "vite-plus": "1.4.0"
+    "vite-plus": "1.4.0",
+    "vue-tsc": "^3.0.6"
   },
   "overrides": {
     "vite": "npm:@voidzero-dev/vite-plus-core@1.4.0"
