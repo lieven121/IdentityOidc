@@ -43,6 +43,8 @@ public enum SecurityEvent
     RoleCreated = 1311,
     RoleRenamed = 1312,
     RoleDeleted = 1313,
+    UserUnlocked = 1314,
+    RoleTwoFactorChanged = 1315,
 }
 
 /// <summary>

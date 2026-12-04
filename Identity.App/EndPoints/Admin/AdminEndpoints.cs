@@ -49,6 +49,12 @@ public static class AdminEndpoints
         group.MapDelete("users/email/{email}/roles/{roleName}", RemoveUserFromRoleByEmailHandler)
             .WithName("Admin/RemoveUserFromRoleByEmail");
 
+        group.MapPost("users/bulk/roles", BulkChangeRolesHandler)
+            .WithName("Admin/BulkChangeRoles");
+
+        group.MapPost("users/{userId}/unlock", UnlockUserHandler)
+            .WithName("Admin/UnlockUser");
+
         // Applications
         group.MapGet("applications", GetApplicationsHandler)
             .WithName("Admin/GetApplications");
@@ -148,6 +154,22 @@ public static class AdminEndpoints
         [FromRoute] string roleName,
         UserManagementService userManagementService)
         => ToResult(await userManagementService.RemoveUserFromRoleByEmailAsync(email, roleName));
+
+    private static async Task<Results<Ok<List<BulkUserResultDto>>, BadRequest<string>>> BulkChangeRolesHandler(
+        [FromBody] BulkRolesDto dto,
+        UserManagementService userManagementService)
+    {
+        if (dto.UserIds.Count == 0 || (dto.Add.Count == 0 && dto.Remove.Count == 0))
+            return TypedResults.BadRequest("Select at least one user and one role.");
+        if (dto.UserIds.Count > UserManagementService.MaxBulkUsers)
+            return TypedResults.BadRequest($"At most {UserManagementService.MaxBulkUsers} users per request.");
+        return TypedResults.Ok(await userManagementService.BulkChangeRolesAsync(dto));
+    }
+
+    private static async Task<Results<Ok, NotFound>> UnlockUserHandler(
+        [FromRoute] string userId,
+        UserManagementService userManagementService)
+        => await userManagementService.UnlockUserAsync(userId) ? TypedResults.Ok() : TypedResults.NotFound();
 
     private static Results<Ok, BadRequest<string>, NotFound, Conflict<string>> ToResult(RoleMembershipResult result) => result switch
     {

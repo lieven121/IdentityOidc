@@ -1267,6 +1267,100 @@ export class AdminClient extends ClientBase {
         return Promise.resolve<void>(null as any);
     }
 
+    admin_BulkChangeRoles(dto: BulkRolesDto): Promise<BulkUserResultDto[] | null> {
+        let url_ = this.baseUrl + "/api/Admin/users/bulk/roles";
+        url_ = url_.replace(/[?&]$/, "");
+
+        const content_ = JSON.stringify(dto);
+
+        let options_: RequestInit = {
+            body: content_,
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json",
+                "Accept": "application/json"
+            }
+        };
+
+        return this.transformOptions(options_).then(transformedOptions_ => {
+            return this.http.fetch(url_, transformedOptions_);
+        }).then((_response: Response) => {
+            return this.transformResult(url_, _response, (_response: Response) => this.processAdmin_BulkChangeRoles(_response));
+        });
+    }
+
+    protected processAdmin_BulkChangeRoles(response: Response): Promise<BulkUserResultDto[] | null> {
+        const status = response.status;
+        let _headers: any = {}; if (response.headers && response.headers.forEach) { response.headers.forEach((v: any, k: any) => _headers[k] = v); };
+        if (status === 200) {
+            return response.text().then((_responseText) => {
+            let result200: any = null;
+            let resultData200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
+            if (Array.isArray(resultData200)) {
+                result200 = [] as any;
+                for (let item of resultData200)
+                    result200!.push(BulkUserResultDto.fromJS(item));
+            }
+            else {
+                result200 = null as any;
+            }
+            return result200;
+            });
+        } else if (status === 400) {
+            return response.text().then((_responseText) => {
+            let result400: any = null;
+            let resultData400 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
+                result400 = resultData400 !== undefined ? resultData400 : null as any;
+    
+            return throwException("A server side error occurred.", status, _responseText, _headers, result400);
+            });
+        } else if (status !== 200 && status !== 204) {
+            return response.text().then((_responseText) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            });
+        }
+        return Promise.resolve<BulkUserResultDto[] | null>(null as any);
+    }
+
+    admin_UnlockUser(userId: string): Promise<void> {
+        let url_ = this.baseUrl + "/api/Admin/users/{userId}/unlock";
+        if (userId === undefined || userId === null)
+            throw new globalThis.Error("The parameter 'userId' must be defined.");
+        url_ = url_.replace("{userId}", encodeURIComponent("" + userId));
+        url_ = url_.replace(/[?&]$/, "");
+
+        let options_: RequestInit = {
+            method: "POST",
+            headers: {
+            }
+        };
+
+        return this.transformOptions(options_).then(transformedOptions_ => {
+            return this.http.fetch(url_, transformedOptions_);
+        }).then((_response: Response) => {
+            return this.transformResult(url_, _response, (_response: Response) => this.processAdmin_UnlockUser(_response));
+        });
+    }
+
+    protected processAdmin_UnlockUser(response: Response): Promise<void> {
+        const status = response.status;
+        let _headers: any = {}; if (response.headers && response.headers.forEach) { response.headers.forEach((v: any, k: any) => _headers[k] = v); };
+        if (status === 200) {
+            return response.text().then((_responseText) => {
+            return;
+            });
+        } else if (status === 404) {
+            return response.text().then((_responseText) => {
+            return throwException("A server side error occurred.", status, _responseText, _headers);
+            });
+        } else if (status !== 200 && status !== 204) {
+            return response.text().then((_responseText) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            });
+        }
+        return Promise.resolve<void>(null as any);
+    }
+
     admin_GetApplications(): Promise<ApplicationDto[] | null> {
         let url_ = this.baseUrl + "/api/Admin/applications";
         url_ = url_.replace(/[?&]$/, "");
@@ -3418,10 +3512,15 @@ export interface IResultPageOfUserDto {
 }
 
 export class UsersFilter implements IUsersFilter {
+    search?: string | undefined;
     email?: string;
     username?: string;
+    role?: string | undefined;
+    status?: UserStatusFilter;
     page?: number;
     pageSize?: number;
+    sortBy?: UserSortField;
+    sortDescending?: boolean;
 
     constructor(data?: IUsersFilter) {
         if (data) {
@@ -3434,10 +3533,15 @@ export class UsersFilter implements IUsersFilter {
 
     init(_data?: any) {
         if (_data) {
+            this.search = _data["search"];
             this.email = _data["email"];
             this.username = _data["username"];
+            this.role = _data["role"];
+            this.status = _data["status"];
             this.page = _data["page"];
             this.pageSize = _data["pageSize"];
+            this.sortBy = _data["sortBy"];
+            this.sortDescending = _data["sortDescending"];
         }
     }
 
@@ -3450,19 +3554,43 @@ export class UsersFilter implements IUsersFilter {
 
     toJSON(data?: any) {
         data = typeof data === 'object' ? data : {};
+        data["search"] = this.search;
         data["email"] = this.email;
         data["username"] = this.username;
+        data["role"] = this.role;
+        data["status"] = this.status;
         data["page"] = this.page;
         data["pageSize"] = this.pageSize;
+        data["sortBy"] = this.sortBy;
+        data["sortDescending"] = this.sortDescending;
         return data;
     }
 }
 
 export interface IUsersFilter {
+    search?: string | undefined;
     email?: string;
     username?: string;
+    role?: string | undefined;
+    status?: UserStatusFilter;
     page?: number;
     pageSize?: number;
+    sortBy?: UserSortField;
+    sortDescending?: boolean;
+}
+
+export enum UserStatusFilter {
+    All = 0,
+    Active = 1,
+    Deactivated = 2,
+    Locked = 3,
+}
+
+export enum UserSortField {
+    Email = 0,
+    Username = 1,
+    EmailConfirmed = 2,
+    TwoFactorEnabled = 3,
 }
 
 export class CreateUserDto implements ICreateUserDto {
@@ -3515,6 +3643,8 @@ export interface ICreateUserDto {
 
 export class UpdateUserDto2 implements IUpdateUserDto2 {
     username?: string | undefined;
+    email?: string | undefined;
+    emailConfirmed?: boolean | undefined;
 
     constructor(data?: IUpdateUserDto2) {
         if (data) {
@@ -3528,6 +3658,8 @@ export class UpdateUserDto2 implements IUpdateUserDto2 {
     init(_data?: any) {
         if (_data) {
             this.username = _data["username"];
+            this.email = _data["email"];
+            this.emailConfirmed = _data["emailConfirmed"];
         }
     }
 
@@ -3541,12 +3673,16 @@ export class UpdateUserDto2 implements IUpdateUserDto2 {
     toJSON(data?: any) {
         data = typeof data === 'object' ? data : {};
         data["username"] = this.username;
+        data["email"] = this.email;
+        data["emailConfirmed"] = this.emailConfirmed;
         return data;
     }
 }
 
 export interface IUpdateUserDto2 {
     username?: string | undefined;
+    email?: string | undefined;
+    emailConfirmed?: boolean | undefined;
 }
 
 export class ResetPasswordDto implements IResetPasswordDto {
@@ -3587,6 +3723,118 @@ export class ResetPasswordDto implements IResetPasswordDto {
 export interface IResetPasswordDto {
     resetSilent?: boolean;
     newPassword?: string | undefined;
+}
+
+export class BulkUserResultDto implements IBulkUserResultDto {
+    userId!: string;
+    succeeded?: boolean;
+    error?: string | undefined;
+
+    constructor(data?: IBulkUserResultDto) {
+        if (data) {
+            for (var property in data) {
+                if (data.hasOwnProperty(property))
+                    (this as any)[property] = (data as any)[property];
+            }
+        }
+    }
+
+    init(_data?: any) {
+        if (_data) {
+            this.userId = _data["userId"];
+            this.succeeded = _data["succeeded"];
+            this.error = _data["error"];
+        }
+    }
+
+    static fromJS(data: any): BulkUserResultDto {
+        data = typeof data === 'object' ? data : {};
+        let result = new BulkUserResultDto();
+        result.init(data);
+        return result;
+    }
+
+    toJSON(data?: any) {
+        data = typeof data === 'object' ? data : {};
+        data["userId"] = this.userId;
+        data["succeeded"] = this.succeeded;
+        data["error"] = this.error;
+        return data;
+    }
+}
+
+export interface IBulkUserResultDto {
+    userId: string;
+    succeeded?: boolean;
+    error?: string | undefined;
+}
+
+export class BulkRolesDto implements IBulkRolesDto {
+    userIds?: string[];
+    add?: string[];
+    remove?: string[];
+
+    constructor(data?: IBulkRolesDto) {
+        if (data) {
+            for (var property in data) {
+                if (data.hasOwnProperty(property))
+                    (this as any)[property] = (data as any)[property];
+            }
+        }
+    }
+
+    init(_data?: any) {
+        if (_data) {
+            if (Array.isArray(_data["userIds"])) {
+                this.userIds = [] as any;
+                for (let item of _data["userIds"])
+                    this.userIds!.push(item);
+            }
+            if (Array.isArray(_data["add"])) {
+                this.add = [] as any;
+                for (let item of _data["add"])
+                    this.add!.push(item);
+            }
+            if (Array.isArray(_data["remove"])) {
+                this.remove = [] as any;
+                for (let item of _data["remove"])
+                    this.remove!.push(item);
+            }
+        }
+    }
+
+    static fromJS(data: any): BulkRolesDto {
+        data = typeof data === 'object' ? data : {};
+        let result = new BulkRolesDto();
+        result.init(data);
+        return result;
+    }
+
+    toJSON(data?: any) {
+        data = typeof data === 'object' ? data : {};
+        if (Array.isArray(this.userIds)) {
+            data["userIds"] = [];
+            for (let item of this.userIds)
+                data["userIds"].push(item);
+        }
+        if (Array.isArray(this.add)) {
+            data["add"] = [];
+            for (let item of this.add)
+                data["add"].push(item);
+        }
+        if (Array.isArray(this.remove)) {
+            data["remove"] = [];
+            for (let item of this.remove)
+                data["remove"].push(item);
+        }
+        return data;
+    }
+}
+
+export interface IBulkRolesDto {
+    userIds?: string[];
+    add?: string[];
+    remove?: string[];
 }
 
 export class ApplicationDto implements IApplicationDto {

@@ -69,20 +69,58 @@ public class UserManagementService
 
         if (filter != null)
         {
+            if (!string.IsNullOrWhiteSpace(filter.Search))
+            {
+                var search = filter.Search.Trim().ToLower();
+                qry = qry.Where(q =>
+                    (q.Email != null && q.Email.ToLower().Contains(search)) ||
+                    (q.UserName != null && q.UserName.ToLower().Contains(search)));
+            }
+
             if (!string.IsNullOrWhiteSpace(filter.Username))
             {
-                qry = qry.Where(q => q.UserName != null && q.UserName.ToLower().Contains(filter.Username.ToLower()));
+                var username = filter.Username.Trim().ToLower();
+                qry = qry.Where(q => q.UserName != null && q.UserName.ToLower().Contains(username));
             }
 
             if (!string.IsNullOrWhiteSpace(filter.Email))
             {
-                qry = qry.Where(q => q.Email != null && q.Email.ToLower().Contains(filter.Email.ToLower()));
+                var email = filter.Email.Trim().ToLower();
+                qry = qry.Where(q => q.Email != null && q.Email.ToLower().Contains(email));
+            }
+
+            if (!string.IsNullOrWhiteSpace(filter.Role))
+            {
+                var normalizedRole = _roleManager.NormalizeKey(filter.Role.Trim());
+                var roleUserIds = _dbContext.UserRoles
+                    .Join(_dbContext.Roles, ur => ur.RoleId, r => r.Id, (ur, r) => new { ur.UserId, r.NormalizedName })
+                    .Where(x => x.NormalizedName == normalizedRole)
+                    .Select(x => x.UserId);
+                qry = qry.Where(q => roleUserIds.Contains(q.Id));
+            }
+
+            if (filter.Status != UserStatusFilter.All)
+            {
+                // SQLite can't compare DateTimeOffset values, so the (few) locked-out users are found in memory.
+                var now = DateTimeOffset.UtcNow;
+                var lockedIds = (await _userManager.Users
+                        .Where(u => u.LockoutEnd != null)
+                        .Select(u => new { u.Id, u.LockoutEnd })
+                        .ToListAsync())
+                    .Where(u => u.LockoutEnd > now)
+                    .Select(u => u.Id)
+                    .ToList();
+
+                qry = filter.Status switch
+                {
+                    UserStatusFilter.Deactivated => qry.Where(q => q.DeactivatedAt != null),
+                    UserStatusFilter.Locked => qry.Where(q => lockedIds.Contains(q.Id)),
+                    _ => qry.Where(q => q.DeactivatedAt == null && !lockedIds.Contains(q.Id)),
+                };
             }
         }
-        else
-        {
-            qry = qry.OrderByDescending(x => x.Id);
-        }
+
+        qry = OrderUsers(qry, filter?.SortBy ?? UserSortField.Email, filter?.SortDescending ?? false);
 
         var count = await qry.CountAsync();
 
@@ -110,6 +148,21 @@ public class UserManagementService
             Items = items,
             TotalCount = count,
         });
+    }
+
+    // Always a total order (Id last), so paging is stable.
+    private static IQueryable<ApplicationUser> OrderUsers(IQueryable<ApplicationUser> qry, UserSortField sortBy, bool descending)
+    {
+        IOrderedQueryable<ApplicationUser> ordered = sortBy switch
+        {
+            UserSortField.Username => descending ? qry.OrderByDescending(u => u.NormalizedUserName) : qry.OrderBy(u => u.NormalizedUserName),
+            UserSortField.EmailConfirmed => descending ? qry.OrderByDescending(u => u.EmailConfirmed) : qry.OrderBy(u => u.EmailConfirmed),
+            UserSortField.TwoFactorEnabled => descending ? qry.OrderByDescending(u => u.TwoFactorEnabled) : qry.OrderBy(u => u.TwoFactorEnabled),
+            _ => descending ? qry.OrderByDescending(u => u.NormalizedEmail) : qry.OrderBy(u => u.NormalizedEmail),
+        };
+        if (sortBy != UserSortField.Email)
+            ordered = ordered.ThenBy(u => u.NormalizedEmail);
+        return ordered.ThenBy(u => u.Id);
     }
 
     public async Task<Results<Ok<EndPoints.Users.Models.UserDto>, Conflict>> CreateUser(CreateUserDto createUserDto)
@@ -165,11 +218,44 @@ public class UserManagementService
         }
 
         var oldUserName = user.UserName;
-        if (!string.IsNullOrWhiteSpace(updateUserDto.Username))
+        var oldEmail = user.Email;
+        var changes = new List<string>();
+
+        if (!string.IsNullOrWhiteSpace(updateUserDto.Username) && updateUserDto.Username.Trim() != user.UserName)
         {
-            user.UserName = updateUserDto.Username;
+            user.UserName = updateUserDto.Username.Trim();
+            changes.Add($"username '{oldUserName}' -> '{user.UserName}'");
         }
 
+        var newEmail = updateUserDto.Email?.Trim();
+        if (!string.IsNullOrWhiteSpace(newEmail) && !string.Equals(newEmail, user.Email, StringComparison.OrdinalIgnoreCase))
+        {
+            // A configured user is matched on email by the startup worker; renaming it would recreate it.
+            if (_configEntries.IsConfigUser(user.Email))
+            {
+                _audit.Log(SecurityEvent.UserUpdated, success: false, userId: user.Id, detail: "email of a configured user");
+                return TypedResults.Conflict();
+            }
+            var existing = await _userManager.FindByEmailAsync(newEmail);
+            if (existing != null && existing.Id != user.Id)
+            {
+                _audit.Log(SecurityEvent.UserUpdated, success: false, userId: user.Id, detail: "email already in use");
+                return TypedResults.Conflict();
+            }
+            user.Email = newEmail;
+            user.EmailConfirmed = updateUserDto.EmailConfirmed ?? false;
+            changes.Add($"email '{oldEmail}' -> '{newEmail}'");
+        }
+        else if (updateUserDto.EmailConfirmed is { } confirmed && confirmed != user.EmailConfirmed)
+        {
+            user.EmailConfirmed = confirmed;
+            changes.Add($"email confirmed {confirmed}");
+        }
+
+        if (changes.Count == 0)
+            return TypedResults.Ok(await ToDtoAsync(user));
+
+        // UpdateAsync normalizes the name and email and validates uniqueness.
         var result = await _userManager.UpdateAsync(user);
 
         if (!result.Succeeded)
@@ -179,7 +265,10 @@ public class UserManagementService
             return TypedResults.Conflict();
         }
 
-        _audit.Log(SecurityEvent.UserUpdated, userId: user.Id, detail: $"username '{oldUserName}' -> '{user.UserName}'");
+        if (!string.Equals(oldEmail, user.Email, StringComparison.OrdinalIgnoreCase))
+            await _userManager.UpdateSecurityStampAsync(user);
+
+        _audit.Log(SecurityEvent.UserUpdated, userId: user.Id, detail: string.Join("; ", changes));
 
         return TypedResults.Ok(await ToDtoAsync(user));
     }
@@ -256,6 +345,62 @@ public class UserManagementService
         _audit.Log(add ? SecurityEvent.RoleAdded : SecurityEvent.RoleRemoved, success: result.Succeeded,
             userId: user.Id, detail: $"role '{role.Name}'");
         return result.Succeeded ? RoleMembershipResult.Ok : RoleMembershipResult.Failed;
+    }
+
+    /// <summary>The maximum number of users in one bulk request.</summary>
+    public const int MaxBulkUsers = 500;
+
+    /// <summary>Adds and removes roles for several users; one result per user (the first failure wins).</summary>
+    public async Task<List<EndPoints.Admin.Models.BulkUserResultDto>> BulkChangeRolesAsync(EndPoints.Admin.Models.BulkRolesDto dto)
+    {
+        var results = new List<EndPoints.Admin.Models.BulkUserResultDto>();
+        foreach (var userId in dto.UserIds.Distinct().Take(MaxBulkUsers))
+        {
+            var user = await _userManager.FindByIdAsync(userId);
+            var outcome = user == null ? RoleMembershipResult.UserNotFound : RoleMembershipResult.Ok;
+
+            foreach (var role in dto.Add.Distinct(StringComparer.OrdinalIgnoreCase))
+            {
+                if (outcome != RoleMembershipResult.Ok) break;
+                outcome = await ChangeRoleMembershipAsync(user, role, add: true);
+            }
+            foreach (var role in dto.Remove.Distinct(StringComparer.OrdinalIgnoreCase))
+            {
+                if (outcome != RoleMembershipResult.Ok) break;
+                outcome = await ChangeRoleMembershipAsync(user, role, add: false);
+            }
+
+            results.Add(new EndPoints.Admin.Models.BulkUserResultDto
+            {
+                UserId = userId,
+                Succeeded = outcome == RoleMembershipResult.Ok,
+                Error = ToErrorCode(outcome),
+            });
+        }
+        return results;
+    }
+
+    private static string? ToErrorCode(RoleMembershipResult result) => result switch
+    {
+        RoleMembershipResult.Ok => null,
+        RoleMembershipResult.UserNotFound => "user-not-found",
+        RoleMembershipResult.RoleNotFound => "role-not-found",
+        RoleMembershipResult.ConfigManaged => "config-managed",
+        RoleMembershipResult.OwnAdminRole => "own-admin-role",
+        _ => "failed",
+    };
+
+    /// <summary>Ends a lockout after too many failed sign-ins. False when the user doesn't exist.</summary>
+    public async Task<bool> UnlockUserAsync(string userId)
+    {
+        var user = await _userManager.FindByIdAsync(userId);
+        if (user == null) return false;
+
+        var result = await _userManager.SetLockoutEndDateAsync(user, null);
+        if (result.Succeeded)
+            await _userManager.ResetAccessFailedCountAsync(user);
+        _audit.Log(SecurityEvent.UserUnlocked, success: result.Succeeded, userId: user.Id);
+        return true;
     }
 
     public async Task<IList<string>> GetUserRolesByIdAsync(string userId)
