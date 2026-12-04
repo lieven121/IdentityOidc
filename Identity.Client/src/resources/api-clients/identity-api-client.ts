@@ -3754,6 +3754,49 @@ export class IdentityClient extends ClientBase {
         return Promise.resolve<void>(null as any);
     }
 
+    applicationInfo(clientId: string): Promise<ApplicationInfoDto | null> {
+        let url_ = this.baseUrl + "/api/application-info/{clientId}";
+        if (clientId === undefined || clientId === null)
+            throw new globalThis.Error("The parameter 'clientId' must be defined.");
+        url_ = url_.replace("{clientId}", encodeURIComponent("" + clientId));
+        url_ = url_.replace(/[?&]$/, "");
+
+        let options_: RequestInit = {
+            method: "GET",
+            headers: {
+                "Accept": "application/json"
+            }
+        };
+
+        return this.transformOptions(options_).then(transformedOptions_ => {
+            return this.http.fetch(url_, transformedOptions_);
+        }).then((_response: Response) => {
+            return this.transformResult(url_, _response, (_response: Response) => this.processApplicationInfo(_response));
+        });
+    }
+
+    protected processApplicationInfo(response: Response): Promise<ApplicationInfoDto | null> {
+        const status = response.status;
+        let _headers: any = {}; if (response.headers && response.headers.forEach) { response.headers.forEach((v: any, k: any) => _headers[k] = v); };
+        if (status === 200) {
+            return response.text().then((_responseText) => {
+            let result200: any = null;
+            let resultData200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
+            result200 = resultData200 ? ApplicationInfoDto.fromJS(resultData200) : null as any;
+            return result200;
+            });
+        } else if (status === 404) {
+            return response.text().then((_responseText) => {
+            return throwException("A server side error occurred.", status, _responseText, _headers);
+            });
+        } else if (status !== 200 && status !== 204) {
+            return response.text().then((_responseText) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            });
+        }
+        return Promise.resolve<ApplicationInfoDto | null>(null as any);
+    }
+
     logout(): Promise<void> {
         let url_ = this.baseUrl + "/api/logout";
         url_ = url_.replace(/[?&]$/, "");
@@ -5777,6 +5820,46 @@ export class ConfirmEmailDto implements IConfirmEmailDto {
 export interface IConfirmEmailDto {
     userId?: string;
     code?: string;
+}
+
+export class ApplicationInfoDto implements IApplicationInfoDto {
+    displayName!: string;
+    url?: string | undefined;
+
+    constructor(data?: IApplicationInfoDto) {
+        if (data) {
+            for (var property in data) {
+                if (data.hasOwnProperty(property))
+                    (this as any)[property] = (data as any)[property];
+            }
+        }
+    }
+
+    init(_data?: any) {
+        if (_data) {
+            this.displayName = _data["displayName"];
+            this.url = _data["url"];
+        }
+    }
+
+    static fromJS(data: any): ApplicationInfoDto {
+        data = typeof data === 'object' ? data : {};
+        let result = new ApplicationInfoDto();
+        result.init(data);
+        return result;
+    }
+
+    toJSON(data?: any) {
+        data = typeof data === 'object' ? data : {};
+        data["displayName"] = this.displayName;
+        data["url"] = this.url;
+        return data;
+    }
+}
+
+export interface IApplicationInfoDto {
+    displayName: string;
+    url?: string | undefined;
 }
 
 export class Claim implements IClaim {

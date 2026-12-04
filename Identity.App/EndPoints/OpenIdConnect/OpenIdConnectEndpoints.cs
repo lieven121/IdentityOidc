@@ -69,7 +69,7 @@ public static class OpenIdConnectEndpoints
            SecurityAudit audit
            )
     {
-        if (GetErrorPageRedirect(httpContext) is { } errorPage)
+        if (GetErrorPageRedirect(httpContext, authorize: true) is { } errorPage)
             return errorPage;
 
         var user = httpContext.User;
@@ -92,7 +92,15 @@ public static class OpenIdConnectEndpoints
             audit.Log(SecurityEvent.AuthorizationDenied, success: false, userId: appUser.Id, clientId: request.ClientId,
                 detail: "deactivated");
             await signInManager.SignOutAsync();
-            return ForbidWithError(Errors.AccessDenied, "The account is deactivated.");
+            return Deny(httpContext, request, AccessDeniedReasons.Deactivated, "The account is deactivated.");
+        }
+
+        // A session that outlived a lockout; the token endpoint would refuse the code anyway.
+        if (await userManager.IsLockedOutAsync(appUser))
+        {
+            audit.Log(SecurityEvent.AuthorizationDenied, success: false, userId: appUser.Id, clientId: request.ClientId,
+                detail: "locked out");
+            return Deny(httpContext, request, AccessDeniedReasons.LockedOut, "The account is locked out.");
         }
 
         // Users who must use 2FA but haven't set it up are sent to the security page; it returns
@@ -110,7 +118,8 @@ public static class OpenIdConnectEndpoints
         {
             audit.Log(SecurityEvent.AuthorizationDenied, success: false, userId: appUser.Id, clientId: request.ClientId,
                 detail: missingRolesError);
-            return ForbidWithError(Errors.AccessDenied, missingRolesError);
+            // The description goes to the client: it doesn't name the roles.
+            return Deny(httpContext, request, AccessDeniedReasons.MissingRole, MissingRoleDescription);
         }
 
         var scopes = request.GetScopes();
@@ -121,7 +130,7 @@ public static class OpenIdConnectEndpoints
         {
             audit.Log(SecurityEvent.AuthorizationDenied, success: false, userId: appUser.Id, clientId: request.ClientId,
                 detail: $"blocked for scope(s) '{string.Join(' ', blockedScopes)}'");
-            return ForbidWithError(Errors.AccessDenied, "The user is blocked for the requested scope(s).");
+            return Deny(httpContext, request, AccessDeniedReasons.ScopeBlocked, "The user is blocked for the requested scope(s).");
         }
 
         var principal = await CreatePrincipalAsync(
@@ -223,7 +232,7 @@ public static class OpenIdConnectEndpoints
             {
                 audit.Log(SecurityEvent.TokenRefreshDenied, success: false, userId: userId, clientId: request.ClientId,
                     detail: $"{grantType}: {missingRolesError}");
-                return ForbidWithError(Errors.InvalidGrant, missingRolesError);
+                return ForbidWithError(Errors.InvalidGrant, MissingRoleDescription);
             }
 
             var blockedScopes = await deactivation.GetBlockedScopesAsync(appUser.Id, principal.GetScopes());
@@ -310,7 +319,7 @@ public static class OpenIdConnectEndpoints
 
     private static async Task<IResult> EndSessionHandler(HttpContext context, SignInManager<ApplicationUser> signInManager)
     {
-        if (GetErrorPageRedirect(context) is { } errorPage)
+        if (GetErrorPageRedirect(context, authorize: false) is { } errorPage)
             return errorPage;
 
         await signInManager.SignOutAsync();
@@ -321,12 +330,30 @@ public static class OpenIdConnectEndpoints
     }
 
     // With error passthrough, an error OpenIddict can't return to the client is attached to the
-    // request instead; send the user to the error page of the Vue client.
-    private static IResult? GetErrorPageRedirect(HttpContext httpContext)
+    // request instead; send the user to the error page of the Vue client. At authorize, an unknown
+    // client (invalid_client) or one that may not use the endpoint (unauthorized_client) gets the
+    // access denied page instead.
+    private static IResult? GetErrorPageRedirect(HttpContext httpContext, bool authorize)
     {
         var response = httpContext.GetOpenIddictServerResponse();
         if (string.IsNullOrEmpty(response?.Error))
             return null;
+
+        // OpenIddict reports an unknown client_id as invalid_request with error ID2052.
+        var clientReason = response.Error switch
+        {
+            Errors.InvalidClient => AccessDeniedReasons.UnknownClient,
+            Errors.InvalidRequest when response.ErrorUri?.EndsWith("/ID2052", StringComparison.Ordinal) == true
+                => AccessDeniedReasons.UnknownClient,
+            Errors.UnauthorizedClient => AccessDeniedReasons.InvalidClient,
+            _ => null,
+        };
+        if (authorize && clientReason != null)
+        {
+            var clientId = httpContext.GetOpenIddictServerRequest()?.ClientId
+                ?? httpContext.Request.Query[Parameters.ClientId].ToString();
+            return AccessDeniedRedirect(httpContext, clientReason, clientId, returnUrl: null);
+        }
 
         var query = QueryString.Create(new Dictionary<string, string?>
         {
@@ -388,6 +415,34 @@ public static class OpenIdConnectEndpoints
             userRoles.Contains(requiredRole, StringComparer.OrdinalIgnoreCase));
 
         return hasRequiredRole ? null : $"User does not have required role(s): {string.Join(", ", requiredRoles)}";
+    }
+
+    private const string MissingRoleDescription = "The user is not allowed to use this application.";
+
+    /// <summary>
+    /// Refuses an authorize request of a signed-in user. The browser goes to the SPA's access
+    /// denied page; with prompt=none the client gets the standard access_denied error instead,
+    /// because no page may be shown.
+    /// </summary>
+    private static IResult Deny(HttpContext httpContext, OpenIddictRequest request, string reason, string description)
+    {
+        if (request.HasPromptValue(PromptValues.None))
+            return ForbidWithError(Errors.AccessDenied, description);
+
+        var returnUrl = httpContext.Request.PathBase + httpContext.Request.Path + httpContext.Request.QueryString;
+        return AccessDeniedRedirect(httpContext, reason, request.ClientId, returnUrl);
+    }
+
+    // /access-denied?reason=<code>&app=<client id>&returnUrl=<the authorize request>
+    private static IResult AccessDeniedRedirect(HttpContext httpContext, string reason, string? clientId, string? returnUrl)
+    {
+        var query = QueryString.Create(new Dictionary<string, string?>
+        {
+            ["reason"] = reason,
+            ["app"] = string.IsNullOrEmpty(clientId) ? null : clientId,
+            ["returnUrl"] = returnUrl,
+        }.Where(p => p.Value != null));
+        return Results.Redirect($"{httpContext.Request.PathBase}/access-denied{query}");
     }
 
     private static IResult ForbidWithError(string error, string description) =>

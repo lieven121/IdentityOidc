@@ -88,6 +88,12 @@ const router = createRouter({
         },
       ],
     },
+    // Sign-in to an application refused (OpenIdConnectEndpoints.cs redirects here).
+    {
+      path: '/access-denied',
+      name: RouteNames.AccessDenied,
+      component: () => import('../views/AccessDeniedView.vue'),
+    },
     {
       path: '/error',
       name: RouteNames.Error,
@@ -117,6 +123,7 @@ router.beforeEach(async (to, from, next) => {
     RouteNames.ResetPassword,
     RouteNames.AcceptInvite,
     RouteNames.ConfirmEmail,
+    RouteNames.AccessDenied,
     RouteNames.Error,
     RouteNames.NotFound,
   ]

@@ -1,5 +1,8 @@
 {
   "email": "E-mail",
+  "error.deactivated": "Je account is gedeactiveerd. Neem contact op met je beheerder.",
+  "error.invalid": "Het e-mailadres of wachtwoord is onjuist. Na meerdere mislukte pogingen wordt het account een tijdje vergrendeld.",
+  "error.locked-out": "Je account is tijdelijk vergrendeld na te veel mislukte aanmeldpogingen. Probeer het later opnieuw.",
   "forgot-password": "Wachtwoord vergeten?",
   "otp": "Verificatiecode",
   "passkey.error": "Aanmelden met een passkey is mislukt. Probeer het opnieuw of gebruik je wachtwoord.",

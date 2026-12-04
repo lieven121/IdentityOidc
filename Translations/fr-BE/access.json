@@ -1,0 +1,22 @@
+{
+  "action.back-to-app": "Retour à {{app}}",
+  "action.go-home": "Vers mon compte",
+  "action.sign-in": "Se connecter",
+  "action.switch-account": "Se connecter avec un autre compte",
+  "app.fallback": "cette application",
+  "hint.contact-admin": "Vous pensez qu’il s’agit d’une erreur ? Contactez votre administrateur.",
+  "text.deactivated": "Votre compte a été désactivé : vous ne pouvez pas vous connecter à {{app}}.",
+  "text.fallback": "Vous ne pouvez pas vous connecter à cette application.",
+  "text.invalid-client": "{{app}} n’est pas configurée pour ce mode de connexion.",
+  "text.locked-out": "Votre compte est verrouillé après trop de tentatives de connexion échouées. Réessayez {{app}} plus tard.",
+  "text.missing-role": "Votre compte n’a pas accès à {{app}}.",
+  "text.scope-blocked": "Votre accès à {{app}} a été bloqué.",
+  "text.unknown-client": "L’application qui vous a envoyé ici n’est pas enregistrée.",
+  "title.deactivated": "Compte désactivé",
+  "title.fallback": "Accès refusé",
+  "title.invalid-client": "Connexion indisponible",
+  "title.locked-out": "Compte temporairement verrouillé",
+  "title.missing-role": "Pas d’accès à cette application",
+  "title.scope-blocked": "Accès bloqué",
+  "title.unknown-client": "Application inconnue"
+}

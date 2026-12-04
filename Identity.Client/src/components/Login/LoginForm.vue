@@ -63,6 +63,24 @@ watch(otp, (val) => {
 
 const loggingIn = ref(false)
 
+// Why the last sign-in failed. deactivated and locked-out come as 403 { errors: [code] }, and only
+// once the password or passkey has been verified.
+type LoginError = 'invalid' | 'deactivated' | 'locked-out'
+const loginError = ref<LoginError | null>(null)
+function refusalCode(error: unknown): LoginError | null {
+  if (!(error instanceof ApiException) || error.status !== 403) return null
+  try {
+    const errors: unknown = JSON.parse(error.response)?.errors
+    if (Array.isArray(errors)) {
+      if (errors.includes('deactivated')) return 'deactivated'
+      if (errors.includes('locked-out')) return 'locked-out'
+    }
+  } catch {
+    // not an error list
+  }
+  return null
+}
+
 function triggerPassword() {
   if (username.value.length > 0) {
     if (!showPassword.value) {
@@ -94,6 +112,7 @@ async function login() {
       return
     }
 
+    loginError.value = null
     try {
       await identityClient.login(
         new LoginRequest({
@@ -106,7 +125,13 @@ async function login() {
     } catch (error) {
       if (error instanceof ApiException) {
         console.error(error)
+        const refused = refusalCode(error)
+        if (refused) {
+          loginError.value = refused
+          return
+        }
         if (error.status == 401) {
+          loginError.value = 'invalid'
           usernameError.value = true
           passwordError.value = true
           otpError.value = true
@@ -155,6 +180,7 @@ async function loginWithPasskey() {
   try {
     loggingIn.value = true
     passkeyError.value = false
+    loginError.value = null
     if (!browserSupportsWebAuthn()) {
       console.log('WebAuthn not supported')
       return
@@ -172,6 +198,11 @@ async function loginWithPasskey() {
     )
     loginSuccesful()
   } catch (error) {
+    const refused = refusalCode(error)
+    if (refused) {
+      loginError.value = refused
+      return
+    }
     // NotAllowedError means the user cancelled the browser prompt.
     if (!(error instanceof Error && error.name === 'NotAllowedError')) passkeyError.value = true
     console.error(error)
@@ -252,6 +283,10 @@ onMounted(() => {
               <label for="OtpInput">{{ t('otp') }}</label>
             </div>
           </form>
+
+          <Message v-if="loginError" class="login-error" severity="error" :closable="false">
+            {{ t(`error.${loginError}`) }}
+          </Message>
 
           <div class="buttons">
             <Button severity="primary" @click="login" :disabled="loading">{{ t('submit') }}</Button>
@@ -443,5 +478,8 @@ onMounted(() => {
       }
     }
   }
+}
+.login-error {
+  margin-bottom: 1rem;
 }
 </style>

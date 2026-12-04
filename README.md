@@ -109,6 +109,34 @@ scope is blocked; other applications keep working. Admins see and remove scope b
 dialog (`GET`/`DELETE /api/Admin/users/{userId}/scope-blocks[/{scope}]`). Everything is
 audit-logged.
 
+## Refused sign-in to an application
+
+When `/connect/authorize` refuses a signed-in user, the browser goes to the SPA page
+`/access-denied?reason=<code>&app=<client id>&returnUrl=<the authorize request>` instead of a bare
+OIDC error. The reason codes are stable (`EndPoints/OpenIdConnect/AccessDeniedReasons.cs`):
+
+| Reason | When |
+| --- | --- |
+| `missing-role` | The user has none of the application's required roles (which ones is not revealed). |
+| `deactivated` | The account is deactivated; the session is ended. |
+| `scope-blocked` | The user is blocked for a requested scope. |
+| `locked-out` | The account is locked out. |
+| `unknown-client` | The `client_id` is not registered (no `returnUrl`). |
+| `invalid-client` | The application may not use this flow (`unauthorized_client`, no `returnUrl`). |
+
+Users who still have to set up 2FA keep going to the security page instead. With `prompt=none`
+the client gets the standard `access_denied` error, and the token endpoint (code redemption and
+refresh) keeps returning standard OIDC errors. The page shows the application's name from the
+anonymous `GET /api/application-info/{clientId}` (display name and a "back to the application"
+address: the first post-logout URI, else the origin of the first redirect URI), and offers to sign
+in with another account, which returns to the authorize request.
+
+At sign-in, a deactivated account gets `403 { errors: ["deactivated"] }` instead of 401, but only
+once the password or passkey is verified (a wrong password still counts towards lockout). A passkey
+sign-in of a locked out account gets `403 { errors: ["locked-out"] }`; a password sign-in of a
+locked out account stays a plain 401, because checking the password during the lockout would let
+it be guessed.
+
 ## Two-factor authentication per role
 
 A user must use 2FA (an authenticator app or a passkey) when any of these holds:

@@ -1,0 +1,22 @@
+{
+  "action.back-to-app": "Terug naar {{app}}",
+  "action.go-home": "Naar mijn account",
+  "action.sign-in": "Aanmelden",
+  "action.switch-account": "Aanmelden met een ander account",
+  "app.fallback": "deze applicatie",
+  "hint.contact-admin": "Denk je dat dit een vergissing is? Neem contact op met je beheerder.",
+  "text.deactivated": "Je account is gedeactiveerd, dus je kunt je niet aanmelden bij {{app}}.",
+  "text.fallback": "Je kunt je niet aanmelden bij deze applicatie.",
+  "text.invalid-client": "{{app}} is niet ingesteld om zo aan te melden.",
+  "text.locked-out": "Je account is vergrendeld na te veel mislukte aanmeldpogingen. Probeer {{app}} later opnieuw.",
+  "text.missing-role": "Je account heeft geen toegang tot {{app}}.",
+  "text.scope-blocked": "Je toegang tot {{app}} is geblokkeerd.",
+  "text.unknown-client": "De applicatie die je hierheen stuurde, is niet geregistreerd.",
+  "title.deactivated": "Account gedeactiveerd",
+  "title.fallback": "Toegang geweigerd",
+  "title.invalid-client": "Aanmelden niet beschikbaar",
+  "title.locked-out": "Account tijdelijk vergrendeld",
+  "title.missing-role": "Geen toegang tot deze applicatie",
+  "title.scope-blocked": "Toegang geblokkeerd",
+  "title.unknown-client": "Onbekende applicatie"
+}

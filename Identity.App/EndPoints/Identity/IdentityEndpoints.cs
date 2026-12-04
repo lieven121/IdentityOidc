@@ -7,6 +7,7 @@ using Identity.App.Services;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Identity.Data;
+using OpenIddict.Abstractions;
 
 namespace Identity.App.EndPoints.Identity;
 
@@ -53,6 +54,12 @@ public static class IdentityEndpoints
 
         group.MapPost("/confirm-email", ConfirmEmailHandler)
             .WithName("ConfirmEmail")
+            .AllowAnonymous()
+            .RequireRateLimiting(RateLimitingConfig.LoginPolicy);
+
+        // The display name and home address of an application, for the access denied page.
+        group.MapGet("/application-info/{clientId}", ApplicationInfoHandler)
+            .WithName("ApplicationInfo")
             .AllowAnonymous()
             .RequireRateLimiting(RateLimitingConfig.LoginPolicy);
 
@@ -120,19 +127,48 @@ public static class IdentityEndpoints
             //await signInManager.SignInAsync(user, true);
             if (!result.Succeeded)
             {
+                // Deactivation is checked before the password, so only say so once the password
+                // is proven; a wrong one counts towards lockout like any failed sign-in.
+                if (result.IsNotAllowed && user.DeactivatedAt != null)
+                    return await DeactivatedLoginAsync(user, dto.Password, userManager, audit);
+
+                // A locked out account gets the generic answer: telling it apart before the
+                // password is checked would reveal which addresses have an account, and checking
+                // the password during the lockout would let it be guessed anyway.
                 if (result.IsLockedOut)
                     audit.Log(SecurityEvent.LoginLockedOut, success: false, userId: user.Id);
                 else
                     audit.Log(SecurityEvent.LoginFailed, success: false, userId: user.Id,
-                        detail: !result.IsNotAllowed ? "invalid password"
-                            : user.DeactivatedAt != null ? "sign-in not allowed (deactivated)"
-                            : "sign-in not allowed (unconfirmed account)");
+                        detail: !result.IsNotAllowed ? "invalid password" : "sign-in not allowed (unconfirmed account)");
                 return Results.Unauthorized();
             }
 
             audit.Log(SecurityEvent.LoginSucceeded, userId: user.Id);
             await SetLanguageIfEmptyAsync(user, userManager, translations, httpContext);
             return Results.Ok("Logged In");
+        }
+
+        async Task<IResult> DeactivatedLoginAsync(
+            ApplicationUser user,
+            string password,
+            UserManager<ApplicationUser> userManager,
+            SecurityAudit audit)
+        {
+            if (await userManager.IsLockedOutAsync(user))
+            {
+                audit.Log(SecurityEvent.LoginLockedOut, success: false, userId: user.Id, detail: "deactivated");
+                return Results.Unauthorized();
+            }
+            if (!await userManager.CheckPasswordAsync(user, password))
+            {
+                await userManager.AccessFailedAsync(user);
+                audit.Log(SecurityEvent.LoginFailed, success: false, userId: user.Id, detail: "invalid password (deactivated)");
+                return Results.Unauthorized();
+            }
+
+            await userManager.ResetAccessFailedCountAsync(user);
+            audit.Log(SecurityEvent.LoginFailed, success: false, userId: user.Id, detail: "sign-in not allowed (deactivated)");
+            return LoginRefused(AccountErrors.Deactivated);
         }
 
         // Usernameless: no user is passed, so the browser offers any discoverable passkey for this site.
@@ -144,7 +180,7 @@ public static class IdentityEndpoints
 
         // A passkey is device possession plus biometric/PIN, so it counts as MFA and skips the OTP step.
         // Mirrors SignInManager.PasskeySignInAsync, but signs in persistently like the password login.
-        async Task<Results<Ok<string>, UnauthorizedHttpResult>> PasskeyLoginHandler(
+        async Task<Results<Ok<string>, UnauthorizedHttpResult, JsonHttpResult<AccountErrorDto>>> PasskeyLoginHandler(
             PasskeyCredentialDto dto,
             SignInManager<ApplicationUser> signInManager,
             UserManager<ApplicationUser> userManager,
@@ -169,17 +205,21 @@ public static class IdentityEndpoints
                 return TypedResults.Unauthorized();
             }
 
+            // The passkey proves who this is, so the reason can be told.
             var user = assertion.User;
+            if (user.DeactivatedAt != null)
+            {
+                audit.Log(SecurityEvent.LoginFailed, success: false, userId: user.Id, detail: "passkey: deactivated");
+                return LoginRefused(AccountErrors.Deactivated);
+            }
             if (await userManager.IsLockedOutAsync(user))
             {
                 audit.Log(SecurityEvent.LoginLockedOut, success: false, userId: user.Id, detail: "passkey");
-                return TypedResults.Unauthorized();
+                return LoginRefused(AccountErrors.LockedOut);
             }
-            // AppSignInManager also refuses deactivated users here.
             if (!await signInManager.CanSignInAsync(user))
             {
-                audit.Log(SecurityEvent.LoginFailed, success: false, userId: user.Id,
-                    detail: user.DeactivatedAt != null ? "passkey: deactivated" : "passkey: sign-in not allowed");
+                audit.Log(SecurityEvent.LoginFailed, success: false, userId: user.Id, detail: "passkey: sign-in not allowed");
                 return TypedResults.Unauthorized();
             }
 
@@ -331,6 +371,41 @@ public static class IdentityEndpoints
             }
             await userManager.SetLockoutEndDateAsync(user, null);
             await userManager.ResetAccessFailedCountAsync(user);
+        }
+
+        // 403 { errors: [code] }: the credentials are right, but the account may not sign in.
+        static JsonHttpResult<AccountErrorDto> LoginRefused(string code)
+            => TypedResults.Json(new AccountErrorDto { Errors = [code] }, statusCode: StatusCodes.Status403Forbidden);
+
+        async Task<Results<Ok<ApplicationInfoDto>, NotFound>> ApplicationInfoHandler(
+            string clientId,
+            IOpenIddictApplicationManager applicationManager)
+        {
+            var application = await applicationManager.FindByClientIdAsync(clientId);
+            if (application == null)
+                return TypedResults.NotFound();
+
+            // Back to the application: its post-logout page, else the origin it signs in from.
+            string? url = (await applicationManager.GetPostLogoutRedirectUrisAsync(application))
+                .FirstOrDefault(u => ApplicationOrigins.TryGetOrigin(u, out _));
+            if (url == null)
+            {
+                foreach (var uri in await applicationManager.GetRedirectUrisAsync(application))
+                {
+                    if (ApplicationOrigins.TryGetOrigin(uri, out var origin))
+                    {
+                        url = origin + "/";
+                        break;
+                    }
+                }
+            }
+
+            return TypedResults.Ok(new ApplicationInfoDto
+            {
+                DisplayName = await applicationManager.GetDisplayNameAsync(application)
+                    ?? await applicationManager.GetClientIdAsync(application) ?? clientId,
+                Url = url,
+            });
         }
 
         static BadRequest<AccountErrorDto> InvalidLink()

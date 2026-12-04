@@ -1,0 +1,22 @@
+{
+  "action.back-to-app": "Back to {{app}}",
+  "action.go-home": "Go to my account",
+  "action.sign-in": "Sign in",
+  "action.switch-account": "Sign in with another account",
+  "app.fallback": "this application",
+  "hint.contact-admin": "Think this is a mistake? Contact your administrator.",
+  "text.deactivated": "Your account has been deactivated, so you can’t sign in to {{app}}.",
+  "text.fallback": "You can’t sign in to this application.",
+  "text.invalid-client": "{{app}} is not set up to sign in this way.",
+  "text.locked-out": "Your account is locked after too many failed sign-in attempts. Try {{app}} again later.",
+  "text.missing-role": "Your account doesn’t have access to {{app}}.",
+  "text.scope-blocked": "Your access to {{app}} has been blocked.",
+  "text.unknown-client": "The application that sent you here is not registered.",
+  "title.deactivated": "Account deactivated",
+  "title.fallback": "Access denied",
+  "title.invalid-client": "Sign-in not available",
+  "title.locked-out": "Account temporarily locked",
+  "title.missing-role": "No access to this application",
+  "title.scope-blocked": "Access blocked",
+  "title.unknown-client": "Unknown application"
+}

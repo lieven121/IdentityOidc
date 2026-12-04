@@ -1,5 +1,8 @@
 {
   "email": "Email",
+  "error.deactivated": "Your account has been deactivated. Contact your administrator.",
+  "error.invalid": "The email address or password is incorrect. After several failed attempts the account is locked for a while.",
+  "error.locked-out": "Your account is temporarily locked after too many failed sign-in attempts. Try again later.",
   "forgot-password": "Forgot password?",
   "otp": "Verification code",
   "passkey.error": "Passkey sign-in failed. Try again or use your password.",

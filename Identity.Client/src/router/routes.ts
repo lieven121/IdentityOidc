@@ -6,6 +6,7 @@ export const RouteNames = {
   ResetPassword: 'ResetPassword',
   AcceptInvite: 'AcceptInvite',
   ConfirmEmail: 'ConfirmEmail',
+  AccessDenied: 'AccessDenied',
   Error: 'Error',
   NotFound: 'NotFound',
   Account: 'Account',
