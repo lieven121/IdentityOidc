@@ -1,3 +1,5 @@
 <Solution>
   <Project Path="Identity.App/Identity.App.csproj" />
+  <Project Path="Identity.AppHost/Identity.AppHost.csproj" />
+  <Project Path="Identity.ServiceDefaults/Identity.ServiceDefaults.csproj" />
 </Solution>

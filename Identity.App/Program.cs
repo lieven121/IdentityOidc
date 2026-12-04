@@ -11,6 +11,10 @@ using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
 
+// OpenTelemetry, health checks, service discovery and resilience (Identity.ServiceDefaults).
+// Telemetry is only exported when OTEL_EXPORTER_OTLP_ENDPOINT is set, e.g. by the Aspire app host.
+builder.AddServiceDefaults();
+
 var connectionString = builder.Configuration.GetConnectionString("DefaultConnection")
     ?? throw new InvalidOperationException("Connection string 'DefaultConnection' not found.");
 
@@ -68,6 +72,9 @@ apiEnpoints.MapExternalEndpoints();
 apiEnpoints.MapIdentityEndpoints();
 
 app.MapOpenIdConnectEndpoints();
+
+// /health and /alive (Development only); mapped before the SPA fallback so it doesn't swallow them.
+app.MapDefaultEndpoints();
 
 app.UseVueFallbackSpa();
 

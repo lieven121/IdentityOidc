@@ -36,6 +36,10 @@
 
 	</ItemGroup>
 
+	<ItemGroup>
+		<ProjectReference Include="..\Identity.ServiceDefaults\Identity.ServiceDefaults.csproj" />
+	</ItemGroup>
+
 	<!-- Server texts (repo root Translations/server), read by Services/ServerTranslations.cs. -->
 	<ItemGroup>
 		<EmbeddedResource Include="..\Translations\server\**\*.json">

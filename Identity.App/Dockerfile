@@ -13,6 +13,7 @@ FROM mcr.microsoft.com/dotnet/sdk:10.0-alpine AS build
 ARG BUILD_CONFIGURATION=Release
 WORKDIR /src
 COPY ["Identity.App/Identity.App.csproj", "Identity.App/"]
+COPY ["Identity.ServiceDefaults/Identity.ServiceDefaults.csproj", "Identity.ServiceDefaults/"]
 RUN dotnet restore "./Identity.App/Identity.App.csproj"
 COPY . .
 WORKDIR "/src/Identity.App"

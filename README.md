@@ -11,8 +11,32 @@ applications.
 - `Translations`: every user-facing text, for the SPA and the backend (see [Translations](#translations)).
 - `readme/docker`: an example `docker-compose.yml` and production `appsettings.json`.
 
+- `Identity.AppHost`: the Aspire app host for local development (see below).
+- `Identity.ServiceDefaults`: shared Aspire defaults (OpenTelemetry, health checks, service
+  discovery, HttpClient resilience), referenced by `Identity.App`.
+
 Running `Identity.App` in Development regenerates the API clients
 (`Identity.Client/src/resources/api-clients/identity-api-client.ts` and `.export/IdentityApiClient.cs`).
+
+## Local development with Aspire
+
+Run `npm install` in `Identity.Client` once; the app host starts the Vite dev server but doesn't
+install packages. Then, from the repo root:
+
+```
+dotnet run --project Identity.AppHost
+```
+
+or `aspire run` with the Aspire CLI. No Docker is needed. The console prints the link to the Aspire
+dashboard, which shows the resources (`identity`, the API, and `client`, the Vite dev server), their
+console output, structured logs, traces and metrics, and links to the app
+(`https://localhost:7038`) and Swagger (`https://localhost:7038/swagger`). The API runs with its
+`https` launch profile on its usual ports, so the OIDC issuer and the baseUrl of the generated
+client stay `https://localhost:7038`. In Development, `/health` and `/alive` report its health.
+
+The old way still works: run `Identity.App` (e.g. `dotnet run --project Identity.App
+--launch-profile https`) and `npm run dev` in `Identity.Client`. Without the app host no telemetry
+is exported; everything else behaves the same.
 
 ## Email
 
