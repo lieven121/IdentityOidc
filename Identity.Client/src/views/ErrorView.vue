@@ -47,7 +47,7 @@ const goHome = () => router.push({ name: RouteNames.Root })
     <div class="error-wrapper">
       <Card class="error-card">
         <template #content>
-          <div class="logo-wrapper"><img class="logo" :src="logo" alt="Logo" /></div>
+          <div class="logo-wrapper"><img class="logo" :src="logo" :alt="t('common:logo')" /></div>
           <i class="error-icon fa-duotone fa-triangle-exclamation" aria-hidden="true"></i>
           <h2>{{ message.title }}</h2>
           <p class="error-text">{{ message.text }}</p>

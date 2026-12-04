@@ -116,8 +116,9 @@ public static class ExternalEndpoints
         HttpContext httpContext,
         UserManagementService userManagementService,
         TwoFactorPolicy twoFactorPolicy,
-        SecurityAudit audit)
-        => ChangeRoleAsync(userId, roleName, add: true, httpContext, userManagementService, twoFactorPolicy, audit);
+        SecurityAudit audit,
+        ApiMessages messages)
+        => ChangeRoleAsync(userId, roleName, add: true, httpContext, userManagementService, twoFactorPolicy, audit, messages);
 
     private static Task<Results<Ok, BadRequest<string>, NotFound, Conflict<string>, ForbidHttpResult>> RemoveUserFromRoleHandler(
         [FromRoute] string userId,
@@ -125,8 +126,9 @@ public static class ExternalEndpoints
         HttpContext httpContext,
         UserManagementService userManagementService,
         TwoFactorPolicy twoFactorPolicy,
-        SecurityAudit audit)
-        => ChangeRoleAsync(userId, roleName, add: false, httpContext, userManagementService, twoFactorPolicy, audit);
+        SecurityAudit audit,
+        ApiMessages messages)
+        => ChangeRoleAsync(userId, roleName, add: false, httpContext, userManagementService, twoFactorPolicy, audit, messages);
 
     // The Admin role and roles that require 2FA are sensitive: changing them needs the admin scope,
     // not just identity:roles.assign.
@@ -137,7 +139,8 @@ public static class ExternalEndpoints
         HttpContext httpContext,
         UserManagementService userManagementService,
         TwoFactorPolicy twoFactorPolicy,
-        SecurityAudit audit)
+        SecurityAudit audit,
+        ApiMessages messages)
     {
         var sensitive = string.Equals(roleName, Roles.Admin, StringComparison.OrdinalIgnoreCase) ||
                         await twoFactorPolicy.IsRoleRequiredAsync(roleName);
@@ -155,9 +158,9 @@ public static class ExternalEndpoints
         {
             RoleMembershipResult.Ok => TypedResults.Ok(),
             RoleMembershipResult.UserNotFound => TypedResults.NotFound(),
-            RoleMembershipResult.RoleNotFound => TypedResults.BadRequest("The role does not exist."),
-            RoleMembershipResult.ConfigManaged => TypedResults.Conflict("This user's roles are managed by configuration and can't be changed here."),
-            _ => TypedResults.BadRequest("The role membership could not be changed."),
+            RoleMembershipResult.RoleNotFound => TypedResults.BadRequest(messages.Get("role.not-found")),
+            RoleMembershipResult.ConfigManaged => TypedResults.Conflict(messages.Get("role-membership.config-managed")),
+            _ => TypedResults.BadRequest(messages.Get("role-membership.failed")),
         };
     }
 
@@ -165,21 +168,24 @@ public static class ExternalEndpoints
         [FromRoute] string userId,
         [FromBody] ScopeBlockRequestDto? dto,
         HttpContext httpContext,
-        UserDeactivationService deactivation)
-        => ChangeBlocksAsync(userId, dto, httpContext, deactivation, block: true);
+        UserDeactivationService deactivation,
+        ApiMessages messages)
+        => ChangeBlocksAsync(userId, dto, httpContext, deactivation, messages, block: true);
 
     private static Task<Results<Ok<ScopeBlockResultDto>, NotFound, BadRequest<string>, ForbidHttpResult>> UnblockUserHandler(
         [FromRoute] string userId,
         [FromBody] ScopeBlockRequestDto? dto,
         HttpContext httpContext,
-        UserDeactivationService deactivation)
-        => ChangeBlocksAsync(userId, dto, httpContext, deactivation, block: false);
+        UserDeactivationService deactivation,
+        ApiMessages messages)
+        => ChangeBlocksAsync(userId, dto, httpContext, deactivation, messages, block: false);
 
     private static async Task<Results<Ok<ScopeBlockResultDto>, NotFound, BadRequest<string>, ForbidHttpResult>> ChangeBlocksAsync(
         string userId,
         ScopeBlockRequestDto? dto,
         HttpContext httpContext,
         UserDeactivationService deactivation,
+        ApiMessages messages,
         bool block)
     {
         var clientId = httpContext.User.GetClaim(OpenIddictConstants.Claims.ClientId)!;
@@ -189,7 +195,7 @@ public static class ExternalEndpoints
             ScopeBlockOutcome.Ok => TypedResults.Ok(new ScopeBlockResultDto { Scopes = result.Scopes }),
             ScopeBlockOutcome.UserNotFound => TypedResults.NotFound(),
             ScopeBlockOutcome.Forbidden => TypedResults.Forbid(authenticationSchemes: [OpenIddictValidationAspNetCoreDefaults.AuthenticationScheme]),
-            _ => TypedResults.BadRequest("This client holds no scopes a user can be blocked for."),
+            _ => TypedResults.BadRequest(messages.Get("scope-block.no-scopes")),
         };
     }
 
@@ -208,12 +214,13 @@ public static class ExternalEndpoints
 
     private static async Task<Results<Ok, NotFound, Conflict<string>, ProblemHttpResult>> InviteUserHandler(
         [FromRoute] string userId,
-        UserManagementService userManagementService)
+        UserManagementService userManagementService,
+        ApiMessages messages)
         => await userManagementService.InviteUserAsync(userId) switch
         {
             null => TypedResults.Ok(),
             "user-not-found" => TypedResults.NotFound(),
-            "deactivated" => TypedResults.Conflict("The user is deactivated."),
-            _ => TypedResults.Problem("The invite could not be sent.", statusCode: StatusCodes.Status502BadGateway),
+            "deactivated" => TypedResults.Conflict(messages.Get("user.deactivated")),
+            _ => TypedResults.Problem(messages.Get("invite.send-failed"), statusCode: StatusCodes.Status502BadGateway),
         };
 }

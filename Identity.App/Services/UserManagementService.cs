@@ -22,6 +22,7 @@ public class UserManagementService
     private readonly IHttpContextAccessor _httpContextAccessor;
     private readonly AccountMailer _mailer;
     private readonly ILogger<UserManagementService> _logger;
+    private readonly ApiMessages _messages;
 
     public UserManagementService(
         UserManager<ApplicationUser> userManager,
@@ -31,7 +32,8 @@ public class UserManagementService
         ConfigEntries configEntries,
         IHttpContextAccessor httpContextAccessor,
         AccountMailer mailer,
-        ILogger<UserManagementService> logger)
+        ILogger<UserManagementService> logger,
+        ApiMessages messages)
     {
         _userManager = userManager;
         _dbContext = dbContext;
@@ -41,6 +43,7 @@ public class UserManagementService
         _httpContextAccessor = httpContextAccessor;
         _mailer = mailer;
         _logger = logger;
+        _messages = messages;
     }
 
     public async Task<Results<Ok<EndPoints.Users.Models.UserDto?>, NotFound>> GetUserByEmail(string email, bool returnNullWhenNotFound = false)
@@ -316,7 +319,7 @@ public class UserManagementService
         if (string.IsNullOrEmpty(resetPasswordDto?.NewPassword) && !silent)
         {
             if (!await _mailer.SendPasswordResetLinkAsync(user))
-                return TypedResults.Problem("The password reset mail could not be sent.", statusCode: StatusCodes.Status502BadGateway);
+                return TypedResults.Problem(_messages.Get("password-reset.send-failed"), statusCode: StatusCodes.Status502BadGateway);
             return TypedResults.Ok(await ToDtoAsync(user));
         }
 

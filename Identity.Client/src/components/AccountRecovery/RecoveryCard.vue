@@ -8,6 +8,7 @@ defineProps<{
 
 // The branding images are supplied at deploy time, so the build must not resolve them.
 const logo = '/images/logo.svg'
+const { t } = useTranslation('common')
 </script>
 
 <template>
@@ -17,7 +18,7 @@ const logo = '/images/logo.svg'
       <Card class="recovery-card">
         <template #content>
           <div class="language-row"><LanguageSwitcher /></div>
-          <div class="logo-wrapper"><img class="logo" :src="logo" alt="Logo" /></div>
+          <div class="logo-wrapper"><img class="logo" :src="logo" :alt="t('logo')" /></div>
           <i v-if="icon" class="recovery-icon" :class="icon" aria-hidden="true"></i>
           <h2>{{ title }}</h2>
           <slot />

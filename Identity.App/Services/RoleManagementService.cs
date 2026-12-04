@@ -21,7 +21,8 @@ public partial class RoleManagementService(
     IOpenIddictApplicationManager applicationManager,
     ConfigEntries configEntries,
     TwoFactorPolicy twoFactorPolicy,
-    SecurityAudit audit)
+    SecurityAudit audit,
+    ApiMessages messages)
 {
     [GeneratedRegex("^[A-Za-z0-9 ._-]{1,64}$")]
     private static partial Regex RoleNamePattern();
@@ -72,9 +73,9 @@ public partial class RoleManagementService(
     {
         var name = dto.Name?.Trim() ?? "";
         if (!RoleNamePattern().IsMatch(name))
-            return TypedResults.BadRequest(InvalidNameMessage);
+            return TypedResults.BadRequest(messages.Get("role.name.invalid"));
         if (await roleManager.RoleExistsAsync(name))
-            return TypedResults.Conflict($"The role '{name}' already exists.");
+            return TypedResults.Conflict(messages.Get("role.exists", name));
 
         var role = new IdentityRole(name);
         var result = await roleManager.CreateAsync(role);
@@ -94,25 +95,25 @@ public partial class RoleManagementService(
 
         var newName = dto.Name?.Trim() ?? "";
         if (!RoleNamePattern().IsMatch(newName))
-            return TypedResults.BadRequest(InvalidNameMessage);
+            return TypedResults.BadRequest(messages.Get("role.name.invalid"));
         if (newName == oldName)
             return TypedResults.Ok(await ToInfoAsync(role));
 
         if (configEntries.IsConfigRole(oldName))
-            return TypedResults.Conflict($"The role '{oldName}' is managed by configuration and can't be renamed.");
+            return TypedResults.Conflict(messages.Get("role.rename.config-managed", oldName));
         // The configuration list matches by name; a role claim (admin toggle) follows the role.
         if (twoFactorPolicy.IsConfigRequired(oldName))
-            return TypedResults.Conflict($"The role '{oldName}' is listed in OpenIddict:EnforceTwoFactorRoles; renaming it would turn off 2FA enforcement for it.");
+            return TypedResults.Conflict(messages.Get("role.rename.two-factor-config", oldName));
         var configApps = configEntries.Applications
             .Where(a => (a.RequiredRoles ?? []).Contains(oldName, StringComparer.OrdinalIgnoreCase))
             .Select(a => a.ClientId)
             .ToList();
         if (configApps.Count > 0)
-            return TypedResults.Conflict($"The role '{oldName}' is required by configured application(s) {string.Join(", ", configApps)} and can't be renamed.");
+            return TypedResults.Conflict(messages.Get("role.rename.required-by-config", oldName, string.Join(", ", configApps)));
 
         var existing = await roleManager.FindByNameAsync(newName);
         if (existing != null && existing.Id != role.Id)
-            return TypedResults.Conflict($"The role '{newName}' already exists.");
+            return TypedResults.Conflict(messages.Get("role.exists", newName));
 
         await roleManager.SetRoleNameAsync(role, newName);
         var result = await roleManager.UpdateAsync(role);
@@ -144,12 +145,12 @@ public partial class RoleManagementService(
             return TypedResults.NotFound();
 
         if (configEntries.IsConfigRole(role.Name))
-            return TypedResults.Conflict($"The role '{role.Name}' is managed by configuration and can't be deleted.");
+            return TypedResults.Conflict(messages.Get("role.delete.config-managed", role.Name));
         if (twoFactorPolicy.IsConfigRequired(role.Name))
-            return TypedResults.Conflict($"The role '{role.Name}' is listed in OpenIddict:EnforceTwoFactorRoles.");
+            return TypedResults.Conflict(messages.Get("role.delete.two-factor-config", role.Name));
         // Deleting it would silently drop the 2FA requirement for its members.
         if (await twoFactorPolicy.IsRoleRequiredAsync(role.Name))
-            return TypedResults.Conflict($"The role '{role.Name}' requires two-factor authentication. Turn that off first.");
+            return TypedResults.Conflict(messages.Get("role.delete.two-factor", role.Name));
 
         // Deleting a required role would lock everyone out of those applications.
         var requiredBy = new List<string>();
@@ -160,7 +161,7 @@ public partial class RoleManagementService(
                 requiredBy.Add(await applicationManager.GetDisplayNameAsync(app) ?? await applicationManager.GetClientIdAsync(app) ?? "");
         }
         if (requiredBy.Count > 0)
-            return TypedResults.Conflict($"The role '{role.Name}' is required by {string.Join(", ", requiredBy)}. Remove it from those applications first.");
+            return TypedResults.Conflict(messages.Get("role.delete.required-by", role.Name, string.Join(", ", requiredBy)));
 
         var result = await roleManager.DeleteAsync(role);
         audit.Log(SecurityEvent.RoleDeleted, success: result.Succeeded, detail: $"role '{role.Name}'");
@@ -183,7 +184,7 @@ public partial class RoleManagementService(
         if (twoFactorPolicy.IsConfigRequired(role.Name))
         {
             if (!dto.Required)
-                return TypedResults.Conflict($"The role '{role.Name}' is listed in OpenIddict:EnforceTwoFactorRoles; 2FA can't be turned off here.");
+                return TypedResults.Conflict(messages.Get("role.two-factor.config-managed", role.Name));
             return TypedResults.Ok(await ToInfoAsync(role));
         }
 
@@ -203,7 +204,7 @@ public partial class RoleManagementService(
         audit.Log(SecurityEvent.RoleTwoFactorChanged, success: succeeded,
             detail: $"role '{role.Name}' requires 2FA: {dto.Required}");
         if (!succeeded)
-            return TypedResults.Conflict("The 2FA requirement could not be changed.");
+            return TypedResults.Conflict(messages.Get("role.two-factor.failed"));
 
         return TypedResults.Ok(await ToInfoAsync(role));
     }
@@ -218,6 +219,4 @@ public partial class RoleManagementService(
         RequiresTwoFactor = role.Name != null && await twoFactorPolicy.IsRoleRequiredAsync(role.Name),
     };
 
-    private const string InvalidNameMessage =
-        "A role name must be 1-64 characters: letters, digits, spaces, '.', '_' or '-'.";
 }

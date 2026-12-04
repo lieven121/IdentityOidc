@@ -81,6 +81,13 @@ var culture = translations.ResolveCulture(user, httpContext); // user.Language -
 var text = translations.Get("mail", "invite.subject", culture, appName);
 ```
 
+For API error messages (the `messages` namespace) inject the scoped `ApiMessages`, which uses the
+request's `Accept-Language` (the SPA sends its UI language):
+
+```csharp
+return TypedResults.Conflict(messages.Get("role.exists", name));
+```
+
 - Arguments use .NET composite format (`{0}`) in the server JSON.
 - A missing key falls back to the default language, then to `"{ns}:{key}"`.
 - Add new server files under `Translations/server/{language}/`; they are embedded automatically.

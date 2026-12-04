@@ -21,12 +21,10 @@ public partial class ApplicationManagementService(
     RoleManager<IdentityRole> roleManager,
     ConfigEntries configEntries,
     ApplicationOrigins applicationOrigins,
-    SecurityAudit audit)
+    SecurityAudit audit,
+    ApiMessages messages)
 {
     public const int MinimumSecretLength = 24;
-
-    private const string ConfigManagedMessage =
-        "This application is managed by configuration and can't be changed here.";
 
     [GeneratedRegex("^[A-Za-z0-9._-]{3,100}$")]
     private static partial Regex ClientIdPattern();
@@ -72,9 +70,9 @@ public partial class ApplicationManagementService(
     {
         var clientId = dto.ClientId?.Trim() ?? "";
         if (!ClientIdPattern().IsMatch(clientId))
-            return TypedResults.BadRequest("The client id must be 3-100 characters: letters, digits, '.', '_' or '-'.");
+            return TypedResults.BadRequest(messages.Get("application.client-id.invalid"));
         if (configEntries.IsConfigApplication(clientId) || await applicationManager.FindByClientIdAsync(clientId) != null)
-            return TypedResults.Conflict($"An application with client id '{clientId}' already exists.");
+            return TypedResults.Conflict(messages.Get("application.client-id.exists", clientId));
 
         var (config, error) = await ValidateAsync(dto, clientId);
         if (config == null)
@@ -109,7 +107,7 @@ public partial class ApplicationManagementService(
         if (app == null)
             return TypedResults.NotFound();
         if (configEntries.IsConfigApplication(clientId))
-            return TypedResults.Conflict(ConfigManagedMessage);
+            return TypedResults.Conflict(messages.Get("application.config-managed"));
 
         clientId = (await applicationManager.GetClientIdAsync(app))!;
         var (config, error) = await ValidateAsync(dto, clientId);
@@ -164,13 +162,13 @@ public partial class ApplicationManagementService(
         if (app == null)
             return TypedResults.NotFound();
         if (configEntries.IsConfigApplication(clientId))
-            return TypedResults.Conflict("This application's secret is managed by configuration and can't be changed here.");
+            return TypedResults.Conflict(messages.Get("application.secret.config-managed"));
         if (!await applicationManager.HasClientTypeAsync(app, ClientTypes.Confidential))
-            return TypedResults.BadRequest("Public applications don't have a secret.");
+            return TypedResults.BadRequest(messages.Get("application.secret.public"));
 
         var custom = !string.IsNullOrWhiteSpace(dto.ClientSecret);
         if (custom && dto.ClientSecret!.Length < MinimumSecretLength)
-            return TypedResults.BadRequest($"The secret must be at least {MinimumSecretLength} characters.");
+            return TypedResults.BadRequest(messages.Get("application.secret.too-short", MinimumSecretLength));
 
         var secret = custom ? dto.ClientSecret! : GenerateSecret();
 
@@ -188,7 +186,7 @@ public partial class ApplicationManagementService(
         if (app == null)
             return TypedResults.NotFound();
         if (configEntries.IsConfigApplication(clientId))
-            return TypedResults.Conflict(ConfigManagedMessage);
+            return TypedResults.Conflict(messages.Get("application.config-managed"));
 
         var descriptor = new OpenIddictApplicationDescriptor();
         await applicationManager.PopulateAsync(descriptor, app);
@@ -211,7 +209,7 @@ public partial class ApplicationManagementService(
         if (app == null)
             return TypedResults.NotFound();
         if (configEntries.IsConfigApplication(clientId))
-            return TypedResults.Conflict(ConfigManagedMessage);
+            return TypedResults.Conflict(messages.Get("application.config-managed"));
 
         var (roles, error) = await NormalizeRolesAsync(requiredRoles);
         if (roles == null)
@@ -253,16 +251,16 @@ public partial class ApplicationManagementService(
     {
         var displayName = dto.DisplayName?.Trim();
         if (string.IsNullOrEmpty(displayName) || displayName.Length > 100)
-            return (null, "A display name of at most 100 characters is required.");
+            return (null, messages.Get("application.display-name.invalid"));
 
         if (dto.ClientType != ClientTypes.Public && dto.ClientType != ClientTypes.Confidential)
-            return (null, "The client type must be 'public' or 'confidential'.");
+            return (null, messages.Get("application.client-type.invalid"));
 
         var redirectUris = NormalizeUris(dto.RedirectUris, out var invalid);
         var postLogoutUris = NormalizeUris(dto.PostLogoutRedirectUris, out var invalidPostLogout);
         var invalidUri = invalid ?? invalidPostLogout;
         if (invalidUri != null)
-            return (null, $"'{invalidUri}' is not a valid absolute URI without a fragment.");
+            return (null, messages.Get("application.uri.invalid", invalidUri));
 
         var scopes = (dto.Scopes ?? [])
             .Select(s => s.Trim())
@@ -271,7 +269,7 @@ public partial class ApplicationManagementService(
             .ToList();
         var invalidScope = scopes.FirstOrDefault(s => !ScopePattern().IsMatch(s));
         if (invalidScope != null)
-            return (null, $"'{invalidScope}' is not a valid scope: use lowercase letters, digits, ':', '_', '.' or '-'.");
+            return (null, messages.Get("application.scope.invalid", invalidScope));
 
         // API permissions (also accepted in Scopes) only make sense with client credentials.
         var permissions = (dto.Permissions ?? [])
@@ -282,9 +280,9 @@ public partial class ApplicationManagementService(
             .ToList();
         var unknownPermission = permissions.FirstOrDefault(p => !Models.Consts.Scopes.IsApiScope(p));
         if (unknownPermission != null)
-            return (null, $"'{unknownPermission}' is not an API permission.");
+            return (null, messages.Get("application.permission.unknown", unknownPermission));
         if (permissions.Count > 0 && dto.ClientType != ClientTypes.Confidential)
-            return (null, "API permissions can only be given to confidential clients.");
+            return (null, messages.Get("application.permission.public"));
         scopes = [.. scopes.Where(s => !Models.Consts.Scopes.IsApiScope(s)), .. permissions];
 
         var (roles, rolesError) = await NormalizeRolesAsync(dto.RequiredRoles);
@@ -311,7 +309,7 @@ public partial class ApplicationManagementService(
         {
             var role = await roleManager.FindByNameAsync(name);
             if (role?.Name == null)
-                return (null, $"The role '{name}' does not exist.");
+                return (null, messages.Get("application.role.not-found", name));
             if (!roles.Contains(role.Name, StringComparer.OrdinalIgnoreCase))
                 roles.Add(role.Name);
         }

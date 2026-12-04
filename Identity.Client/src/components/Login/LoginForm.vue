@@ -201,7 +201,7 @@ onMounted(() => {
       <Card class="login-card">
         <template #content>
           <div class="language-row"><LanguageSwitcher /></div>
-          <div class="logo-wrapper"><img class="logo" :src="logo" alt="Logo" /></div>
+          <div class="logo-wrapper"><img class="logo" :src="logo" :alt="t('common:logo')" /></div>
           <h2>{{ t('title') }}</h2>
           <form class="inputs">
             <div class="input-label">

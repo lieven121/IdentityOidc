@@ -165,35 +165,40 @@ public static class AdminEndpoints
     private static async Task<Results<Ok, BadRequest<string>, NotFound, Conflict<string>>> AddUserToRoleByIdHandler(
         [FromRoute] string userId,
         [FromRoute] string roleName,
-        UserManagementService userManagementService)
-        => ToResult(await userManagementService.AddUserToRoleByIdAsync(userId, roleName));
+        UserManagementService userManagementService,
+        ApiMessages messages)
+        => ToResult(await userManagementService.AddUserToRoleByIdAsync(userId, roleName), messages);
 
     private static async Task<Results<Ok, BadRequest<string>, NotFound, Conflict<string>>> AddUserToRoleByEmailHandler(
         [FromRoute] string email,
         [FromRoute] string roleName,
-        UserManagementService userManagementService)
-        => ToResult(await userManagementService.AddUserToRoleByEmailAsync(email, roleName));
+        UserManagementService userManagementService,
+        ApiMessages messages)
+        => ToResult(await userManagementService.AddUserToRoleByEmailAsync(email, roleName), messages);
 
     private static async Task<Results<Ok, BadRequest<string>, NotFound, Conflict<string>>> RemoveUserFromRoleByIdHandler(
         [FromRoute] string userId,
         [FromRoute] string roleName,
-        UserManagementService userManagementService)
-        => ToResult(await userManagementService.RemoveUserFromRoleByIdAsync(userId, roleName));
+        UserManagementService userManagementService,
+        ApiMessages messages)
+        => ToResult(await userManagementService.RemoveUserFromRoleByIdAsync(userId, roleName), messages);
 
     private static async Task<Results<Ok, BadRequest<string>, NotFound, Conflict<string>>> RemoveUserFromRoleByEmailHandler(
         [FromRoute] string email,
         [FromRoute] string roleName,
-        UserManagementService userManagementService)
-        => ToResult(await userManagementService.RemoveUserFromRoleByEmailAsync(email, roleName));
+        UserManagementService userManagementService,
+        ApiMessages messages)
+        => ToResult(await userManagementService.RemoveUserFromRoleByEmailAsync(email, roleName), messages);
 
     private static async Task<Results<Ok<List<BulkUserResultDto>>, BadRequest<string>>> BulkChangeRolesHandler(
         [FromBody] BulkRolesDto dto,
-        UserManagementService userManagementService)
+        UserManagementService userManagementService,
+        ApiMessages messages)
     {
         if (dto.UserIds.Count == 0 || (dto.Add.Count == 0 && dto.Remove.Count == 0))
-            return TypedResults.BadRequest("Select at least one user and one role.");
+            return TypedResults.BadRequest(messages.Get("bulk.select-users-and-roles"));
         if (dto.UserIds.Count > UserManagementService.MaxBulkUsers)
-            return TypedResults.BadRequest($"At most {UserManagementService.MaxBulkUsers} users per request.");
+            return TypedResults.BadRequest(messages.Get("bulk.too-many-users", UserManagementService.MaxBulkUsers));
         return TypedResults.Ok(await userManagementService.BulkChangeRolesAsync(dto));
     }
 
@@ -204,47 +209,51 @@ public static class AdminEndpoints
 
     private static async Task<Results<Ok, NotFound, Conflict<string>, ProblemHttpResult>> InviteUserHandler(
         [FromRoute] string userId,
-        UserManagementService userManagementService)
+        UserManagementService userManagementService,
+        ApiMessages messages)
         => await userManagementService.InviteUserAsync(userId) switch
         {
             null => TypedResults.Ok(),
             "user-not-found" => TypedResults.NotFound(),
-            "deactivated" => TypedResults.Conflict("The user is deactivated."),
-            _ => TypedResults.Problem("The invite could not be sent.", statusCode: StatusCodes.Status502BadGateway),
+            "deactivated" => TypedResults.Conflict(messages.Get("user.deactivated")),
+            _ => TypedResults.Problem(messages.Get("invite.send-failed"), statusCode: StatusCodes.Status502BadGateway),
         };
 
     private static async Task<Results<Ok<List<BulkUserResultDto>>, BadRequest<string>>> BulkInviteHandler(
         [FromBody] BulkUsersDto dto,
-        UserManagementService userManagementService)
+        UserManagementService userManagementService,
+        ApiMessages messages)
     {
         if (dto.UserIds.Count == 0)
-            return TypedResults.BadRequest("Select at least one user.");
+            return TypedResults.BadRequest(messages.Get("bulk.select-users"));
         if (dto.UserIds.Count > UserManagementService.MaxBulkUsers)
-            return TypedResults.BadRequest($"At most {UserManagementService.MaxBulkUsers} users per request.");
+            return TypedResults.BadRequest(messages.Get("bulk.too-many-users", UserManagementService.MaxBulkUsers));
         return TypedResults.Ok(await userManagementService.BulkInviteAsync(dto));
     }
 
     private static async Task<Results<Ok<EndPoints.Users.Models.UserDto>, NotFound, Conflict<string>>> DeactivateUserHandler(
         [FromRoute] string userId,
         UserDeactivationService deactivation,
-        UserManagementService userManagementService)
+        UserManagementService userManagementService,
+        ApiMessages messages)
         => await deactivation.DeactivateAsync(userId) switch
         {
             null => TypedResults.Ok(await UserAsync(userManagementService, userId)),
             "user-not-found" => TypedResults.NotFound(),
-            "own-account" => TypedResults.Conflict("You can't deactivate your own account."),
-            _ => TypedResults.Conflict("The user could not be deactivated."),
+            "own-account" => TypedResults.Conflict(messages.Get("deactivate.own-account")),
+            _ => TypedResults.Conflict(messages.Get("deactivate.failed")),
         };
 
     private static async Task<Results<Ok<EndPoints.Users.Models.UserDto>, NotFound, Conflict<string>>> ReactivateUserHandler(
         [FromRoute] string userId,
         UserDeactivationService deactivation,
-        UserManagementService userManagementService)
+        UserManagementService userManagementService,
+        ApiMessages messages)
         => await deactivation.ReactivateAsync(userId) switch
         {
             null => TypedResults.Ok(await UserAsync(userManagementService, userId)),
             "user-not-found" => TypedResults.NotFound(),
-            _ => TypedResults.Conflict("The user could not be reactivated."),
+            _ => TypedResults.Conflict(messages.Get("reactivate.failed")),
         };
 
     private static async Task<EndPoints.Users.Models.UserDto> UserAsync(UserManagementService userManagementService, string userId)
@@ -254,21 +263,23 @@ public static class AdminEndpoints
 
     private static Task<Results<Ok<List<BulkUserResultDto>>, BadRequest<string>>> BulkDeactivateHandler(
         [FromBody] BulkUsersDto dto,
-        UserDeactivationService deactivation)
-        => BulkDeactivationAsync(dto, deactivation, deactivate: true);
+        UserDeactivationService deactivation,
+        ApiMessages messages)
+        => BulkDeactivationAsync(dto, deactivation, messages, deactivate: true);
 
     private static Task<Results<Ok<List<BulkUserResultDto>>, BadRequest<string>>> BulkReactivateHandler(
         [FromBody] BulkUsersDto dto,
-        UserDeactivationService deactivation)
-        => BulkDeactivationAsync(dto, deactivation, deactivate: false);
+        UserDeactivationService deactivation,
+        ApiMessages messages)
+        => BulkDeactivationAsync(dto, deactivation, messages, deactivate: false);
 
     private static async Task<Results<Ok<List<BulkUserResultDto>>, BadRequest<string>>> BulkDeactivationAsync(
-        BulkUsersDto dto, UserDeactivationService deactivation, bool deactivate)
+        BulkUsersDto dto, UserDeactivationService deactivation, ApiMessages messages, bool deactivate)
     {
         if (dto.UserIds.Count == 0)
-            return TypedResults.BadRequest("Select at least one user.");
+            return TypedResults.BadRequest(messages.Get("bulk.select-users"));
         if (dto.UserIds.Count > UserManagementService.MaxBulkUsers)
-            return TypedResults.BadRequest($"At most {UserManagementService.MaxBulkUsers} users per request.");
+            return TypedResults.BadRequest(messages.Get("bulk.too-many-users", UserManagementService.MaxBulkUsers));
         return TypedResults.Ok(await deactivation.BulkAsync(dto, deactivate));
     }
 
@@ -283,14 +294,14 @@ public static class AdminEndpoints
         UserDeactivationService deactivation)
         => await deactivation.RemoveBlockAsync(userId, scope) ? TypedResults.Ok() : TypedResults.NotFound();
 
-    private static Results<Ok, BadRequest<string>, NotFound, Conflict<string>> ToResult(RoleMembershipResult result) => result switch
+    private static Results<Ok, BadRequest<string>, NotFound, Conflict<string>> ToResult(RoleMembershipResult result, ApiMessages messages) => result switch
     {
         RoleMembershipResult.Ok => TypedResults.Ok(),
         RoleMembershipResult.UserNotFound => TypedResults.NotFound(),
-        RoleMembershipResult.RoleNotFound => TypedResults.BadRequest("The role does not exist."),
-        RoleMembershipResult.ConfigManaged => TypedResults.Conflict("This user's roles are managed by configuration and can't be changed here."),
-        RoleMembershipResult.OwnAdminRole => TypedResults.Conflict("You can't remove the Admin role from yourself."),
-        _ => TypedResults.BadRequest("The role membership could not be changed."),
+        RoleMembershipResult.RoleNotFound => TypedResults.BadRequest(messages.Get("role.not-found")),
+        RoleMembershipResult.ConfigManaged => TypedResults.Conflict(messages.Get("role-membership.config-managed")),
+        RoleMembershipResult.OwnAdminRole => TypedResults.Conflict(messages.Get("role-membership.own-admin")),
+        _ => TypedResults.BadRequest(messages.Get("role-membership.failed")),
     };
 
     // Application Handlers
