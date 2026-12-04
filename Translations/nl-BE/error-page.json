@@ -1,0 +1,20 @@
+{
+  "access-denied.text": "Je hebt geen toegang tot deze applicatie.",
+  "access-denied.title": "Toegang geweigerd",
+  "details.description": "Details",
+  "details.error": "Fout",
+  "fallback.text": "We konden je verzoek niet afhandelen. Probeer het later opnieuw.",
+  "fallback.title": "Er is iets misgegaan",
+  "go-back": "Terug",
+  "go-home": "Naar mijn account",
+  "invalid-client.text": "De applicatie die je hierheen stuurde, is niet geregistreerd bij deze aanmeldservice.",
+  "invalid-client.title": "Onbekende applicatie",
+  "invalid-request.text": "De applicatie die je hierheen stuurde, deed een aanmeldverzoek dat we niet kunnen aanvaarden. Meestal is dat een configuratieprobleem in die applicatie.",
+  "invalid-request.title": "Aanmeldverzoek niet aanvaard",
+  "invalid-scope.text": "De applicatie vroeg machtigingen die ze niet kan krijgen.",
+  "invalid-scope.title": "Machtigingen niet beschikbaar",
+  "not-found.text": "De pagina die je zoekt, bestaat niet.",
+  "not-found.title": "Pagina niet gevonden",
+  "unauthorized-client.text": "De applicatie die je hierheen stuurde, mag niet op deze manier aanmelden.",
+  "unauthorized-client.title": "Applicatie niet toegestaan"
+}

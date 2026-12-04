@@ -31,6 +31,7 @@ const props = withDefaults(
 )
 
 const router = useRouter()
+const { t } = useTranslation('login')
 
 const identityClient = new IdentityClient()
 
@@ -199,8 +200,9 @@ onMounted(() => {
     <div class="login-wrapper" id="LoginWrapper">
       <Card class="login-card">
         <template #content>
+          <div class="language-row"><LanguageSwitcher /></div>
           <div class="logo-wrapper"><img class="logo" :src="logo" alt="Logo" /></div>
-          <h2>Login</h2>
+          <h2>{{ t('title') }}</h2>
           <form class="inputs">
             <div class="input-label">
               <InputText
@@ -213,7 +215,7 @@ onMounted(() => {
                 @keydown.enter="login"
                 @focusout="triggerPassword"
               ></InputText>
-              <label for="UsernameInput">Email</label>
+              <label for="UsernameInput">{{ t('email') }}</label>
             </div>
 
             <div class="input-label" v-show="showPassword">
@@ -227,7 +229,7 @@ onMounted(() => {
                 @keydown.enter="login"
                 toggle-mask
               ></Password>
-              <label for="PasswordInput">Password</label>
+              <label for="PasswordInput">{{ t('password') }}</label>
             </div>
 
             <div class="input-label otp" v-if="showOtp">
@@ -238,12 +240,12 @@ onMounted(() => {
                 v-model="otp"
                 id="OtpInput"
               ></InputOtp>
-              <label for="OtpInput">OTP</label>
+              <label for="OtpInput">{{ t('otp') }}</label>
             </div>
           </form>
 
           <div class="buttons">
-            <Button severity="primary" @click="login" :disabled="loading">Login</Button>
+            <Button severity="primary" @click="login" :disabled="loading">{{ t('submit') }}</Button>
             <Button
               v-if="webAuthnSupported && supportPasskeySignIn"
               severity="secondary"
@@ -251,11 +253,9 @@ onMounted(() => {
               :disabled="loading"
             >
               <i class="fa-duotone fa-solid fa-key"></i>
-              Login with Passkey</Button
+              {{ t('passkey.submit') }}</Button
             >
-            <small v-if="passkeyError" class="passkey-error"
-              >Passkey sign-in failed. Try again or use your password.</small
-            >
+            <small v-if="passkeyError" class="passkey-error">{{ t('passkey.error') }}</small>
           </div>
 
           <div class="third-party" v-if="externalProviders.length">
@@ -379,6 +379,12 @@ onMounted(() => {
       & > *:not(:last-child) {
         margin-bottom: 0.5rem;
       }
+    }
+
+    .language-row {
+      width: 100%;
+      display: flex;
+      justify-content: flex-end;
     }
 
     .passkey-error {

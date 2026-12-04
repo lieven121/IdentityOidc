@@ -1,4 +1,5 @@
 /* oxlint-disable @typescript-eslint/no-explicit-any */
+import i18next from 'i18next'
 import { useConfigStore } from '@/stores/config'
 
 /*
@@ -25,6 +26,8 @@ export class ClientBase {
     options.headers = {
       ...(options.headers as Record<string, string> | undefined),
       'Content-Type': 'application/json',
+      // The server answers (and mails) in the current UI language.
+      ...(i18next.language ? { 'Accept-Language': i18next.language } : {}),
     }
 
     return options

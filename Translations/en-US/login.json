@@ -1,0 +1,9 @@
+{
+  "email": "Email",
+  "otp": "Verification code",
+  "passkey.error": "Passkey sign-in failed. Try again or use your password.",
+  "passkey.submit": "Sign in with a passkey",
+  "password": "Password",
+  "submit": "Sign in",
+  "title": "Sign in"
+}

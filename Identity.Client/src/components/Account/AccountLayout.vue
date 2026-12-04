@@ -12,32 +12,41 @@ interface MenuItem {
 const userStore = useUserStore()
 const router = useRouter()
 const route = useRoute()
+const { t } = useTranslation('layout')
 
 const menuItems = computed<MenuItem[]>(() => {
   const items: MenuItem[] = [
-    { label: 'Account Info', icon: 'fa-duotone fa-user', routeName: RouteNames.AccountInfo },
-    { label: 'Security', icon: 'fa-duotone fa-shield', routeName: RouteNames.Security },
-    { label: 'Logout', icon: 'fa-duotone fa-right-from-bracket', routeName: RouteNames.Logout },
+    {
+      label: t('menu.account-info'),
+      icon: 'fa-duotone fa-user',
+      routeName: RouteNames.AccountInfo,
+    },
+    { label: t('menu.security'), icon: 'fa-duotone fa-shield', routeName: RouteNames.Security },
+    {
+      label: t('menu.logout'),
+      icon: 'fa-duotone fa-right-from-bracket',
+      routeName: RouteNames.Logout,
+    },
   ]
 
   // Add admin section if user is admin
   if (userStore.isAdmin) {
     items.push(
       {
-        label: 'Users',
+        label: t('menu.users'),
         icon: 'fa-duotone fa-users',
         routeName: RouteNames.AdminUsers,
         adminOnly: true,
         dividerBefore: true,
       },
       {
-        label: 'Roles',
+        label: t('menu.roles'),
         icon: 'fa-duotone fa-key',
         routeName: RouteNames.AdminRoles,
         adminOnly: true,
       },
       {
-        label: 'Applications',
+        label: t('menu.applications'),
         icon: 'fa-duotone fa-box',
         routeName: RouteNames.AdminApplications,
         adminOnly: true,
@@ -152,6 +161,7 @@ watch(
                   </div>
                 </template>
               </div>
+              <div class="language-row"><LanguageSwitcher /></div>
             </template>
           </Card>
         </div>
@@ -163,7 +173,7 @@ watch(
               icon="fa-duotone fa-arrow-left"
               text
               @click="goBackToMenu"
-              aria-label="Back to menu"
+              :aria-label="t('back-to-menu')"
             />
             <h2>{{ menuItems.find((item) => route.name === item.routeName)?.label }}</h2>
           </div>
@@ -210,6 +220,7 @@ watch(
                     </router-link>
                   </template>
                 </nav>
+                <div class="language-row"><LanguageSwitcher /></div>
               </template>
             </Card>
           </aside>
@@ -275,6 +286,12 @@ watch(
       font-size: 0.9rem;
     }
   }
+}
+
+.language-row {
+  display: flex;
+  justify-content: center;
+  margin-top: 1rem;
 }
 
 // Mobile Styles

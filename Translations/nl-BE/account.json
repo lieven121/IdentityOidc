@@ -1,0 +1,12 @@
+{
+  "description": "Beheer je persoonlijke gegevens en accountvoorkeuren.",
+  "email.hint": "Je e-mailadres kan niet gewijzigd worden.",
+  "email.label": "E-mailadres",
+  "language.hint": "De taal van deze pagina’s en van de e-mails die je van ons krijgt.",
+  "loading": "Accountgegevens laden...",
+  "roles.label": "Rollen",
+  "save": "Wijzigingen opslaan",
+  "title": "Accountgegevens",
+  "username.hint": "Zo zien anderen je op het platform.",
+  "username.label": "Gebruikersnaam"
+}

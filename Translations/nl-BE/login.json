@@ -1,0 +1,9 @@
+{
+  "email": "E-mail",
+  "otp": "Verificatiecode",
+  "passkey.error": "Aanmelden met een passkey is mislukt. Probeer het opnieuw of gebruik je wachtwoord.",
+  "passkey.submit": "Aanmelden met een passkey",
+  "password": "Wachtwoord",
+  "submit": "Aanmelden",
+  "title": "Aanmelden"
+}

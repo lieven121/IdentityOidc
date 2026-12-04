@@ -1,0 +1,20 @@
+{
+  "access-denied.text": "You don't have access to this application.",
+  "access-denied.title": "Access denied",
+  "details.description": "Details",
+  "details.error": "Error",
+  "fallback.text": "We couldn't complete your request. Please try again later.",
+  "fallback.title": "Something went wrong",
+  "go-back": "Go back",
+  "go-home": "Go to my account",
+  "invalid-client.text": "The application that sent you here isn't registered with this sign-in service.",
+  "invalid-client.title": "Unknown application",
+  "invalid-request.text": "The application that sent you here made a sign-in request we can't accept. This is usually a configuration problem in that application.",
+  "invalid-request.title": "Sign-in request not accepted",
+  "invalid-scope.text": "The application asked for permissions that it can't be given.",
+  "invalid-scope.title": "Permissions not available",
+  "not-found.text": "The page you're looking for doesn't exist.",
+  "not-found.title": "Page not found",
+  "unauthorized-client.text": "The application that sent you here isn't allowed to sign in this way.",
+  "unauthorized-client.title": "Application not allowed"
+}

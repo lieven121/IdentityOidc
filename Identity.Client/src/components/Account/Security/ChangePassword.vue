@@ -2,6 +2,7 @@
 import { UsersClient, UpdatePasswordDto } from '@/resources/api-clients/identity-api-client'
 
 const usersClient = new UsersClient()
+const { t } = useTranslation('security')
 
 const passwordData = ref({
   currentPassword: '',
@@ -19,12 +20,12 @@ const handleChangePassword = async () => {
 
   // Validate passwords
   if (passwordData.value.newPassword !== passwordData.value.confirmPassword) {
-    passwordError.value = 'New passwords do not match'
+    passwordError.value = t('password.error.mismatch')
     return
   }
 
   if (passwordData.value.newPassword.length < 8) {
-    passwordError.value = 'Password must be at least 8 characters long'
+    passwordError.value = t('password.error.too-short')
     return
   }
 
@@ -45,7 +46,7 @@ const handleChangePassword = async () => {
       passwordSuccess.value = false
     }, 5000)
   } catch (error) {
-    passwordError.value = 'Failed to change password. Please try again.'
+    passwordError.value = t('password.error.failed')
     console.error('Password change error:', error)
   } finally {
     isChangingPassword.value = false
@@ -58,26 +59,24 @@ const handleChangePassword = async () => {
     <div class="subsection-header">
       <div class="subsection-title">
         <i class="fa-duotone fa-lock"></i>
-        <h3>Change Password</h3>
+        <h3>{{ t('password.title') }}</h3>
       </div>
     </div>
 
     <div class="section-details">
-      <p class="section-description">
-        Ensure your account stays secure by using a strong, unique password.
-      </p>
+      <p class="section-description">{{ t('password.description') }}</p>
 
       <Message v-if="passwordError" severity="error" :closable="false">
         {{ passwordError }}
       </Message>
 
       <Message v-if="passwordSuccess" severity="success" :closable="false">
-        Password changed successfully!
+        {{ t('password.success') }}
       </Message>
 
       <form @submit.prevent="handleChangePassword" class="password-form">
         <div class="field">
-          <label for="current-password">Current Password</label>
+          <label for="current-password">{{ t('password.current') }}</label>
           <Password
             id="current-password"
             v-model="passwordData.currentPassword"
@@ -88,22 +87,24 @@ const handleChangePassword = async () => {
         </div>
 
         <div class="field">
-          <label for="new-password">New Password</label>
+          <label for="new-password">{{ t('password.new') }}</label>
           <Password id="new-password" v-model="passwordData.newPassword" toggleMask required>
             <template #footer>
               <div class="password-requirements">
-                <p>Password requirements:</p>
+                <p>{{ t('password.requirements') }}</p>
                 <ul>
                   <li :class="{ valid: passwordData.newPassword.length >= 8 }">
-                    At least 8 characters
+                    {{ t('password.requirement.length') }}
                   </li>
                   <li :class="{ valid: /[A-Z]/.test(passwordData.newPassword) }">
-                    One uppercase letter
+                    {{ t('password.requirement.uppercase') }}
                   </li>
                   <li :class="{ valid: /[a-z]/.test(passwordData.newPassword) }">
-                    One lowercase letter
+                    {{ t('password.requirement.lowercase') }}
                   </li>
-                  <li :class="{ valid: /[0-9]/.test(passwordData.newPassword) }">One number</li>
+                  <li :class="{ valid: /[0-9]/.test(passwordData.newPassword) }">
+                    {{ t('password.requirement.number') }}
+                  </li>
                 </ul>
               </div>
             </template>
@@ -111,7 +112,7 @@ const handleChangePassword = async () => {
         </div>
 
         <div class="field">
-          <label for="confirm-password">Confirm New Password</label>
+          <label for="confirm-password">{{ t('password.confirm') }}</label>
           <Password
             id="confirm-password"
             v-model="passwordData.confirmPassword"
@@ -124,7 +125,7 @@ const handleChangePassword = async () => {
         <div class="actions align-right">
           <Button
             type="submit"
-            label="Update Password"
+            :label="t('password.submit')"
             icon="fa-duotone fa-check"
             :loading="isChangingPassword"
             severity="success"

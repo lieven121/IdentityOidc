@@ -11,7 +11,9 @@
     "type-check": "vue-tsc --build",
     "check": "vp check",
     "lint": "vp lint . --fix",
-    "format": "vp fmt src/"
+    "format": "vp fmt src/",
+    "i18n": "node scripts/translations.ts --write",
+    "i18n:check": "node scripts/translations.ts --check"
   },
   "dependencies": {
     "@primevue/themes": "4.3.7",

@@ -1,0 +1,20 @@
+{
+  "access-denied.text": "Vous n'avez pas accès à cette application.",
+  "access-denied.title": "Accès refusé",
+  "details.description": "Détails",
+  "details.error": "Erreur",
+  "fallback.text": "Nous n'avons pas pu traiter votre demande. Veuillez réessayer plus tard.",
+  "fallback.title": "Une erreur s'est produite",
+  "go-back": "Retour",
+  "go-home": "Vers mon compte",
+  "invalid-client.text": "L'application qui vous a envoyé ici n'est pas enregistrée auprès de ce service de connexion.",
+  "invalid-client.title": "Application inconnue",
+  "invalid-request.text": "L'application qui vous a envoyé ici a fait une demande de connexion que nous ne pouvons pas accepter. Il s'agit généralement d'un problème de configuration de cette application.",
+  "invalid-request.title": "Demande de connexion refusée",
+  "invalid-scope.text": "L'application a demandé des autorisations qui ne peuvent pas lui être accordées.",
+  "invalid-scope.title": "Autorisations non disponibles",
+  "not-found.text": "La page que vous recherchez n'existe pas.",
+  "not-found.title": "Page introuvable",
+  "unauthorized-client.text": "L'application qui vous a envoyé ici n'est pas autorisée à se connecter de cette manière.",
+  "unauthorized-client.title": "Application non autorisée"
+}

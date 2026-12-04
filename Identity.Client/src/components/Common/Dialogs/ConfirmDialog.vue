@@ -3,16 +3,17 @@ import type { DynamicDialogInstance } from 'primevue/dynamicdialogoptions'
 import type { ConfirmDialogModel } from './ConfirmDialogModel'
 
 const dialogRef = inject<Ref<DynamicDialogInstance>>('dialogRef')
+const { t } = useTranslation('common')
 
 const options = ref<ConfirmDialogModel>({
-  title: 'Confirm',
-  message: 'Are you sure you want to proceed?',
+  title: t('confirm-dialog.title'),
+  message: t('confirm-dialog.message'),
   confirm: {
-    text: 'Confirm',
+    text: t('confirm'),
     severity: 'success',
   },
   cancel: {
-    text: 'Cancel',
+    text: t('cancel'),
     severity: 'secondary',
   },
 } as ConfirmDialogModel)

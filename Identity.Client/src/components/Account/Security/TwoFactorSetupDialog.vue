@@ -33,6 +33,7 @@ const qrCode = computed(() => {
 const emit = defineEmits<Emits>()
 
 const usersClient = new UsersClient()
+const { t } = useTranslation('security')
 
 const recoveryCode = ref('')
 const isEnabling = ref(false)
@@ -69,54 +70,48 @@ const handleCancel = () => {
 <template>
   <Dialog
     :visible="visible"
-    header="Set Up Two-Factor Authentication"
+    :header="t('two-factor.setup.title')"
     :modal="true"
     class="two-factor-setup-dialog"
     @update:visible="(val) => emit('update:visible', val)"
   >
     <div class="setup-content">
-      <p class="section-description">
-        Scan this QR code with your authenticator app (Google Authenticator, Authy, Microsoft
-        Authenticator, etc.)
-      </p>
+      <p class="section-description">{{ t('two-factor.setup.scan') }}</p>
       <div v-if="twoFactorSetup" class="setup-form">
         <div class="qr-code-section">
-          <img v-if="qrCode" :src="qrCode" alt="2FA QR Code" class="qr-code" />
+          <img v-if="qrCode" :src="qrCode" :alt="t('two-factor.setup.qr-alt')" class="qr-code" />
         </div>
-        <p class="or-text">OR</p>
-        <CopyField label="Manual Entry Key" :value="twoFactorSetup.sharedKey" readonly />
+        <p class="or-text">{{ t('two-factor.setup.or') }}</p>
         <CopyField
-          label="Manual Entry Key (URI Format)"
+          :label="t('two-factor.setup.manual-key')"
+          :value="twoFactorSetup.sharedKey"
+          readonly
+        />
+        <CopyField
+          :label="t('two-factor.setup.manual-uri')"
           value="otpauth://totp..."
           :extended-value="props.twoFactorSetup?.authenticatorUri"
           readonly
         />
         <div class="verification-field">
-          <LabelInput label="Verification Code" input-id="verification-code">
+          <LabelInput :label="t('two-factor.setup.verification-code')" input-id="verification-code">
             <template #default="{ inputId }">
               <InputOtp
                 v-model="recoveryCode"
                 :length="6"
                 input-type="text"
                 :id="inputId"
-                placeholder="Enter 6-digit code from your app"
+                :placeholder="t('two-factor.setup.verification-placeholder')"
               />
             </template>
           </LabelInput>
-          <!-- <label for="verification-code">Verification Code:</label>
-          <InputText
-            id="verification-code"
-            v-model="recoveryCode"
-            placeholder="Enter 6-digit code from your app"
-            maxlength="6"
-          /> -->
         </div>
       </div>
     </div>
     <template #footer>
-      <Button label="Cancel" icon="fa-duotone fa-xmark" @click="handleCancel" text />
+      <Button :label="t('common:cancel')" icon="fa-duotone fa-xmark" @click="handleCancel" text />
       <Button
-        label="Confirm"
+        :label="t('common:confirm')"
         icon="fa-duotone fa-check"
         @click="handleConfirm"
         :loading="isEnabling"

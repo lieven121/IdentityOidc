@@ -14,21 +14,19 @@ defineProps<Props>()
 const emit = defineEmits<Emits>()
 
 const { copy } = useClipboard()
+const { t } = useTranslation('security')
 </script>
 
 <template>
   <Dialog
     :visible="visible"
-    header="Save Recovery Codes"
+    :header="t('recovery.title')"
     :modal="true"
     class="recovery-codes-dialog"
     @update:visible="(val) => emit('update:visible', val)"
   >
     <div class="recovery-content">
-      <p class="warning">
-        Save these recovery codes in a safe place. You can use them to access your account if you
-        lose access to your authenticator app.
-      </p>
+      <p class="warning">{{ t('recovery.warning') }}</p>
       <div v-if="recoveryCodesData" class="codes-section">
         <ul class="codes-list">
           <li v-for="code in recoveryCodesData.recoveryCodes" :key="code">
@@ -36,7 +34,7 @@ const { copy } = useClipboard()
           </li>
         </ul>
         <Button
-          label="Copy Codes"
+          :label="t('recovery.copy')"
           icon="fa-duotone fa-copy"
           severity="info"
           @click="() => copy(recoveryCodesData?.recoveryCodes?.join('\n') ?? '')"
@@ -45,7 +43,7 @@ const { copy } = useClipboard()
     </div>
     <template #footer>
       <Button
-        label="Done"
+        :label="t('common:done')"
         icon="fa-duotone fa-check"
         @click="() => emit('update:visible', false)"
       />

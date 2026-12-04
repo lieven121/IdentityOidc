@@ -2,6 +2,7 @@
 import { UserDto } from '@/resources/api-clients/identity-api-client'
 
 const userStore = useUserStore()
+const { t } = useTranslation('account')
 
 const user = ref<UserDto>()
 watch(
@@ -27,23 +28,23 @@ const handleUpdate = async () => {
       <div class="card-header">
         <div class="title-section">
           <i class="fa-duotone fa-user"></i>
-          <h1>Account Information</h1>
+          <h1>{{ t('title') }}</h1>
         </div>
       </div>
     </template>
     <template #content>
       <div class="info-section">
-        <p class="section-description">Manage your personal information and account preferences.</p>
+        <p class="section-description">{{ t('description') }}</p>
 
         <div class="fields">
           <div class="field">
-            <label for="email">Email Address</label>
+            <label for="email">{{ t('email.label') }}</label>
             <InputText id="email" :value="user.email" readonly disabled />
-            <small class="field-hint">Your email address cannot be changed.</small>
+            <small class="field-hint">{{ t('email.hint') }}</small>
           </div>
 
           <div class="field">
-            <label for="roles">Roles</label>
+            <label for="roles">{{ t('roles.label') }}</label>
 
             <div class="flex">
               <Tag v-for="role in userStore.roles" :key="role" :value="role" />
@@ -51,9 +52,15 @@ const handleUpdate = async () => {
           </div>
 
           <div class="field">
-            <label for="username">Username</label>
+            <label for="username">{{ t('username.label') }}</label>
             <InputText id="username" v-model="user.username" />
-            <small class="field-hint">This is how others will see you on the platform.</small>
+            <small class="field-hint">{{ t('username.hint') }}</small>
+          </div>
+
+          <div class="field">
+            <label>{{ t('common:language') }}</label>
+            <LanguageSwitcher />
+            <small class="field-hint">{{ t('language.hint') }}</small>
           </div>
 
           <!-- Joined date field removed as it's not available in UserDto -->
@@ -61,7 +68,7 @@ const handleUpdate = async () => {
 
         <div class="actions align-right">
           <Button
-            label="Save Changes"
+            :label="t('save')"
             icon="fa-duotone fa-check"
             severity="success"
             :loading="userStore.isLoading"
@@ -76,7 +83,7 @@ const handleUpdate = async () => {
     <template #content>
       <div class="loading-state">
         <ProgressSpinner />
-        <p>Loading account information...</p>
+        <p>{{ t('loading') }}</p>
       </div>
     </template>
   </Card>

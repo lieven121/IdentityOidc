@@ -8,6 +8,7 @@ import {
 import { useDialog } from 'primevue'
 
 const dialog = useDialog()
+const { t } = useTranslation('security')
 
 interface Emits {
   (e: 'enable2fa'): void
@@ -15,11 +16,11 @@ interface Emits {
   (e: 'generate-codes', code: string): void
 }
 
-const codeInput = {
-  label: 'Authenticator code or recovery code',
+const codeInput = () => ({
+  label: t('two-factor.code.label'),
   placeholder: '123456',
   autocomplete: 'one-time-code',
-}
+})
 
 const emit = defineEmits<Emits>()
 
@@ -51,18 +52,17 @@ const handleEnable2fa = () => {
 const handleGenerateRecoveryCodes = () => {
   dialog.open(ConfirmDialog, {
     data: {
-      title: 'Regenerate Recovery Codes',
-      message:
-        'Are you sure you want to regenerate your recovery codes? This will invalidate your existing recovery codes.',
+      title: t('two-factor.regenerate-dialog.title'),
+      message: t('two-factor.regenerate-dialog.message'),
       confirm: {
-        text: 'Yes, Regenerate',
+        text: t('two-factor.regenerate-dialog.confirm'),
         severity: 'warn',
       },
       cancel: {
-        text: 'Cancel',
+        text: t('common:cancel'),
         severity: 'secondary',
       },
-      input: codeInput,
+      input: codeInput(),
     },
     props: {
       style: {
@@ -88,18 +88,17 @@ const handleDisable2fa = async () => {
   isDisabling2fa.value = true
   dialog.open(ConfirmDialog, {
     data: {
-      title: 'Disable Two-Factor Authentication',
-      message:
-        'Are you sure you want to disable two-factor authentication? This will reduce the security of your account.',
+      title: t('two-factor.disable-dialog.title'),
+      message: t('two-factor.disable-dialog.message'),
       confirm: {
-        text: 'Yes, Disable',
+        text: t('two-factor.disable-dialog.confirm'),
         severity: 'danger',
       },
       cancel: {
-        text: 'Cancel',
+        text: t('common:cancel'),
         severity: 'secondary',
       },
-      input: codeInput,
+      input: codeInput(),
     },
     props: {
       style: {
@@ -142,30 +141,28 @@ defineExpose({
     <div class="subsection-header">
       <div class="subsection-title">
         <i class="fa-duotone fa-shield-halved"></i>
-        <h3>Two-Factor Authentication</h3>
+        <h3>{{ t('two-factor.title') }}</h3>
       </div>
     </div>
 
     <div class="section-details">
-      <p class="section-description">
-        Add an extra layer of security to your account by enabling two-factor authentication.
-      </p>
+      <p class="section-description">{{ t('two-factor.description') }}</p>
 
       <div v-if="isFetchingTwoFactor" class="loading-state">
         <ProgressSpinner />
-        <p>Loading 2FA status...</p>
+        <p>{{ t('two-factor.loading') }}</p>
       </div>
 
       <div v-else-if="!twoFactorStatus?.is2faEnabled" class="two-factor-status">
         <div class="status-info">
           <i class="fa-duotone fa-circle-exclamation status-icon warning"></i>
           <div class="status-text">
-            <h4>Not Enabled</h4>
-            <p>Two-factor authentication is currently disabled for your account.</p>
+            <h4>{{ t('two-factor.disabled.title') }}</h4>
+            <p>{{ t('two-factor.disabled.text') }}</p>
           </div>
         </div>
         <Button
-          label="Enable 2FA"
+          :label="t('two-factor.enable')"
           icon="fa-duotone fa-plus"
           severity="secondary"
           outlined
@@ -178,20 +175,20 @@ defineExpose({
         <div class="status-info">
           <i class="fa-duotone fa-circle-check status-icon success"></i>
           <div class="status-text">
-            <h4>Enabled</h4>
-            <p>Two-factor authentication is active on your account.</p>
+            <h4>{{ t('two-factor.enabled.title') }}</h4>
+            <p>{{ t('two-factor.enabled.text') }}</p>
           </div>
         </div>
         <div class="two-factor-actions">
           <Button
-            label="Regenerate Codes"
+            :label="t('two-factor.regenerate')"
             icon="fa-duotone fa-arrows-rotate"
             severity="info"
             text
             @click="handleGenerateRecoveryCodes"
           />
           <Button
-            label="Disable 2FA"
+            :label="t('two-factor.disable')"
             icon="fa-duotone fa-xmark"
             severity="danger"
             text

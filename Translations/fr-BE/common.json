@@ -1,0 +1,21 @@
+{
+  "cancel": "Annuler",
+  "close": "Fermer",
+  "confirm": "Confirmer",
+  "confirm-dialog.message": "Voulez-vous vraiment continuer ?",
+  "confirm-dialog.title": "Confirmer",
+  "continue": "Continuer",
+  "copy.copied.detail": "La valeur a été copiée.",
+  "copy.copied.summary": "Copié dans le presse-papiers",
+  "copy.tooltip": "Copier {{label}}",
+  "done": "Terminé",
+  "error.generic": "Une erreur s'est produite. Veuillez réessayer.",
+  "language": "Langue",
+  "language.en-us": "English",
+  "language.fr-be": "Français",
+  "language.nl-be": "Nederlands",
+  "loading": "Chargement...",
+  "next": "Suivant",
+  "remove": "Supprimer",
+  "save": "Enregistrer"
+}

@@ -11,6 +11,7 @@ import { followReturnUrl } from '@/utils/safe-redirect'
 
 const usersClient = new UsersClient()
 const userStore = useUserStore()
+const { t } = useTranslation('security')
 
 const setupRequired = computed(() => userStore.user?.requiresTwoFactorSetup === true)
 
@@ -70,15 +71,13 @@ const handleGenerateRecoveryCodes = async (code: string) => {
       <div class="card-header">
         <div class="title-section">
           <i class="fa-duotone fa-shield"></i>
-          <h1>Security Settings</h1>
+          <h1>{{ t('title') }}</h1>
         </div>
       </div>
     </template>
     <template #content>
       <div class="security-content">
-        <p class="section-description">
-          Manage your account security, password, active sessions, and two-factor authentication.
-        </p>
+        <p class="section-description">{{ t('description') }}</p>
 
         <Message
           v-if="setupRequired"
@@ -86,8 +85,7 @@ const handleGenerateRecoveryCodes = async (code: string) => {
           icon="fa-duotone fa-shield-exclamation"
           class="setup-required"
         >
-          Your account requires two-factor authentication. Enable an authenticator app or add a
-          passkey to continue.
+          {{ t('setup-required') }}
         </Message>
 
         <Divider />

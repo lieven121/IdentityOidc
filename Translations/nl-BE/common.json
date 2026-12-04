@@ -1,0 +1,21 @@
+{
+  "cancel": "Annuleren",
+  "close": "Sluiten",
+  "confirm": "Bevestigen",
+  "confirm-dialog.message": "Weet je zeker dat je wilt doorgaan?",
+  "confirm-dialog.title": "Bevestigen",
+  "continue": "Doorgaan",
+  "copy.copied.detail": "De waarde is gekopieerd.",
+  "copy.copied.summary": "Gekopieerd naar het klembord",
+  "copy.tooltip": "{{label}} kopiëren",
+  "done": "Klaar",
+  "error.generic": "Er is iets misgegaan. Probeer het opnieuw.",
+  "language": "Taal",
+  "language.en-us": "English",
+  "language.fr-be": "Français",
+  "language.nl-be": "Nederlands",
+  "loading": "Laden...",
+  "next": "Volgende",
+  "remove": "Verwijderen",
+  "save": "Opslaan"
+}

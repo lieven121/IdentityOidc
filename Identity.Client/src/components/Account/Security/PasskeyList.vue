@@ -8,6 +8,7 @@ import {
   UsersClient,
 } from '@/resources/api-clients/identity-api-client'
 import { apiErrorMessage, useConfirmDialog } from '@/utils/dialogs'
+import { currentLanguage } from '@/plugins/i18n'
 
 interface Emits {
   (e: 'changed'): void
@@ -16,6 +17,7 @@ interface Emits {
 const emit = defineEmits<Emits>()
 
 const { ask, confirm } = useConfirmDialog()
+const { t } = useTranslation('security')
 const usersClient = new UsersClient()
 
 const passkeys = ref<PasskeyDto[]>([])
@@ -45,21 +47,27 @@ const handleAddPasskey = async () => {
   errorMessage.value = null
 
   const name = await ask({
-    title: 'Add a Passkey',
-    message:
-      'Give this passkey a name so you can recognise it later, for example the device or password manager it is stored in.',
-    confirm: { text: 'Next', severity: 'primary' },
-    cancel: { text: 'Cancel', severity: 'secondary' },
-    input: { label: 'Passkey name', placeholder: 'My laptop' },
+    title: t('passkeys.add-dialog.title'),
+    message: t('passkeys.add-dialog.message'),
+    confirm: { text: t('common:next'), severity: 'primary' },
+    cancel: { text: t('common:cancel'), severity: 'secondary' },
+    input: {
+      label: t('passkeys.add-dialog.name-label'),
+      placeholder: t('passkeys.add-dialog.name-placeholder'),
+    },
   })
   if (name === null) return
 
   const currentPassword = await ask({
-    title: 'Confirm Your Password',
-    message: 'For your security, enter your current password before adding a new way to sign in.',
-    confirm: { text: 'Continue', severity: 'primary' },
-    cancel: { text: 'Cancel', severity: 'secondary' },
-    input: { label: 'Current password', type: 'password', autocomplete: 'current-password' },
+    title: t('passkeys.password-dialog.title'),
+    message: t('passkeys.password-dialog.message'),
+    confirm: { text: t('common:continue'), severity: 'primary' },
+    cancel: { text: t('common:cancel'), severity: 'secondary' },
+    input: {
+      label: t('passkeys.password-dialog.label'),
+      type: 'password',
+      autocomplete: 'current-password',
+    },
   })
   if (currentPassword === null) return
 
@@ -73,8 +81,8 @@ const handleAddPasskey = async () => {
     } catch (error) {
       errorMessage.value =
         error instanceof ApiException && error.status === 400
-          ? 'The password is incorrect.'
-          : 'Could not start passkey registration.'
+          ? t('passkeys.error.wrong-password')
+          : t('passkeys.error.start')
       return
     }
     if (!options?.optionsJson) return
@@ -92,7 +100,7 @@ const handleAddPasskey = async () => {
   } catch (error) {
     // NotAllowedError means the user cancelled the browser prompt.
     if (!(error instanceof Error && error.name === 'NotAllowedError'))
-      errorMessage.value = apiErrorMessage(error, 'The passkey could not be registered.')
+      errorMessage.value = apiErrorMessage(error, t('passkeys.error.register'))
     console.error('Failed to add passkey:', error)
   } finally {
     isAdding.value = false
@@ -105,10 +113,12 @@ const handleRemovePasskey = async (passkey: PasskeyDto) => {
   const id = passkey.id
 
   const confirmed = await confirm({
-    title: 'Remove Passkey',
-    message: `Remove the passkey "${passkey.name ?? 'Passkey'}"? You will no longer be able to sign in with it.`,
-    confirm: { text: 'Yes, Remove', severity: 'danger' },
-    cancel: { text: 'Cancel', severity: 'secondary' },
+    title: t('passkeys.remove-dialog.title'),
+    message: t('passkeys.remove-dialog.message', {
+      name: passkey.name ?? t('passkeys.default-name'),
+    }),
+    confirm: { text: t('passkeys.remove-dialog.confirm'), severity: 'danger' },
+    cancel: { text: t('common:cancel'), severity: 'secondary' },
   })
   if (!confirmed) return
 
@@ -118,14 +128,15 @@ const handleRemovePasskey = async (passkey: PasskeyDto) => {
     await loadPasskeys()
     emit('changed')
   } catch (error) {
-    errorMessage.value = apiErrorMessage(error, 'The passkey could not be removed.')
+    errorMessage.value = apiErrorMessage(error, t('passkeys.error.remove'))
     console.error('Failed to remove passkey:', error)
   } finally {
     removingId.value = null
   }
 }
 
-const formatDate = (date: Date | undefined) => (date ? new Date(date).toLocaleDateString() : '')
+const formatDate = (date: Date | undefined) =>
+  date ? new Date(date).toLocaleDateString(currentLanguage.value) : ''
 </script>
 
 <template>
@@ -133,19 +144,16 @@ const formatDate = (date: Date | undefined) => (date ? new Date(date).toLocaleDa
     <div class="subsection-header">
       <div class="subsection-title">
         <i class="fa-duotone fa-key"></i>
-        <h3>Passkeys</h3>
+        <h3>{{ t('passkeys.title') }}</h3>
       </div>
     </div>
 
     <div class="section-details">
-      <p class="section-description">
-        Sign in without a password using your device's fingerprint, face or screen lock. A passkey
-        also counts as two-factor authentication.
-      </p>
+      <p class="section-description">{{ t('passkeys.description') }}</p>
 
       <div v-if="isLoading" class="loading-state">
         <ProgressSpinner />
-        <p>Loading passkeys...</p>
+        <p>{{ t('passkeys.loading') }}</p>
       </div>
 
       <template v-else>
@@ -154,15 +162,15 @@ const formatDate = (date: Date | undefined) => (date ? new Date(date).toLocaleDa
             <div class="passkey-info">
               <i class="fa-duotone fa-fingerprint"></i>
               <div>
-                <h4>{{ passkey.name ?? 'Passkey' }}</h4>
+                <h4>{{ passkey.name ?? t('passkeys.default-name') }}</h4>
                 <p>
-                  Added {{ formatDate(passkey.createdAt) }}
-                  <span v-if="passkey.isBackedUp"> · Synced</span>
+                  {{ t('passkeys.added', { date: formatDate(passkey.createdAt) }) }}
+                  <span v-if="passkey.isBackedUp"> · {{ t('passkeys.synced') }}</span>
                 </p>
               </div>
             </div>
             <Button
-              label="Remove"
+              :label="t('common:remove')"
               icon="fa-duotone fa-trash"
               severity="danger"
               text
@@ -173,9 +181,9 @@ const formatDate = (date: Date | undefined) => (date ? new Date(date).toLocaleDa
         </ul>
 
         <div class="passkey-actions">
-          <p v-if="!passkeys.length" class="empty-state">No passkeys registered.</p>
+          <p v-if="!passkeys.length" class="empty-state">{{ t('passkeys.empty') }}</p>
           <Button
-            label="Add Passkey"
+            :label="t('passkeys.add')"
             icon="fa-duotone fa-plus"
             severity="secondary"
             outlined
@@ -185,9 +193,9 @@ const formatDate = (date: Date | undefined) => (date ? new Date(date).toLocaleDa
           />
         </div>
 
-        <small v-if="!webAuthnSupported" class="passkey-message"
-          >This browser does not support passkeys.</small
-        >
+        <small v-if="!webAuthnSupported" class="passkey-message">{{
+          t('passkeys.unsupported')
+        }}</small>
         <small v-if="errorMessage" class="passkey-message error">{{ errorMessage }}</small>
       </template>
     </div>

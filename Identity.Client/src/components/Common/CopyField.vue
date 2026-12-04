@@ -3,6 +3,7 @@ import { useClipboard } from '@vueuse/core'
 import { useToast } from 'primevue'
 
 const toast = useToast()
+const { t } = useTranslation('common')
 
 const props = withDefaults(
   defineProps<{
@@ -29,8 +30,8 @@ watch(copied, (newValue) => {
   if (newValue) {
     toast.add({
       severity: 'info',
-      summary: 'Copied to clipboard',
-      detail: 'The value has been copied successfully.',
+      summary: t('copy.copied.summary'),
+      detail: t('copy.copied.detail'),
       life: 3000,
       group: 'notifications',
     })
@@ -47,7 +48,7 @@ watch(copied, (newValue) => {
           icon="fa-duotone fa-copy"
           text
           size="small"
-          v-tooltip.top="`Copy ${label}`"
+          v-tooltip.top="t('copy.tooltip', { label })"
           :disabled="!isSupported || !copyValue"
           @click="() => copyToClipboard(copyValue)"
         />

@@ -19,11 +19,14 @@ WORKDIR "/src/Identity.App"
 RUN dotnet build "./Identity.App.csproj" -c $BUILD_CONFIGURATION -o /app/build
 
 FROM node:22-alpine AS node-build
-WORKDIR /src
+# The client reads the texts from ../Translations (repo root).
+WORKDIR /src/Identity.Client
 COPY ["Identity.Client/package.json", "Identity.Client/package-lock.json", "./"]
 RUN npm install
 COPY Identity.Client .
+COPY Translations /src/Translations
 RUN rm -rf ./dist
+RUN npm run i18n:check
 RUN npm run build
 
 # This stage is used to publish the service project to be copied to the final stage
@@ -35,5 +38,5 @@ RUN dotnet publish "./Identity.App.csproj" -c $BUILD_CONFIGURATION -o /app/publi
 FROM base AS final
 WORKDIR /app
 COPY --from=publish /app/publish .
-COPY --from=node-build /src/dist ./wwwroot
+COPY --from=node-build /src/Identity.Client/dist ./wwwroot
 ENTRYPOINT ["dotnet", "Identity.App.dll"]

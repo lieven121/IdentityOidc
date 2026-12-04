@@ -32,6 +32,7 @@ declare module 'vue' {
     InputOtp: typeof import('primevue/inputotp')['default']
     InputText: typeof import('primevue/inputtext')['default']
     LabelInput: typeof import('./components/Common/LabelInput.vue')['default']
+    LanguageSwitcher: typeof import('./components/Common/LanguageSwitcher.vue')['default']
     LoginForm: typeof import('./components/Login/LoginForm.vue')['default']
     Message: typeof import('primevue/message')['default']
     MultiSelect: typeof import('primevue/multiselect')['default']

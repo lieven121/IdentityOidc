@@ -1,0 +1,12 @@
+{
+  "description": "Manage your personal information and account preferences.",
+  "email.hint": "Your email address cannot be changed.",
+  "email.label": "Email Address",
+  "language.hint": "The language of these pages and of the emails we send you.",
+  "loading": "Loading account information...",
+  "roles.label": "Roles",
+  "save": "Save Changes",
+  "title": "Account Information",
+  "username.hint": "This is how others will see you on the platform.",
+  "username.label": "Username"
+}

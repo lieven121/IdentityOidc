@@ -3,6 +3,7 @@ import { RouteNames } from '@/router/routes'
 
 const route = useRoute()
 const router = useRouter()
+const { t } = useTranslation('error-page')
 
 // Bound, not a static src: the branding images are supplied at deploy time, so the build must
 // not try to resolve them.
@@ -10,37 +11,15 @@ const logo = '/images/logo.svg'
 
 // Friendly wording for the OpenID Connect errors a user can end up on; anything else falls
 // back to a generic message. The raw code and description stay visible for whoever debugs it.
-const messages: Record<string, { title: string; text: string }> = {
-  invalid_request: {
-    title: 'Sign-in request not accepted',
-    text: "The application that sent you here made a sign-in request we can't accept. This is usually a configuration problem in that application.",
-  },
-  invalid_client: {
-    title: 'Unknown application',
-    text: "The application that sent you here isn't registered with this sign-in service.",
-  },
-  unauthorized_client: {
-    title: 'Application not allowed',
-    text: "The application that sent you here isn't allowed to sign in this way.",
-  },
-  invalid_scope: {
-    title: 'Permissions not available',
-    text: "The application asked for permissions that it can't be given.",
-  },
-  access_denied: {
-    title: 'Access denied',
-    text: "You don't have access to this application.",
-  },
-  not_found: {
-    title: 'Page not found',
-    text: "The page you're looking for doesn't exist.",
-  },
-}
-
-const fallback = {
-  title: 'Something went wrong',
-  text: "We couldn't complete your request. Please try again later.",
-}
+// Each code has the keys {code}.title and {code}.text (underscores as hyphens) in error-page.json.
+const knownCodes = [
+  'invalid_request',
+  'invalid_client',
+  'unauthorized_client',
+  'invalid_scope',
+  'access_denied',
+  'not_found',
+]
 
 const firstQueryValue = (value: unknown) =>
   (Array.isArray(value) ? value[0] : value)?.toString() || undefined
@@ -51,7 +30,11 @@ const code = computed(
     (route.name === RouteNames.NotFound ? 'not_found' : undefined),
 )
 const description = computed(() => firstQueryValue(route.query.error_description))
-const message = computed(() => (code.value && messages[code.value]) || fallback)
+const message = computed(() => {
+  const key =
+    code.value && knownCodes.includes(code.value) ? code.value.replace(/_/g, '-') : 'fallback'
+  return { title: t(`${key}.title`), text: t(`${key}.text`) }
+})
 
 const canGoBack = computed(() => window.history.length > 1)
 const goBack = () => window.history.back()
@@ -71,11 +54,11 @@ const goHome = () => router.push({ name: RouteNames.Root })
 
           <div v-if="code && code !== 'not_found'" class="error-details">
             <div class="detail-row">
-              <span class="detail-label">Error</span>
+              <span class="detail-label">{{ t('details.error') }}</span>
               <code>{{ code }}</code>
             </div>
             <div v-if="description" class="detail-row">
-              <span class="detail-label">Details</span>
+              <span class="detail-label">{{ t('details.description') }}</span>
               <span>{{ description }}</span>
             </div>
           </div>
@@ -83,12 +66,12 @@ const goHome = () => router.push({ name: RouteNames.Root })
           <div class="buttons">
             <Button
               v-if="canGoBack"
-              label="Go back"
+              :label="t('go-back')"
               severity="secondary"
               outlined
               @click="goBack"
             />
-            <Button label="Go to my account" @click="goHome" />
+            <Button :label="t('go-home')" @click="goHome" />
           </div>
         </template>
       </Card>
