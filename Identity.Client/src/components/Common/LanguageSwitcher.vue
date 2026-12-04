@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import { languages } from 'virtual:translations'
-import { currentLanguage, setLanguage } from '@/plugins/i18n'
+import { currentLanguage } from '@/plugins/i18n'
 
 const { t } = useTranslation('common')
+const userStore = useUserStore()
 
 // Each language is named in its own language (common:language.{code}).
 const options = computed(() =>
@@ -11,7 +12,7 @@ const options = computed(() =>
 
 const language = computed({
   get: () => currentLanguage.value,
-  set: (value: string) => void setLanguage(value),
+  set: (value: string) => void userStore.changeLanguage(value),
 })
 </script>
 

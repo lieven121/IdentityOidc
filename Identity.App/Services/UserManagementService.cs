@@ -14,6 +14,7 @@ namespace Identity.App.Services;
 public class UserManagementService
 {
     private readonly UserManager<ApplicationUser> _userManager;
+    private readonly ApplicationDbContext _dbContext;
     private readonly RoleManager<IdentityRole> _roleManager;
     private readonly SecurityAudit _audit;
     private readonly ConfigEntries _configEntries;
@@ -22,6 +23,7 @@ public class UserManagementService
 
     public UserManagementService(
         UserManager<ApplicationUser> userManager,
+        ApplicationDbContext dbContext,
         RoleManager<IdentityRole> roleManager,
         SecurityAudit audit,
         ConfigEntries configEntries,
@@ -29,6 +31,7 @@ public class UserManagementService
         ILogger<UserManagementService> logger)
     {
         _userManager = userManager;
+        _dbContext = dbContext;
         _roleManager = roleManager;
         _audit = audit;
         _configEntries = configEntries;
@@ -45,13 +48,7 @@ public class UserManagementService
                 return TypedResults.Ok<EndPoints.Users.Models.UserDto?>(null);
             return TypedResults.NotFound();
         }
-        return TypedResults.Ok<EndPoints.Users.Models.UserDto?>(new EndPoints.Users.Models.UserDto
-        {
-            Id = user.Id,
-            Email = user.Email ?? "",
-            Username = user.UserName ?? "",
-            TwoFactorEnabled = user.TwoFactorEnabled,
-        });
+        return TypedResults.Ok<EndPoints.Users.Models.UserDto?>(await ToDtoAsync(user));
     }
 
     public async Task<Results<Ok<EndPoints.Users.Models.UserDto?>, NotFound>> GetUserById(string id, bool returnNullWhenNotFound = false)
@@ -63,13 +60,7 @@ public class UserManagementService
                 return TypedResults.Ok<EndPoints.Users.Models.UserDto?>(null);
             return TypedResults.NotFound();
         }
-        return TypedResults.Ok<EndPoints.Users.Models.UserDto?>(new EndPoints.Users.Models.UserDto
-        {
-            Id = user.Id,
-            Email = user.Email ?? "",
-            Username = user.UserName ?? "",
-            TwoFactorEnabled = user.TwoFactorEnabled,
-        });
+        return TypedResults.Ok<EndPoints.Users.Models.UserDto?>(await ToDtoAsync(user));
     }
 
     public async Task<Results<Ok<ResultPage<EndPoints.Users.Models.UserDto>>, ForbidHttpResult>> GetUsers(UsersFilter? filter = null)
@@ -101,18 +92,22 @@ public class UserManagementService
         var users = await qry
             .Skip(page * pageSize)
             .Take(pageSize)
-            .Select(x => new EndPoints.Users.Models.UserDto
-            {
-                Id = x.Id,
-                Email = x.Email ?? "",
-                Username = x.UserName ?? "",
-                TwoFactorEnabled = x.TwoFactorEnabled,
-            })
             .ToListAsync();
+
+        // One query for the roles of the whole page.
+        var userIds = users.Select(u => u.Id).ToList();
+        var roles = (await _dbContext.UserRoles
+                .Where(ur => userIds.Contains(ur.UserId))
+                .Join(_dbContext.Roles, ur => ur.RoleId, r => r.Id, (ur, r) => new { ur.UserId, r.Name })
+                .ToListAsync())
+            .Where(x => x.Name != null)
+            .ToLookup(x => x.UserId, x => x.Name!);
+
+        var items = users.Select(u => ToDto(u, roles[u.Id])).ToList();
 
         return TypedResults.Ok(new ResultPage<EndPoints.Users.Models.UserDto>
         {
-            Items = users,
+            Items = items,
             TotalCount = count,
         });
     }
@@ -147,13 +142,7 @@ public class UserManagementService
                 _logger.LogWarning("User {UserId} created without password: {Errors}", user.Id, string.Join(", ", passwordResult.Errors.Select(e => e.Description)));
         }
 
-        return TypedResults.Ok(new EndPoints.Users.Models.UserDto
-        {
-            Id = user.Id,
-            Email = user.Email ?? "",
-            Username = user.UserName ?? "",
-            TwoFactorEnabled = user.TwoFactorEnabled,
-        });
+        return TypedResults.Ok(await ToDtoAsync(user));
     }
 
     public async Task<Results<Ok<EndPoints.Users.Models.UserDto>, Conflict>> UpdateUserById(string userId, UpdateUserDto updateUserDto)
@@ -192,13 +181,7 @@ public class UserManagementService
 
         _audit.Log(SecurityEvent.UserUpdated, userId: user.Id, detail: $"username '{oldUserName}' -> '{user.UserName}'");
 
-        return TypedResults.Ok(new EndPoints.Users.Models.UserDto
-        {
-            Id = user.Id,
-            Email = user.Email ?? "",
-            Username = user.UserName ?? "",
-            TwoFactorEnabled = user.TwoFactorEnabled,
-        });
+        return TypedResults.Ok(await ToDtoAsync(user));
     }
 
     public async Task<Results<Ok<EndPoints.Users.Models.UserDto>, BadRequest, Conflict>> ResetPasswordById(string userId, ResetPasswordDto resetPasswordDto)
@@ -233,13 +216,7 @@ public class UserManagementService
 
         _audit.Log(SecurityEvent.PasswordReset, userId: user.Id,
             detail: string.IsNullOrEmpty(resetPasswordDto?.NewPassword) ? "random password" : "password supplied");
-        return TypedResults.Ok(new EndPoints.Users.Models.UserDto
-        {
-            Id = user.Id,
-            Email = user.Email ?? "",
-            Username = user.UserName ?? "",
-            TwoFactorEnabled = user.TwoFactorEnabled,
-        });
+        return TypedResults.Ok(await ToDtoAsync(user));
     }
 
     public async Task<RoleMembershipResult> AddUserToRoleByIdAsync(string userId, string roleName)
@@ -425,6 +402,23 @@ public class UserManagementService
             detail: passkeys.Count > 0 ? $"removed {passkeys.Count} passkey(s)" : null);
         return true;
     }
+
+    /// <summary>The user as returned by the API, with their roles.</summary>
+    public async Task<EndPoints.Users.Models.UserDto> ToDtoAsync(ApplicationUser user)
+        => ToDto(user, await _userManager.GetRolesAsync(user));
+
+    private static EndPoints.Users.Models.UserDto ToDto(ApplicationUser user, IEnumerable<string> roles) => new()
+    {
+        Id = user.Id,
+        Email = user.Email ?? "",
+        Username = user.UserName ?? "",
+        EmailConfirmed = user.EmailConfirmed,
+        TwoFactorEnabled = user.TwoFactorEnabled,
+        LockedOut = user.LockoutEnd is { } lockoutEnd && lockoutEnd > DateTimeOffset.UtcNow,
+        Deactivated = user.DeactivatedAt != null,
+        Language = user.Language,
+        Roles = roles.Order(StringComparer.OrdinalIgnoreCase).ToList(),
+    };
 
     private static string FormatKey(string unformattedKey)
     {

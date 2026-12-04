@@ -12,6 +12,9 @@ namespace Identity.App.EndPoints.Users;
 
 public static class UsersEndpoints
 {
+    /// <summary>Server translation namespace of the API messages.</summary>
+    private const string Messages = "messages";
+
     public static IEndpointRouteBuilder MapUsersEndpoints(this IEndpointRouteBuilder app)
     {
         var group = app.MapGroup("users")
@@ -67,7 +70,11 @@ public static class UsersEndpoints
         return app;
     }
 
-    private static async Task<Results<Ok<UserDto?>, ForbidHttpResult>> CurrentUserHandler(HttpContext httpContext, UserManager<ApplicationUser> userManager, TwoFactorPolicy twoFactorPolicy)
+    private static async Task<Results<Ok<UserDto?>, ForbidHttpResult>> CurrentUserHandler(
+        HttpContext httpContext,
+        UserManager<ApplicationUser> userManager,
+        UserManagementService userManagementService,
+        TwoFactorPolicy twoFactorPolicy)
     {
         if (httpContext.User?.Identity?.IsAuthenticated != true)
             return TypedResults.Ok<UserDto?>(null);
@@ -76,22 +83,19 @@ public static class UsersEndpoints
         if (user is null)
             return TypedResults.Forbid();
 
-        return TypedResults.Ok<UserDto?>(new UserDto
-        {
-            Id = user.Id,
-            Email = user.Email,
-            Username = user.UserName,
-            TwoFactorEnabled = user.TwoFactorEnabled,
-            RequiresTwoFactorSetup = await twoFactorPolicy.NeedsSetupAsync(user),
-        });
+        var dto = await userManagementService.ToDtoAsync(user);
+        dto.RequiresTwoFactorSetup = await twoFactorPolicy.NeedsSetupAsync(user);
+        return TypedResults.Ok<UserDto?>(dto);
     }
 
-    private static async Task<Results<Ok<UserDto>, ForbidHttpResult, UnauthorizedHttpResult>> UpdateUserHandler(
-    [FromBody] UpdateUserDto updateUserDto,
-    HttpContext httpContext,
-    UserManager<ApplicationUser> userManager,
-    TwoFactorPolicy twoFactorPolicy,
-    SecurityAudit audit)
+    private static async Task<Results<Ok<UserDto>, ForbidHttpResult, UnauthorizedHttpResult, BadRequest<string>>> UpdateUserHandler(
+        [FromBody] UpdateUserDto updateUserDto,
+        HttpContext httpContext,
+        UserManager<ApplicationUser> userManager,
+        UserManagementService userManagementService,
+        TwoFactorPolicy twoFactorPolicy,
+        ServerTranslations translations,
+        SecurityAudit audit)
     {
         if (httpContext.User?.Identity?.IsAuthenticated != true)
             return TypedResults.Unauthorized();
@@ -106,6 +110,15 @@ public static class UsersEndpoints
             user.UserName = updateUserDto.Username;
         }
 
+        if (!string.IsNullOrWhiteSpace(updateUserDto.Language))
+        {
+            var language = translations.ResolveLanguage(updateUserDto.Language);
+            if (language is null)
+                return TypedResults.BadRequest(translations.Get(Messages, "language.unsupported",
+                    translations.ResolveCulture(user, httpContext), updateUserDto.Language));
+            user.Language = language;
+        }
+
         var result = await userManager.UpdateAsync(user);
 
         if (!result.Succeeded)
@@ -118,14 +131,9 @@ public static class UsersEndpoints
         if (oldUserName != user.UserName)
             audit.Log(SecurityEvent.ProfileUpdated, userId: user.Id, detail: $"username '{oldUserName}' -> '{user.UserName}'");
 
-        return TypedResults.Ok(new UserDto
-        {
-            Id = user.Id,
-            Email = user.Email ?? "",
-            Username = user.UserName ?? "",
-            TwoFactorEnabled = user.TwoFactorEnabled,
-            RequiresTwoFactorSetup = await twoFactorPolicy.NeedsSetupAsync(user),
-        });
+        var dto = await userManagementService.ToDtoAsync(user);
+        dto.RequiresTwoFactorSetup = await twoFactorPolicy.NeedsSetupAsync(user);
+        return TypedResults.Ok(dto);
     }
 
 
@@ -253,6 +261,7 @@ public static class UsersEndpoints
         UserManager<ApplicationUser> userManager,
         UserManagementService userManagementService,
         TwoFactorPolicy twoFactorPolicy,
+        ServerTranslations translations,
         SecurityAudit audit)
     {
         if (httpContext.User?.Identity?.IsAuthenticated != true)
@@ -266,7 +275,7 @@ public static class UsersEndpoints
             return TypedResults.BadRequest();
 
         if (await twoFactorPolicy.IsRequiredAsync(user) && (await userManager.GetPasskeysAsync(user)).Count == 0)
-            return TypedResults.BadRequest("Two-factor authentication is required for your account. Add a passkey before disabling it.");
+            return TypedResults.BadRequest(translations.Get(Messages, "two-factor.required.disable", translations.ResolveCulture(user, httpContext)));
 
         // Require proof of the second factor, so a hijacked session can't strip 2FA.
         if (!await userManagementService.VerifyTwoFactorCodeAsync(user, twoFactorCodeDto.Code))
@@ -431,6 +440,7 @@ public static class UsersEndpoints
         UserManager<ApplicationUser> userManager,
         SignInManager<ApplicationUser> signInManager,
         TwoFactorPolicy twoFactorPolicy,
+        ServerTranslations translations,
         SecurityAudit audit)
     {
         if (httpContext.User?.Identity?.IsAuthenticated != true)
@@ -456,7 +466,7 @@ public static class UsersEndpoints
 
         if (!user.TwoFactorEnabled && await twoFactorPolicy.IsRequiredAsync(user) &&
             (await userManager.GetPasskeysAsync(user)).Count <= 1)
-            return TypedResults.BadRequest("Two-factor authentication is required for your account. Enable an authenticator app or add another passkey first.");
+            return TypedResults.BadRequest(translations.Get(Messages, "two-factor.required.remove-passkey", translations.ResolveCulture(user, httpContext)));
 
         var result = await userManager.RemovePasskeyAsync(user, credentialId);
         if (!result.Succeeded)

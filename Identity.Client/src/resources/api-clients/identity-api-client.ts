@@ -177,6 +177,14 @@ export class UsersClient extends ClientBase {
             result200 = resultData200 ? UserDto.fromJS(resultData200) : null as any;
             return result200;
             });
+        } else if (status === 400) {
+            return response.text().then((_responseText) => {
+            let result400: any = null;
+            let resultData400 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
+                result400 = resultData400 !== undefined ? resultData400 : null as any;
+    
+            return throwException("A server side error occurred.", status, _responseText, _headers, result400);
+            });
         } else if (status !== 200 && status !== 204) {
             return response.text().then((_responseText) => {
             return throwException("An unexpected server error occurred.", status, _responseText, _headers);
@@ -2842,8 +2850,13 @@ export class UserDto implements IUserDto {
     id?: string;
     username?: string;
     email?: string;
+    emailConfirmed?: boolean;
     twoFactorEnabled?: boolean;
     requiresTwoFactorSetup?: boolean;
+    lockedOut?: boolean;
+    deactivated?: boolean;
+    language?: string | undefined;
+    roles?: string[];
 
     constructor(data?: IUserDto) {
         if (data) {
@@ -2859,8 +2872,17 @@ export class UserDto implements IUserDto {
             this.id = _data["id"];
             this.username = _data["username"];
             this.email = _data["email"];
+            this.emailConfirmed = _data["emailConfirmed"];
             this.twoFactorEnabled = _data["twoFactorEnabled"];
             this.requiresTwoFactorSetup = _data["requiresTwoFactorSetup"];
+            this.lockedOut = _data["lockedOut"];
+            this.deactivated = _data["deactivated"];
+            this.language = _data["language"];
+            if (Array.isArray(_data["roles"])) {
+                this.roles = [] as any;
+                for (let item of _data["roles"])
+                    this.roles!.push(item);
+            }
         }
     }
 
@@ -2876,8 +2898,17 @@ export class UserDto implements IUserDto {
         data["id"] = this.id;
         data["username"] = this.username;
         data["email"] = this.email;
+        data["emailConfirmed"] = this.emailConfirmed;
         data["twoFactorEnabled"] = this.twoFactorEnabled;
         data["requiresTwoFactorSetup"] = this.requiresTwoFactorSetup;
+        data["lockedOut"] = this.lockedOut;
+        data["deactivated"] = this.deactivated;
+        data["language"] = this.language;
+        if (Array.isArray(this.roles)) {
+            data["roles"] = [];
+            for (let item of this.roles)
+                data["roles"].push(item);
+        }
         return data;
     }
 }
@@ -2886,12 +2917,18 @@ export interface IUserDto {
     id?: string;
     username?: string;
     email?: string;
+    emailConfirmed?: boolean;
     twoFactorEnabled?: boolean;
     requiresTwoFactorSetup?: boolean;
+    lockedOut?: boolean;
+    deactivated?: boolean;
+    language?: string | undefined;
+    roles?: string[];
 }
 
 export class UpdateUserDto implements IUpdateUserDto {
     username?: string | undefined;
+    language?: string | undefined;
 
     constructor(data?: IUpdateUserDto) {
         if (data) {
@@ -2905,6 +2942,7 @@ export class UpdateUserDto implements IUpdateUserDto {
     init(_data?: any) {
         if (_data) {
             this.username = _data["username"];
+            this.language = _data["language"];
         }
     }
 
@@ -2918,12 +2956,14 @@ export class UpdateUserDto implements IUpdateUserDto {
     toJSON(data?: any) {
         data = typeof data === 'object' ? data : {};
         data["username"] = this.username;
+        data["language"] = this.language;
         return data;
     }
 }
 
 export interface IUpdateUserDto {
     username?: string | undefined;
+    language?: string | undefined;
 }
 
 export class UpdatePasswordDto implements IUpdatePasswordDto {

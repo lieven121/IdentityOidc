@@ -1,0 +1,5 @@
+{
+  "language.unsupported": "De taal \"{0}\" wordt niet ondersteund.",
+  "two-factor.required.disable": "Tweestapsverificatie is verplicht voor je account. Voeg een passkey toe voordat je ze uitschakelt.",
+  "two-factor.required.remove-passkey": "Tweestapsverificatie is verplicht voor je account. Schakel eerst een authenticator-app in of voeg een andere passkey toe."
+}

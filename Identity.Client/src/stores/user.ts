@@ -1,4 +1,5 @@
-import { UserDto, UsersClient } from '@/resources/api-clients/identity-api-client'
+import { UpdateUserDto, UserDto, UsersClient } from '@/resources/api-clients/identity-api-client'
+import { currentLanguage, setLanguage } from '@/plugins/i18n'
 import { RouteNames } from '@/router/routes'
 import { defineStore } from 'pinia'
 
@@ -18,6 +19,9 @@ export const useUserStore = defineStore('user', () => {
 
   async function loadUser() {
     user.value = await usersClient.currentUser()
+    // The language saved in the profile wins over this browser's choice.
+    const language = user.value?.language
+    if (language && language !== currentLanguage.value) await setLanguage(language)
     if (states.isAuthenticated.value) {
       roles.value = (await usersClient.getCurrentUserRoles()) ?? []
     }
@@ -43,6 +47,20 @@ export const useUserStore = defineStore('user', () => {
     }
   }
 
+  /** Switches the UI language and, when signed in, saves it to the profile (used for mails). */
+  async function changeLanguage(language: string) {
+    await setLanguage(language)
+    if (!states.isAuthenticated.value || user.value?.language === currentLanguage.value) return
+    try {
+      user.value = await usersClient.updateUser(
+        new UpdateUserDto({ language: currentLanguage.value }),
+      )
+    } catch (error) {
+      // The UI language is switched anyway; only the profile keeps the old one.
+      console.error('Failed to save the language:', error)
+    }
+  }
+
   const states = {
     isAuthenticated: computed(() => user.value?.email != null),
     user: readonly(user),
@@ -51,7 +69,7 @@ export const useUserStore = defineStore('user', () => {
     isLoading,
   }
 
-  const functions = { loadUser, logout, updateUser }
+  const functions = { loadUser, logout, updateUser, changeLanguage }
 
   return { ...states, ...functions }
 })

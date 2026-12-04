@@ -35,6 +35,13 @@
 
 	</ItemGroup>
 
+	<!-- Server texts (repo root Translations/server), read by Services/ServerTranslations.cs. -->
+	<ItemGroup>
+		<EmbeddedResource Include="..\Translations\server\**\*.json">
+			<LogicalName>Translations/server/%(RecursiveDir)%(Filename)%(Extension)</LogicalName>
+		</EmbeddedResource>
+	</ItemGroup>
+
 	<ItemGroup>
 	  <Folder Include="Docs\" />
 	  <Folder Include="EndPoints\Identity\Models\" />

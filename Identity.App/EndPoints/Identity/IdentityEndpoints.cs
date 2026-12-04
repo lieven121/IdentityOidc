@@ -47,6 +47,7 @@ public static class IdentityEndpoints
 
                        SignInManager<ApplicationUser> signInManager,
                        UserManager<ApplicationUser> userManager,
+                       ServerTranslations translations,
                        SecurityAudit audit,
                        HttpContext httpContext)
         {
@@ -106,6 +107,7 @@ public static class IdentityEndpoints
             }
 
             audit.Log(SecurityEvent.LoginSucceeded, userId: user.Id);
+            await SetLanguageIfEmptyAsync(user, userManager, translations, httpContext);
             return Results.Ok("Logged In");
         }
 
@@ -122,7 +124,9 @@ public static class IdentityEndpoints
             PasskeyCredentialDto dto,
             SignInManager<ApplicationUser> signInManager,
             UserManager<ApplicationUser> userManager,
-            SecurityAudit audit)
+            ServerTranslations translations,
+            SecurityAudit audit,
+            HttpContext httpContext)
         {
             PasskeyAssertionResult<ApplicationUser> assertion;
             try
@@ -164,7 +168,24 @@ public static class IdentityEndpoints
 
             await signInManager.SignInAsync(user, isPersistent: true, authenticationMethod: "passkey");
             audit.Log(SecurityEvent.LoginSucceeded, userId: user.Id, detail: "passkey");
+            await SetLanguageIfEmptyAsync(user, userManager, translations, httpContext);
             return TypedResults.Ok("Logged In");
+        }
+
+        // A user without a language gets the browser's on their first sign-in (used for mails).
+        async Task SetLanguageIfEmptyAsync(
+            ApplicationUser user,
+            UserManager<ApplicationUser> userManager,
+            ServerTranslations translations,
+            HttpContext httpContext)
+        {
+            if (!string.IsNullOrEmpty(user.Language))
+                return;
+            var language = translations.ResolveRequestLanguage(httpContext);
+            if (language is null)
+                return;
+            user.Language = language;
+            await userManager.UpdateAsync(user);
         }
 
         async Task LogoutHandler(SignInManager<ApplicationUser> signInManager, SecurityAudit audit)
