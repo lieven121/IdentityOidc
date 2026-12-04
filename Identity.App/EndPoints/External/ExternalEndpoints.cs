@@ -1,4 +1,6 @@
-﻿using Identity.App.EndPoints.Users;
+using Identity.App.EndPoints.Admin.Models;
+using Identity.App.EndPoints.External.Models;
+using Identity.App.EndPoints.Users;
 using Identity.App.Models.Consts;
 using Identity.App.Services;
 using Microsoft.AspNetCore.Authorization;
@@ -82,6 +84,19 @@ public static class ExternalEndpoints
             .WithName($"{prefix}InviteUser")
             .RequireAuthorization(PolicyFor(Scopes.UsersInvite));
 
+        // Scope-limited deactivation: a client blocks or unblocks a user for its own scopes only.
+        group.MapPost("users/{userId}/deactivate", BlockUserHandler)
+            .WithName($"{prefix}DeactivateUser")
+            .RequireAuthorization(PolicyFor(Scopes.UsersDeactivate));
+
+        group.MapPost("users/{userId}/reactivate", UnblockUserHandler)
+            .WithName($"{prefix}ReactivateUser")
+            .RequireAuthorization(PolicyFor(Scopes.UsersDeactivate));
+
+        group.MapGet("users/{userId}/scope-blocks", GetScopeBlocksHandler)
+            .WithName($"{prefix}GetScopeBlocks")
+            .RequireAuthorization(PolicyFor(Scopes.UsersDeactivate));
+
         return app;
     }
 
@@ -130,7 +145,7 @@ public static class ExternalEndpoints
         {
             audit.Log(add ? SecurityEvent.RoleAdded : SecurityEvent.RoleRemoved, success: false, userId: userId,
                 detail: $"role '{roleName}': requires the admin scope");
-            return TypedResults.Forbid();
+            return TypedResults.Forbid(authenticationSchemes: [OpenIddictValidationAspNetCoreDefaults.AuthenticationScheme]);
         }
 
         var result = add
@@ -144,6 +159,51 @@ public static class ExternalEndpoints
             RoleMembershipResult.ConfigManaged => TypedResults.Conflict("This user's roles are managed by configuration and can't be changed here."),
             _ => TypedResults.BadRequest("The role membership could not be changed."),
         };
+    }
+
+    private static Task<Results<Ok<ScopeBlockResultDto>, NotFound, BadRequest<string>, ForbidHttpResult>> BlockUserHandler(
+        [FromRoute] string userId,
+        [FromBody] ScopeBlockRequestDto? dto,
+        HttpContext httpContext,
+        UserDeactivationService deactivation)
+        => ChangeBlocksAsync(userId, dto, httpContext, deactivation, block: true);
+
+    private static Task<Results<Ok<ScopeBlockResultDto>, NotFound, BadRequest<string>, ForbidHttpResult>> UnblockUserHandler(
+        [FromRoute] string userId,
+        [FromBody] ScopeBlockRequestDto? dto,
+        HttpContext httpContext,
+        UserDeactivationService deactivation)
+        => ChangeBlocksAsync(userId, dto, httpContext, deactivation, block: false);
+
+    private static async Task<Results<Ok<ScopeBlockResultDto>, NotFound, BadRequest<string>, ForbidHttpResult>> ChangeBlocksAsync(
+        string userId,
+        ScopeBlockRequestDto? dto,
+        HttpContext httpContext,
+        UserDeactivationService deactivation,
+        bool block)
+    {
+        var clientId = httpContext.User.GetClaim(OpenIddictConstants.Claims.ClientId)!;
+        var result = await deactivation.ChangeClientBlocksAsync(userId, clientId, dto?.Scopes, block);
+        return result.Outcome switch
+        {
+            ScopeBlockOutcome.Ok => TypedResults.Ok(new ScopeBlockResultDto { Scopes = result.Scopes }),
+            ScopeBlockOutcome.UserNotFound => TypedResults.NotFound(),
+            ScopeBlockOutcome.Forbidden => TypedResults.Forbid(authenticationSchemes: [OpenIddictValidationAspNetCoreDefaults.AuthenticationScheme]),
+            _ => TypedResults.BadRequest("This client holds no scopes a user can be blocked for."),
+        };
+    }
+
+    // Only the blocks for the calling client's own scopes.
+    private static async Task<Results<Ok<List<UserScopeBlockDto>>, NotFound>> GetScopeBlocksHandler(
+        [FromRoute] string userId,
+        HttpContext httpContext,
+        UserDeactivationService deactivation)
+    {
+        var clientId = httpContext.User.GetClaim(OpenIddictConstants.Claims.ClientId)!;
+        var clientScopes = await deactivation.GetClientScopesAsync(clientId);
+        return await deactivation.GetBlocksAsync(userId, clientScopes) is { } blocks
+            ? TypedResults.Ok(blocks)
+            : TypedResults.NotFound();
     }
 
     private static async Task<Results<Ok, NotFound, Conflict<string>, ProblemHttpResult>> InviteUserHandler(

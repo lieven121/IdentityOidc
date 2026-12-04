@@ -65,6 +65,7 @@ public static class OpenIdConnectEndpoints
            IOpenIddictScopeManager scopeManager,
            IOpenIddictApplicationManager applicationManager,
            TwoFactorPolicy twoFactorPolicy,
+           UserDeactivationService deactivation,
            SecurityAudit audit
            )
     {
@@ -85,6 +86,15 @@ public static class OpenIdConnectEndpoints
         if (appUser is null)
             return Results.Challenge();
 
+        // A session that outlived a deactivation: end it.
+        if (appUser.DeactivatedAt != null)
+        {
+            audit.Log(SecurityEvent.AuthorizationDenied, success: false, userId: appUser.Id, clientId: request.ClientId,
+                detail: "deactivated");
+            await signInManager.SignOutAsync();
+            return ForbidWithError(Errors.AccessDenied, "The account is deactivated.");
+        }
+
         // Users who must use 2FA but haven't set it up are sent to the security page; it returns
         // to this authorize request once TOTP or a passkey is in place.
         if (await twoFactorPolicy.NeedsSetupAsync(appUser))
@@ -104,6 +114,16 @@ public static class OpenIdConnectEndpoints
         }
 
         var scopes = request.GetScopes();
+
+        // Blocked for a scope by the client that owns it (UserScopeBlock).
+        var blockedScopes = await deactivation.GetBlockedScopesAsync(appUser.Id, scopes);
+        if (blockedScopes.Count > 0)
+        {
+            audit.Log(SecurityEvent.AuthorizationDenied, success: false, userId: appUser.Id, clientId: request.ClientId,
+                detail: $"blocked for scope(s) '{string.Join(' ', blockedScopes)}'");
+            return ForbidWithError(Errors.AccessDenied, "The user is blocked for the requested scope(s).");
+        }
+
         var principal = await CreatePrincipalAsync(
             signInManager, appUser, scopes, await scopeManager.ListResourcesAsync(scopes).ToListAsync());
 
@@ -121,6 +141,7 @@ public static class OpenIdConnectEndpoints
         UserManager<ApplicationUser> userManager,
         IOptions<IdentityOptions> identityOptions,
         TwoFactorPolicy twoFactorPolicy,
+        UserDeactivationService deactivation,
         SecurityAudit audit)
     {
         var request = httpContext.GetOpenIddictServerRequest() ??
@@ -171,16 +192,19 @@ public static class OpenIdConnectEndpoints
         {
             var grantType = request.GrantType;
 
-            // Re-validate the user on every code redemption and refresh, so deleted, locked out,
-            // re-credentialed or de-roled users stop receiving tokens.
+            // Re-validate the user on every code redemption and refresh, so deleted, deactivated,
+            // locked out, re-credentialed or de-roled users stop receiving tokens.
             var userId = principal?.GetClaim(Claims.Subject);
             var appUser = string.IsNullOrEmpty(userId) ? null : await userManager.FindByIdAsync(userId);
             if (principal is null || appUser is null ||
+                appUser.DeactivatedAt != null ||
                 !await signInManager.CanSignInAsync(appUser) ||
                 await userManager.IsLockedOutAsync(appUser))
             {
                 audit.Log(SecurityEvent.TokenRefreshDenied, success: false, userId: userId, clientId: request.ClientId,
-                    detail: $"{grantType}: user missing, not allowed to sign in or locked out");
+                    detail: appUser?.DeactivatedAt != null
+                        ? $"{grantType}: deactivated"
+                        : $"{grantType}: user missing, not allowed to sign in or locked out");
                 return ForbidWithError(Errors.InvalidGrant, "The token is no longer valid.");
             }
 
@@ -200,6 +224,14 @@ public static class OpenIdConnectEndpoints
                 audit.Log(SecurityEvent.TokenRefreshDenied, success: false, userId: userId, clientId: request.ClientId,
                     detail: $"{grantType}: {missingRolesError}");
                 return ForbidWithError(Errors.InvalidGrant, missingRolesError);
+            }
+
+            var blockedScopes = await deactivation.GetBlockedScopesAsync(appUser.Id, principal.GetScopes());
+            if (blockedScopes.Count > 0)
+            {
+                audit.Log(SecurityEvent.TokenRefreshDenied, success: false, userId: userId, clientId: request.ClientId,
+                    detail: $"{grantType}: blocked for scope(s) '{string.Join(' ', blockedScopes)}'");
+                return ForbidWithError(Errors.AccessDenied, "The user is blocked for the requested scope(s).");
             }
 
             // Covers enforcement switched on after tokens were issued: the client has to go back

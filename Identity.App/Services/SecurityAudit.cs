@@ -54,6 +54,12 @@ public enum SecurityEvent
     PasswordResetCompleted = 1404,
     EmailConfirmationSent = 1405,
     EmailConfirmed = 1406,
+
+    // Deactivation
+    UserDeactivated = 1500,
+    UserReactivated = 1501,
+    UserScopeBlocked = 1502,
+    UserScopeUnblocked = 1503,
 }
 
 /// <summary>

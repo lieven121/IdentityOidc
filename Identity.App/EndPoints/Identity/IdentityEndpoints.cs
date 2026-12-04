@@ -124,7 +124,9 @@ public static class IdentityEndpoints
                     audit.Log(SecurityEvent.LoginLockedOut, success: false, userId: user.Id);
                 else
                     audit.Log(SecurityEvent.LoginFailed, success: false, userId: user.Id,
-                        detail: result.IsNotAllowed ? "sign-in not allowed (unconfirmed account)" : "invalid password");
+                        detail: !result.IsNotAllowed ? "invalid password"
+                            : user.DeactivatedAt != null ? "sign-in not allowed (deactivated)"
+                            : "sign-in not allowed (unconfirmed account)");
                 return Results.Unauthorized();
             }
 
@@ -173,9 +175,11 @@ public static class IdentityEndpoints
                 audit.Log(SecurityEvent.LoginLockedOut, success: false, userId: user.Id, detail: "passkey");
                 return TypedResults.Unauthorized();
             }
+            // AppSignInManager also refuses deactivated users here.
             if (!await signInManager.CanSignInAsync(user))
             {
-                audit.Log(SecurityEvent.LoginFailed, success: false, userId: user.Id, detail: "passkey: sign-in not allowed");
+                audit.Log(SecurityEvent.LoginFailed, success: false, userId: user.Id,
+                    detail: user.DeactivatedAt != null ? "passkey: deactivated" : "passkey: sign-in not allowed");
                 return TypedResults.Unauthorized();
             }
 

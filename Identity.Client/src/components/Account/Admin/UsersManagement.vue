@@ -11,6 +11,7 @@ import {
   UserSortField,
   UsersFilter,
   UserStatusFilter,
+  UserScopeBlockDto,
 } from '@/resources/api-clients/identity-api-client'
 import { apiErrorMessage, useConfirmDialog } from '@/utils/dialogs'
 import type { DataTablePageEvent, DataTableSortEvent } from 'primevue/datatable'
@@ -154,6 +155,33 @@ const reportBulk = (results: BulkUserResultDto[] | null, successKey: string) => 
   )
 }
 
+const bulkSetActive = async (active: boolean) => {
+  if (selection.value.length === 0) return
+  const key = active ? 'bulk.reactivate' : 'bulk.deactivate'
+  const confirmed = await confirm({
+    title: t(`${key}.title`),
+    message: t(`${key}.message`, { count: selection.value.length }),
+    confirm: { text: t(`${key}.submit`), severity: active ? 'primary' : 'danger' },
+    cancel: { text: t('common:cancel'), severity: 'secondary' },
+  })
+  if (!confirmed) return
+
+  isBulkBusy.value = true
+  try {
+    const dto = new BulkUsersDto({ userIds: selection.value.map((u) => u.id!) })
+    const results = active
+      ? await adminClient.admin_BulkReactivate(dto)
+      : await adminClient.admin_BulkDeactivate(dto)
+    reportBulk(results, `${key}.done`)
+    selection.value = []
+    await loadUsers()
+  } catch (error) {
+    notify('error', apiErrorMessage(error, t('bulk.failed')))
+  } finally {
+    isBulkBusy.value = false
+  }
+}
+
 const bulkInvite = async () => {
   if (selection.value.length === 0) return
   const confirmed = await confirm({
@@ -237,10 +265,66 @@ const setSelectedUser = (user: UserDto) => {
   userRoles.value = [...(user.roles ?? [])]
 }
 
+// Blocks created by machine-to-machine clients for one of their scopes.
+const scopeBlocks = ref<UserScopeBlockDto[]>([])
+const busyScope = ref<string | null>(null)
+
+const loadScopeBlocks = async () => {
+  if (!selectedUser.value) return
+  try {
+    scopeBlocks.value = (await adminClient.admin_GetScopeBlocks(selectedUser.value.id!)) ?? []
+  } catch (error) {
+    console.error('Failed to load scope blocks:', error)
+    scopeBlocks.value = []
+  }
+}
+
+const removeScopeBlock = async (block: UserScopeBlockDto) => {
+  if (!selectedUser.value) return
+  busyScope.value = block.scope
+  try {
+    await adminClient.admin_RemoveScopeBlock(selectedUser.value.id!, block.scope)
+    notify('success', t('toast.scope-unblocked', { scope: block.scope }))
+    await loadScopeBlocks()
+  } catch (error) {
+    notify('error', apiErrorMessage(error, t('toast.scope-unblock-failed')))
+  } finally {
+    busyScope.value = null
+  }
+}
+
 const viewUser = (user: UserDto) => {
   setSelectedUser(user)
   roleToAdd.value = null
+  scopeBlocks.value = []
   showUserDialog.value = true
+  loadScopeBlocks()
+}
+
+// Global deactivation: sign-in refused, sessions and tokens revoked.
+const setActive = async (user: UserDto, active: boolean) => {
+  const key = active ? 'reactivate' : 'deactivate'
+  const confirmed = await confirm({
+    title: t(`${key}.title`),
+    message: t(`${key}.message`, { email: user.email }),
+    confirm: { text: t(`${key}.submit`), severity: active ? 'primary' : 'danger' },
+    cancel: { text: t('common:cancel'), severity: 'secondary' },
+  })
+  if (!confirmed) return
+
+  isAccountActionBusy.value = true
+  try {
+    const updated = active
+      ? await adminClient.admin_ReactivateUser(user.id!)
+      : await adminClient.admin_DeactivateUser(user.id!)
+    if (updated && selectedUser.value?.id === user.id) setSelectedUser(updated)
+    notify('success', t(`toast.${key}d`, { email: user.email }))
+    await loadUsers()
+  } catch (error) {
+    notify('error', apiErrorMessage(error, t(`toast.${key}-failed`)))
+  } finally {
+    isAccountActionBusy.value = false
+  }
 }
 
 const refreshSelectedUser = async () => {
@@ -541,6 +625,24 @@ const handleResetPassword = async () => {
             @click="bulkInvite"
           />
           <Button
+            :label="t('bulk.deactivate.button')"
+            icon="fa-duotone fa-ban"
+            size="small"
+            severity="danger"
+            outlined
+            :disabled="isBulkBusy"
+            @click="bulkSetActive(false)"
+          />
+          <Button
+            :label="t('bulk.reactivate.button')"
+            icon="fa-duotone fa-circle-check"
+            size="small"
+            severity="success"
+            outlined
+            :disabled="isBulkBusy"
+            @click="bulkSetActive(true)"
+          />
+          <Button
             :label="t('bulk.clear')"
             icon="fa-duotone fa-xmark"
             size="small"
@@ -614,7 +716,7 @@ const handleResetPassword = async () => {
               </div>
             </template>
           </Column>
-          <Column :header="t('column.actions')" header-style="width: 4rem">
+          <Column :header="t('column.actions')" header-style="width: 6rem">
             <template #body="{ data }">
               <div class="action-buttons">
                 <Button
@@ -624,6 +726,26 @@ const handleResetPassword = async () => {
                   severity="info"
                   @click="viewUser(data)"
                   v-tooltip.top="t('edit')"
+                />
+                <Button
+                  v-if="data.deactivated"
+                  icon="fa-duotone fa-circle-check"
+                  text
+                  rounded
+                  severity="success"
+                  :disabled="isAccountActionBusy"
+                  @click="setActive(data, true)"
+                  v-tooltip.top="t('action.reactivate')"
+                />
+                <Button
+                  v-else
+                  icon="fa-duotone fa-ban"
+                  text
+                  rounded
+                  severity="danger"
+                  :disabled="isAccountActionBusy"
+                  @click="setActive(data, false)"
+                  v-tooltip.top="t('action.deactivate')"
                 />
               </div>
             </template>
@@ -714,6 +836,34 @@ const handleResetPassword = async () => {
         </div>
       </div>
 
+      <div class="detail-section">
+        <h4>{{ t('scope-blocks.title') }}</h4>
+        <p class="section-hint">{{ t('scope-blocks.description') }}</p>
+        <ul v-if="scopeBlocks.length" class="block-list">
+          <li v-for="block in scopeBlocks" :key="block.scope">
+            <div class="block-info">
+              <code>{{ block.scope }}</code>
+              <small>{{
+                t('scope-blocks.by', {
+                  client: block.clientId,
+                  date: block.createdAt?.toLocaleString(),
+                })
+              }}</small>
+            </div>
+            <Button
+              icon="fa-duotone fa-lock-open"
+              text
+              rounded
+              severity="secondary"
+              :loading="busyScope === block.scope"
+              @click="removeScopeBlock(block)"
+              v-tooltip.top="t('scope-blocks.remove')"
+            />
+          </li>
+        </ul>
+        <span v-else class="no-roles">{{ t('scope-blocks.none') }}</span>
+      </div>
+
       <div class="actions-section">
         <Button
           :label="t('action.reset-password')"
@@ -754,6 +904,23 @@ const handleResetPassword = async () => {
           outlined
           :loading="isAccountActionBusy"
           @click="unlockUser"
+        />
+        <Button
+          v-if="selectedUser.deactivated"
+          :label="t('action.reactivate')"
+          icon="fa-duotone fa-circle-check"
+          severity="success"
+          outlined
+          :disabled="isAccountActionBusy"
+          @click="setActive(selectedUser, true)"
+        />
+        <Button
+          v-else
+          :label="t('action.deactivate')"
+          icon="fa-duotone fa-ban"
+          severity="danger"
+          :disabled="isAccountActionBusy"
+          @click="setActive(selectedUser, false)"
         />
       </div>
     </div>
@@ -963,6 +1130,40 @@ const handleResetPassword = async () => {
     flex-wrap: wrap;
     padding-top: 1rem;
     border-top: 1px solid var(--p-content-border-color);
+  }
+}
+
+.section-hint {
+  margin: 0;
+  color: var(--p-slate-500);
+  font-size: 0.85rem;
+}
+
+.block-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+
+  li {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding: 0.35rem 0;
+    border-bottom: 1px solid var(--p-content-border-color);
+
+    &:last-child {
+      border-bottom: none;
+    }
+  }
+
+  .block-info {
+    display: flex;
+    flex-direction: column;
+
+    small {
+      color: var(--p-slate-500);
+    }
   }
 }
 

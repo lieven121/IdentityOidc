@@ -61,6 +61,25 @@ public static class AdminEndpoints
         group.MapPost("users/bulk/invite", BulkInviteHandler)
             .WithName("Admin/BulkInvite");
 
+        // Deactivation
+        group.MapPost("users/{userId}/deactivate", DeactivateUserHandler)
+            .WithName("Admin/DeactivateUser");
+
+        group.MapPost("users/{userId}/reactivate", ReactivateUserHandler)
+            .WithName("Admin/ReactivateUser");
+
+        group.MapPost("users/bulk/deactivate", BulkDeactivateHandler)
+            .WithName("Admin/BulkDeactivate");
+
+        group.MapPost("users/bulk/reactivate", BulkReactivateHandler)
+            .WithName("Admin/BulkReactivate");
+
+        group.MapGet("users/{userId}/scope-blocks", GetScopeBlocksHandler)
+            .WithName("Admin/GetScopeBlocks");
+
+        group.MapDelete("users/{userId}/scope-blocks/{scope}", RemoveScopeBlockHandler)
+            .WithName("Admin/RemoveScopeBlock");
+
         // Applications
         group.MapGet("applications", GetApplicationsHandler)
             .WithName("Admin/GetApplications");
@@ -204,6 +223,65 @@ public static class AdminEndpoints
             return TypedResults.BadRequest($"At most {UserManagementService.MaxBulkUsers} users per request.");
         return TypedResults.Ok(await userManagementService.BulkInviteAsync(dto));
     }
+
+    private static async Task<Results<Ok<EndPoints.Users.Models.UserDto>, NotFound, Conflict<string>>> DeactivateUserHandler(
+        [FromRoute] string userId,
+        UserDeactivationService deactivation,
+        UserManagementService userManagementService)
+        => await deactivation.DeactivateAsync(userId) switch
+        {
+            null => TypedResults.Ok(await UserAsync(userManagementService, userId)),
+            "user-not-found" => TypedResults.NotFound(),
+            "own-account" => TypedResults.Conflict("You can't deactivate your own account."),
+            _ => TypedResults.Conflict("The user could not be deactivated."),
+        };
+
+    private static async Task<Results<Ok<EndPoints.Users.Models.UserDto>, NotFound, Conflict<string>>> ReactivateUserHandler(
+        [FromRoute] string userId,
+        UserDeactivationService deactivation,
+        UserManagementService userManagementService)
+        => await deactivation.ReactivateAsync(userId) switch
+        {
+            null => TypedResults.Ok(await UserAsync(userManagementService, userId)),
+            "user-not-found" => TypedResults.NotFound(),
+            _ => TypedResults.Conflict("The user could not be reactivated."),
+        };
+
+    private static async Task<EndPoints.Users.Models.UserDto> UserAsync(UserManagementService userManagementService, string userId)
+        => (await userManagementService.GetUserById(userId)).Result is Ok<EndPoints.Users.Models.UserDto?> { Value: { } user }
+            ? user
+            : throw new InvalidOperationException($"User {userId} not found.");
+
+    private static Task<Results<Ok<List<BulkUserResultDto>>, BadRequest<string>>> BulkDeactivateHandler(
+        [FromBody] BulkUsersDto dto,
+        UserDeactivationService deactivation)
+        => BulkDeactivationAsync(dto, deactivation, deactivate: true);
+
+    private static Task<Results<Ok<List<BulkUserResultDto>>, BadRequest<string>>> BulkReactivateHandler(
+        [FromBody] BulkUsersDto dto,
+        UserDeactivationService deactivation)
+        => BulkDeactivationAsync(dto, deactivation, deactivate: false);
+
+    private static async Task<Results<Ok<List<BulkUserResultDto>>, BadRequest<string>>> BulkDeactivationAsync(
+        BulkUsersDto dto, UserDeactivationService deactivation, bool deactivate)
+    {
+        if (dto.UserIds.Count == 0)
+            return TypedResults.BadRequest("Select at least one user.");
+        if (dto.UserIds.Count > UserManagementService.MaxBulkUsers)
+            return TypedResults.BadRequest($"At most {UserManagementService.MaxBulkUsers} users per request.");
+        return TypedResults.Ok(await deactivation.BulkAsync(dto, deactivate));
+    }
+
+    private static async Task<Results<Ok<List<UserScopeBlockDto>>, NotFound>> GetScopeBlocksHandler(
+        [FromRoute] string userId,
+        UserDeactivationService deactivation)
+        => await deactivation.GetBlocksAsync(userId) is { } blocks ? TypedResults.Ok(blocks) : TypedResults.NotFound();
+
+    private static async Task<Results<Ok, NotFound>> RemoveScopeBlockHandler(
+        [FromRoute] string userId,
+        [FromRoute] string scope,
+        UserDeactivationService deactivation)
+        => await deactivation.RemoveBlockAsync(userId, scope) ? TypedResults.Ok() : TypedResults.NotFound();
 
     private static Results<Ok, BadRequest<string>, NotFound, Conflict<string>> ToResult(RoleMembershipResult result) => result switch
     {

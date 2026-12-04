@@ -36,7 +36,7 @@ public static class IdentityConfig
             })
             .AddRoles<IdentityRole>()
             .AddEntityFrameworkStores<ApplicationDbContext>()
-            .AddSignInManager()
+            .AddSignInManager<Identity.App.Services.AppSignInManager>()
             .AddDefaultTokenProviders()
             .AddTokenProvider<InviteTokenProvider<ApplicationUser>>(InviteTokenProvider<ApplicationUser>.ProviderName);
 
