@@ -1,4 +1,5 @@
 using Identity.App.Data;
+using Identity.App.Email;
 using Identity.App.EndPoints.External.Models;
 using Identity.App.Helpers;
 using Identity.App.Models;
@@ -19,6 +20,7 @@ public class UserManagementService
     private readonly SecurityAudit _audit;
     private readonly ConfigEntries _configEntries;
     private readonly IHttpContextAccessor _httpContextAccessor;
+    private readonly AccountMailer _mailer;
     private readonly ILogger<UserManagementService> _logger;
 
     public UserManagementService(
@@ -28,6 +30,7 @@ public class UserManagementService
         SecurityAudit audit,
         ConfigEntries configEntries,
         IHttpContextAccessor httpContextAccessor,
+        AccountMailer mailer,
         ILogger<UserManagementService> logger)
     {
         _userManager = userManager;
@@ -36,6 +39,7 @@ public class UserManagementService
         _audit = audit;
         _configEntries = configEntries;
         _httpContextAccessor = httpContextAccessor;
+        _mailer = mailer;
         _logger = logger;
     }
 
@@ -171,10 +175,12 @@ public class UserManagementService
         if (result != null)
             return TypedResults.Conflict();
 
+        // An invited user confirms the address by accepting the invite.
+        var invite = createUserDto.SendInvite;
         var user = new ApplicationUser
         {
             Email = createUserDto.Email,
-            EmailConfirmed = createUserDto.EmailConfirmed,
+            EmailConfirmed = createUserDto.EmailConfirmed && !(invite && string.IsNullOrWhiteSpace(createUserDto.Password)),
             UserName = createUserDto.Username,
         };
 
@@ -194,6 +200,12 @@ public class UserManagementService
             if (!passwordResult.Succeeded)
                 _logger.LogWarning("User {UserId} created without password: {Errors}", user.Id, string.Join(", ", passwordResult.Errors.Select(e => e.Description)));
         }
+
+        // Best effort: the user exists either way and the mail can be sent again.
+        if (invite)
+            await _mailer.SendInviteAsync(user);
+        else if (!user.EmailConfirmed)
+            await _mailer.SendEmailConfirmationAsync(user);
 
         return TypedResults.Ok(await ToDtoAsync(user));
     }
@@ -266,31 +278,48 @@ public class UserManagementService
         }
 
         if (!string.Equals(oldEmail, user.Email, StringComparison.OrdinalIgnoreCase))
+        {
             await _userManager.UpdateSecurityStampAsync(user);
+            if (!user.EmailConfirmed)
+                await _mailer.SendEmailConfirmationAsync(user);
+        }
 
         _audit.Log(SecurityEvent.UserUpdated, userId: user.Id, detail: string.Join("; ", changes));
 
         return TypedResults.Ok(await ToDtoAsync(user));
     }
 
-    public async Task<Results<Ok<EndPoints.Users.Models.UserDto>, BadRequest, Conflict>> ResetPasswordById(string userId, ResetPasswordDto resetPasswordDto)
+    public async Task<Results<Ok<EndPoints.Users.Models.UserDto>, BadRequest, Conflict, ProblemHttpResult>> ResetPasswordById(string userId, ResetPasswordDto resetPasswordDto)
     {
         var user = await _userManager.FindByIdAsync(userId);
         return await ResetPassword(user, resetPasswordDto);
     }
 
-    public async Task<Results<Ok<EndPoints.Users.Models.UserDto>, BadRequest, Conflict>> ResetPasswordByEmail(string email, ResetPasswordDto resetPasswordDto)
+    public async Task<Results<Ok<EndPoints.Users.Models.UserDto>, BadRequest, Conflict, ProblemHttpResult>> ResetPasswordByEmail(string email, ResetPasswordDto resetPasswordDto)
     {
         var user = await _userManager.FindByEmailAsync(email);
         return await ResetPassword(user, resetPasswordDto);
     }
 
-    private async Task<Results<Ok<EndPoints.Users.Models.UserDto>, BadRequest, Conflict>> ResetPassword(ApplicationUser? user, ResetPasswordDto resetPasswordDto)
+    /// <summary>
+    /// No password and not silent: mails a reset link and leaves the password as is. No password and
+    /// silent: sets a random password. A password: sets it, and mails a notice unless silent.
+    /// </summary>
+    private async Task<Results<Ok<EndPoints.Users.Models.UserDto>, BadRequest, Conflict, ProblemHttpResult>> ResetPassword(ApplicationUser? user, ResetPasswordDto resetPasswordDto)
     {
         if (user is null)
         {
             return TypedResults.Conflict();
         }
+
+        var silent = resetPasswordDto?.ResetSilent ?? false;
+        if (string.IsNullOrEmpty(resetPasswordDto?.NewPassword) && !silent)
+        {
+            if (!await _mailer.SendPasswordResetLinkAsync(user))
+                return TypedResults.Problem("The password reset mail could not be sent.", statusCode: StatusCodes.Status502BadGateway);
+            return TypedResults.Ok(await ToDtoAsync(user));
+        }
+
         var token = await _userManager.GeneratePasswordResetTokenAsync(user);
 
         var password = !string.IsNullOrEmpty(resetPasswordDto?.NewPassword) ? resetPasswordDto.NewPassword : PasswordGenerator.QuicklyGeneratePassword(16, 24);
@@ -305,7 +334,29 @@ public class UserManagementService
 
         _audit.Log(SecurityEvent.PasswordReset, userId: user.Id,
             detail: string.IsNullOrEmpty(resetPasswordDto?.NewPassword) ? "random password" : "password supplied");
+        if (!silent)
+            await _mailer.SendPasswordResetNoticeAsync(user);
         return TypedResults.Ok(await ToDtoAsync(user));
+    }
+
+    /// <summary>Mails an invite link to choose a password. Null when sent, else an error code.</summary>
+    public async Task<string?> InviteUserAsync(string userId)
+    {
+        var user = await _userManager.FindByIdAsync(userId);
+        if (user == null) return "user-not-found";
+        if (user.DeactivatedAt != null) return "deactivated";
+        return await _mailer.SendInviteAsync(user) ? null : "mail-failed";
+    }
+
+    public async Task<List<EndPoints.Admin.Models.BulkUserResultDto>> BulkInviteAsync(EndPoints.Admin.Models.BulkUsersDto dto)
+    {
+        var results = new List<EndPoints.Admin.Models.BulkUserResultDto>();
+        foreach (var userId in dto.UserIds.Distinct().Take(MaxBulkUsers))
+        {
+            var error = await InviteUserAsync(userId);
+            results.Add(new EndPoints.Admin.Models.BulkUserResultDto { UserId = userId, Succeeded = error == null, Error = error });
+        }
+        return results;
     }
 
     public async Task<RoleMembershipResult> AddUserToRoleByIdAsync(string userId, string roleName)

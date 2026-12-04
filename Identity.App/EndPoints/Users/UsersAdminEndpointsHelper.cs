@@ -130,7 +130,7 @@ public static class UsersAdminEndpointsHelper
         return await userManagementService.UpdateUserByEmail(email, updateUserDto);
     }
 
-    private static async Task<Results<Ok<UserDto>, BadRequest, Conflict>> ResetPasswordHandler(
+    private static async Task<Results<Ok<UserDto>, BadRequest, Conflict, ProblemHttpResult>> ResetPasswordHandler(
         [FromRoute] string userId,
         [FromBody] ResetPasswordDto resetPasswordDto,
         HttpContext context,
@@ -139,7 +139,7 @@ public static class UsersAdminEndpointsHelper
         return await userManagementService.ResetPasswordById(userId, resetPasswordDto);
     }
 
-    private static async Task<Results<Ok<UserDto>, BadRequest, Conflict>> ResetPasswordByEmailHandler(
+    private static async Task<Results<Ok<UserDto>, BadRequest, Conflict, ProblemHttpResult>> ResetPasswordByEmailHandler(
         [FromRoute] string email,
         [FromBody] ResetPasswordDto resetPasswordDto,
         HttpContext context,

@@ -55,6 +55,12 @@ public static class AdminEndpoints
         group.MapPost("users/{userId}/unlock", UnlockUserHandler)
             .WithName("Admin/UnlockUser");
 
+        group.MapPost("users/{userId}/invite", InviteUserHandler)
+            .WithName("Admin/InviteUser");
+
+        group.MapPost("users/bulk/invite", BulkInviteHandler)
+            .WithName("Admin/BulkInvite");
+
         // Applications
         group.MapGet("applications", GetApplicationsHandler)
             .WithName("Admin/GetApplications");
@@ -173,6 +179,28 @@ public static class AdminEndpoints
         [FromRoute] string userId,
         UserManagementService userManagementService)
         => await userManagementService.UnlockUserAsync(userId) ? TypedResults.Ok() : TypedResults.NotFound();
+
+    private static async Task<Results<Ok, NotFound, Conflict<string>, ProblemHttpResult>> InviteUserHandler(
+        [FromRoute] string userId,
+        UserManagementService userManagementService)
+        => await userManagementService.InviteUserAsync(userId) switch
+        {
+            null => TypedResults.Ok(),
+            "user-not-found" => TypedResults.NotFound(),
+            "deactivated" => TypedResults.Conflict("The user is deactivated."),
+            _ => TypedResults.Problem("The invite could not be sent.", statusCode: StatusCodes.Status502BadGateway),
+        };
+
+    private static async Task<Results<Ok<List<BulkUserResultDto>>, BadRequest<string>>> BulkInviteHandler(
+        [FromBody] BulkUsersDto dto,
+        UserManagementService userManagementService)
+    {
+        if (dto.UserIds.Count == 0)
+            return TypedResults.BadRequest("Select at least one user.");
+        if (dto.UserIds.Count > UserManagementService.MaxBulkUsers)
+            return TypedResults.BadRequest($"At most {UserManagementService.MaxBulkUsers} users per request.");
+        return TypedResults.Ok(await userManagementService.BulkInviteAsync(dto));
+    }
 
     private static Results<Ok, BadRequest<string>, NotFound, Conflict<string>> ToResult(RoleMembershipResult result) => result switch
     {

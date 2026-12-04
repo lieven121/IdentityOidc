@@ -1,5 +1,6 @@
 ﻿using Humanizer;
 using Identity.App.Data;
+using Identity.App.Email;
 using Identity.App.EndPoints.Identity.Models;
 using Identity.App.Hosting;
 using Identity.App.Services;
@@ -31,6 +32,27 @@ public static class IdentityEndpoints
 
         group.MapPost("/passkey/login", PasskeyLoginHandler)
             .WithName("PasskeyLogin")
+            .AllowAnonymous()
+            .RequireRateLimiting(RateLimitingConfig.LoginPolicy);
+
+        // Account recovery: anonymous, rate limited like the login, audit-logged.
+        group.MapPost("/forgot-password", ForgotPasswordHandler)
+            .WithName("ForgotPassword")
+            .AllowAnonymous()
+            .RequireRateLimiting(RateLimitingConfig.LoginPolicy);
+
+        group.MapPost("/reset-password", ResetPasswordHandler)
+            .WithName("ResetPasswordWithCode")
+            .AllowAnonymous()
+            .RequireRateLimiting(RateLimitingConfig.LoginPolicy);
+
+        group.MapPost("/accept-invite", AcceptInviteHandler)
+            .WithName("AcceptInvite")
+            .AllowAnonymous()
+            .RequireRateLimiting(RateLimitingConfig.LoginPolicy);
+
+        group.MapPost("/confirm-email", ConfirmEmailHandler)
+            .WithName("ConfirmEmail")
             .AllowAnonymous()
             .RequireRateLimiting(RateLimitingConfig.LoginPolicy);
 
@@ -187,6 +209,142 @@ public static class IdentityEndpoints
             user.Language = language;
             await userManager.UpdateAsync(user);
         }
+
+        // Always 200, so it can't be used to find out which addresses have an account.
+        async Task<Ok> ForgotPasswordHandler(
+            ForgotPasswordDto dto,
+            UserManager<ApplicationUser> userManager,
+            AccountMailer mailer,
+            SecurityAudit audit)
+        {
+            var user = string.IsNullOrWhiteSpace(dto.Email) ? null : await userManager.FindByEmailAsync(dto.Email.Trim());
+            if (user == null || user.DeactivatedAt != null)
+            {
+                audit.Log(SecurityEvent.PasswordResetRequested, success: false, userId: user?.Id,
+                    detail: user == null ? "unknown email" : "deactivated");
+                await Task.Delay(Random.Shared.Next(100, 500));
+                return TypedResults.Ok();
+            }
+
+            audit.Log(SecurityEvent.PasswordResetRequested, userId: user.Id);
+            await mailer.SendPasswordResetLinkAsync(user);
+            return TypedResults.Ok();
+        }
+
+        async Task<Results<Ok, BadRequest<AccountErrorDto>>> ResetPasswordHandler(
+            SetPasswordWithCodeDto dto,
+            UserManager<ApplicationUser> userManager,
+            SecurityAudit audit)
+        {
+            var (user, token) = await FindLinkUserAsync(userManager, dto.UserId, dto.Code);
+            if (user == null || token == null)
+            {
+                audit.Log(SecurityEvent.PasswordResetCompleted, success: false, userId: user?.Id, detail: "invalid link");
+                return InvalidLink();
+            }
+
+            var result = await userManager.ResetPasswordAsync(user, token, dto.NewPassword ?? "");
+            if (!result.Succeeded)
+            {
+                audit.Log(SecurityEvent.PasswordResetCompleted, success: false, userId: user.Id,
+                    detail: string.Join(", ", result.Errors.Select(e => e.Code)));
+                return ToAccountErrors(result);
+            }
+
+            // The link was mailed to the address, so it is confirmed now; a lockout ends too.
+            await FinishRecoveryAsync(userManager, user);
+            audit.Log(SecurityEvent.PasswordResetCompleted, userId: user.Id);
+            return TypedResults.Ok();
+        }
+
+        async Task<Results<Ok, BadRequest<AccountErrorDto>>> AcceptInviteHandler(
+            SetPasswordWithCodeDto dto,
+            UserManager<ApplicationUser> userManager,
+            AccountMailer mailer,
+            SecurityAudit audit)
+        {
+            var (user, token) = await FindLinkUserAsync(userManager, dto.UserId, dto.Code);
+            if (user == null || token == null ||
+                !await userManager.VerifyUserTokenAsync(user, InviteTokenProvider<ApplicationUser>.ProviderName,
+                    InviteTokenProvider<ApplicationUser>.Purpose, token))
+            {
+                audit.Log(SecurityEvent.InviteAccepted, success: false, userId: user?.Id, detail: "invalid link");
+                return InvalidLink();
+            }
+
+            // Both change the security stamp, which invalidates the invite link.
+            IdentityResult result;
+            if (await userManager.HasPasswordAsync(user))
+                result = await userManager.ResetPasswordAsync(user, await userManager.GeneratePasswordResetTokenAsync(user), dto.NewPassword ?? "");
+            else
+                result = await userManager.AddPasswordAsync(user, dto.NewPassword ?? "");
+            if (!result.Succeeded)
+            {
+                audit.Log(SecurityEvent.InviteAccepted, success: false, userId: user.Id,
+                    detail: string.Join(", ", result.Errors.Select(e => e.Code)));
+                return ToAccountErrors(result);
+            }
+
+            await FinishRecoveryAsync(userManager, user);
+            audit.Log(SecurityEvent.InviteAccepted, userId: user.Id);
+            await mailer.SendAccountCreatedAsync(user);
+            return TypedResults.Ok();
+        }
+
+        async Task<Results<Ok, BadRequest<AccountErrorDto>>> ConfirmEmailHandler(
+            ConfirmEmailDto dto,
+            UserManager<ApplicationUser> userManager,
+            SecurityAudit audit)
+        {
+            var (user, token) = await FindLinkUserAsync(userManager, dto.UserId, dto.Code);
+            if (user == null || token == null)
+            {
+                audit.Log(SecurityEvent.EmailConfirmed, success: false, userId: user?.Id, detail: "invalid link");
+                return InvalidLink();
+            }
+
+            var result = await userManager.ConfirmEmailAsync(user, token);
+            audit.Log(SecurityEvent.EmailConfirmed, success: result.Succeeded, userId: user.Id);
+            return result.Succeeded ? TypedResults.Ok() : ToAccountErrors(result);
+        }
+
+        // The user of a link, with the decoded token; deactivated users can't use links.
+        async Task<(ApplicationUser? User, string? Token)> FindLinkUserAsync(
+            UserManager<ApplicationUser> userManager, string? userId, string? code)
+        {
+            var user = string.IsNullOrWhiteSpace(userId) ? null : await userManager.FindByIdAsync(userId);
+            if (user == null || user.DeactivatedAt != null)
+                return (null, null);
+            return (user, AccountMailer.DecodeToken(code));
+        }
+
+        async Task FinishRecoveryAsync(UserManager<ApplicationUser> userManager, ApplicationUser user)
+        {
+            if (!user.EmailConfirmed)
+            {
+                user.EmailConfirmed = true;
+                await userManager.UpdateAsync(user);
+            }
+            await userManager.SetLockoutEndDateAsync(user, null);
+            await userManager.ResetAccessFailedCountAsync(user);
+        }
+
+        static BadRequest<AccountErrorDto> InvalidLink()
+            => TypedResults.BadRequest(new AccountErrorDto { Errors = ["invalid-link"] });
+
+        static BadRequest<AccountErrorDto> ToAccountErrors(IdentityResult result)
+            => TypedResults.BadRequest(new AccountErrorDto
+            {
+                Errors = result.Errors
+                    .Select(e => e.Code switch
+                    {
+                        "InvalidToken" => "invalid-link",
+                        _ when e.Code.StartsWith("Password", StringComparison.Ordinal) => "password-too-weak",
+                        _ => "failed",
+                    })
+                    .Distinct()
+                    .ToList(),
+            });
 
         async Task LogoutHandler(SignInManager<ApplicationUser> signInManager, SecurityAudit audit)
         {
