@@ -1,6 +1,7 @@
 ﻿using Microsoft.AspNetCore.Identity;
 using OpenIddict.Abstractions;
 using Identity.App.Data;
+using Identity.App.Email;
 using OpenIddict.Client.AspNetCore;
 
 namespace Identity.App.Hosting;
@@ -36,7 +37,8 @@ public static class IdentityConfig
             .AddRoles<IdentityRole>()
             .AddEntityFrameworkStores<ApplicationDbContext>()
             .AddSignInManager()
-            .AddDefaultTokenProviders();
+            .AddDefaultTokenProviders()
+            .AddTokenProvider<InviteTokenProvider<ApplicationUser>>(InviteTokenProvider<ApplicationUser>.ProviderName);
 
         app.Services.Configure<IdentityOptions>(options =>
         {

@@ -40,8 +40,7 @@ builder.Services
     .AddDatabaseDeveloperPageExceptionFilter();
 
 
-
-//builder.Services.AddSingleton<IEmailSender<ApplicationUser>, IdentityNoOpEmailSender>();
+builder.ConfigureEmail();
 
 var app = builder.Build();
 app.UseSecurityHeaders();

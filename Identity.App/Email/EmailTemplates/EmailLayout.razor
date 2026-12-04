@@ -1,0 +1,42 @@
+@inherits EmailTemplateBase
+
+<!DOCTYPE html>
+<html lang="@Model.Culture">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>@K("subject", Model.ProductName)</title>
+</head>
+<body style="margin:0;padding:0;background:#f4f5f7;font-family:Segoe UI,Helvetica,Arial,sans-serif;color:#1f2933;">
+    <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background:#f4f5f7;padding:24px 0;">
+        <tr>
+            <td align="center">
+                <table role="presentation" width="560" cellspacing="0" cellpadding="0" style="max-width:560px;width:100%;background:#ffffff;border-radius:8px;">
+                    <tr>
+                        <td style="padding:24px 32px;border-bottom:1px solid #e4e7eb;font-size:18px;font-weight:600;">
+                            @Model.ProductName
+                        </td>
+                    </tr>
+                    <tr>
+                        <td style="padding:24px 32px;font-size:15px;line-height:1.5;">
+                            <p style="margin:0 0 16px;">@T("greeting", Model.UserName)</p>
+                            @ChildContent
+                        </td>
+                    </tr>
+                    <tr>
+                        <td style="padding:16px 32px;border-top:1px solid #e4e7eb;font-size:12px;color:#7b8794;">
+                            @T("footer.ignore")<br />
+                            @T("footer.sent-by", Model.ProductName)
+                        </td>
+                    </tr>
+                </table>
+            </td>
+        </tr>
+    </table>
+</body>
+</html>
+
+@code {
+    [Parameter]
+    public RenderFragment? ChildContent { get; set; }
+}

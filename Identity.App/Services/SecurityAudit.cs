@@ -45,6 +45,15 @@ public enum SecurityEvent
     RoleDeleted = 1313,
     UserUnlocked = 1314,
     RoleTwoFactorChanged = 1315,
+
+    // Mail and account recovery
+    InviteSent = 1400,
+    InviteAccepted = 1401,
+    PasswordResetRequested = 1402,
+    PasswordResetLinkSent = 1403,
+    PasswordResetCompleted = 1404,
+    EmailConfirmationSent = 1405,
+    EmailConfirmed = 1406,
 }
 
 /// <summary>
