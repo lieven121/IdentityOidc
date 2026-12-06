@@ -1,0 +1,59 @@
+// Shared by the log tables (AuditLogTable, AppLogs).
+
+.log-table {
+  :deep(.p-datatable-tbody > tr) {
+    cursor: pointer;
+  }
+
+  :deep(td.nowrap) {
+    white-space: nowrap;
+  }
+
+  .truncate {
+    display: inline-block;
+    max-width: 22rem;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    vertical-align: bottom;
+  }
+}
+
+.more-filters {
+  padding-top: 0;
+}
+
+.detail-list {
+  display: grid;
+  grid-template-columns: minmax(7rem, max-content) 1fr;
+  gap: 0.5rem 1rem;
+  margin: 0 0 1rem;
+
+  dt {
+    color: var(--p-text-muted-color);
+    font-size: 0.85rem;
+    font-weight: 600;
+  }
+
+  dd {
+    margin: 0;
+    overflow-wrap: anywhere;
+    white-space: pre-wrap;
+
+    &.mono {
+      font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+      font-size: 0.85rem;
+    }
+  }
+}
+
+pre.exception {
+  margin: 0;
+  padding: 0.75rem;
+  max-height: 24rem;
+  overflow: auto;
+  background: var(--p-surface-100);
+  border-radius: 4px;
+  font-size: 0.8rem;
+  white-space: pre;
+}

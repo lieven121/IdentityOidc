@@ -31,6 +31,8 @@ bld/
 [Oo]bj/
 [Ll]og/
 [Ll]ogs/
+# Source folder of the admin log viewers, not a log output folder.
+!Identity.Client/src/components/Admin/Logs/
 
 # Visual Studio 2015/2017 cache/options directory
 .vs/
