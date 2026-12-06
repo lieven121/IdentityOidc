@@ -29,6 +29,7 @@ builder.Services
     .AddHttpContextAccessor();
 
 builder
+    .ConfigureDataProtection()
     .ConfigureIdentity()
     .ConfigureOpenIddict()
     .ConfigureCors()
@@ -78,6 +79,8 @@ app.MapDefaultEndpoints();
 
 app.UseVueFallbackSpa();
 
+
+await app.MigrateDatabaseAsync();
 
 await app.StartAsync();
 

@@ -1,3 +1,4 @@
+using Identity.App.Data;
 using OpenIddict.Abstractions;
 using static OpenIddict.Abstractions.OpenIddictConstants;
 
@@ -45,6 +46,7 @@ public enum SecurityEvent
     RoleDeleted = 1313,
     UserUnlocked = 1314,
     RoleTwoFactorChanged = 1315,
+    SettingsUpdated = 1316,
 
     // Mail and account recovery
     InviteSent = 1400,
@@ -64,28 +66,70 @@ public enum SecurityEvent
 
 /// <summary>
 /// Structured audit trail for security-relevant events. Never pass passwords, codes or tokens.
-/// The actor (user or client) and IP are taken from the current request.
+/// The actor (user or client), IP and user agent are taken from the current request.
+/// Each event goes to the log (ILogger) and to the AuditLogEntries table: it is queued
+/// (<see cref="AuditLogQueue"/>) and written in batches by Workers/AuditLogWriter, so a request
+/// never waits on the insert.
 /// </summary>
 [RegisterScoped]
-public class SecurityAudit(ILogger<SecurityAudit> logger, IHttpContextAccessor httpContextAccessor)
+public class SecurityAudit(ILogger<SecurityAudit> logger, IHttpContextAccessor httpContextAccessor, AuditLogQueue queue)
 {
     public void Log(
         SecurityEvent securityEvent,
         bool success = true,
         string? userId = null,
         string? clientId = null,
-        string? detail = null)
+        string? detail = null,
+        string? userEmail = null)
     {
         var context = httpContextAccessor.HttpContext;
         var principal = context?.User;
-        var actor = principal?.Identity?.IsAuthenticated == true ? principal.GetClaim(Claims.Subject) : null;
-        clientId ??= principal?.GetClaim(Claims.ClientId);
+        var authenticated = principal?.Identity?.IsAuthenticated == true;
+        var actor = authenticated ? principal!.GetClaim(Claims.Subject) : null;
+        var actorClientId = authenticated ? principal!.GetClaim(Claims.ClientId) : null;
+        clientId ??= actorClientId;
         var remoteIp = context?.Connection.RemoteIpAddress?.ToString();
+        var category = CategoryOf(securityEvent);
+
+        // Self-service events (logout, password change, ...) are about the signed-in user.
+        if (userId == null && category is AuditCategory.SignIn or AuditCategory.Account)
+            userId = actor;
 
         logger.Log(
             success ? LogLevel.Information : LogLevel.Warning,
             new EventId((int)securityEvent, securityEvent.ToString()),
             "Security audit: {SecurityEvent} {Outcome} user={UserId} actor={Actor} client={ClientId} ip={RemoteIp} {Detail}",
             securityEvent, success ? "succeeded" : "failed", userId, actor, clientId, remoteIp, detail ?? string.Empty);
+
+        queue.Enqueue(new AuditLogEntry
+        {
+            Timestamp = DateTime.UtcNow,
+            EventId = (int)securityEvent,
+            EventName = securityEvent.ToString(),
+            Category = category,
+            Success = success,
+            UserId = userId,
+            UserEmail = Truncate(userEmail, 256),
+            ActorUserId = actor,
+            ActorClientId = Truncate(actorClientId, 100),
+            ClientId = Truncate(clientId, 100),
+            IpAddress = Truncate(remoteIp, 64),
+            UserAgent = Truncate(context?.Request.Headers.UserAgent.ToString(), 512),
+            Detail = Truncate(detail, 2000),
+        });
     }
+
+    /// <summary>The category of an event: its id range (1000s sign-in, 1100s token, ...).</summary>
+    public static AuditCategory CategoryOf(SecurityEvent securityEvent) => ((int)securityEvent / 100) switch
+    {
+        10 => AuditCategory.SignIn,
+        11 => AuditCategory.Token,
+        12 => AuditCategory.Account,
+        13 => AuditCategory.Admin,
+        14 => AuditCategory.Mail,
+        _ => AuditCategory.Deactivation,
+    };
+
+    private static string? Truncate(string? value, int maxLength)
+        => string.IsNullOrEmpty(value) ? null : value.Length <= maxLength ? value : value[..maxLength];
 }

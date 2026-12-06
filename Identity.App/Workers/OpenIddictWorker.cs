@@ -22,11 +22,8 @@ public class OpenIddictWorker(
 {
     public async Task StartAsync(CancellationToken cancellationToken)
     {
+        // The database is migrated before the host starts (Hosting/DataProtectionConfig.MigrateDatabaseAsync).
         using var scope = serviceProvider.CreateScope();
-
-        await scope.ServiceProvider.GetRequiredService<ApplicationDbContext>()
-            .Database
-            .MigrateAsync();
 
         await CreateRolesAsync(scope, cancellationToken);
         await CreatePermissionScopesAsync(scope, cancellationToken);
