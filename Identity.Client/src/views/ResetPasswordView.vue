@@ -6,6 +6,7 @@ import {
   SetPasswordWithCodeDto,
 } from '@/resources/api-clients/identity-api-client'
 import { RouteNames } from '@/router/routes'
+import { usePasswordPolicy } from '@/composables/usePasswordPolicy'
 
 // Also the invite page (/accept-invite): the user chooses their first password.
 const props = defineProps<{ mode: 'reset' | 'invite' }>()
@@ -27,17 +28,10 @@ const error = ref<'invalid-link' | 'password-too-weak' | 'failed' | null>(null)
 
 const prefix = computed(() => (props.mode === 'invite' ? 'invite' : 'reset'))
 const mismatch = computed(() => !!confirmPassword.value && password.value !== confirmPassword.value)
-const requirements = computed(() => [
-  { text: t('password.requirement.length'), valid: password.value.length >= 8 },
-  { text: t('password.requirement.uppercase'), valid: /[A-Z]/.test(password.value) },
-  { text: t('password.requirement.lowercase'), valid: /[a-z]/.test(password.value) },
-  { text: t('password.requirement.number'), valid: /[0-9]/.test(password.value) },
-])
+// The rules of the security policies (admin center).
+const { requirements, isValid } = usePasswordPolicy(password)
 const canSubmit = computed(
-  () =>
-    !!password.value &&
-    password.value === confirmPassword.value &&
-    requirements.value.every((r) => r.valid),
+  () => !!password.value && password.value === confirmPassword.value && isValid.value,
 )
 
 const submit = async () => {
@@ -102,7 +96,7 @@ const submit = async () => {
           <ul class="requirements">
             <li
               v-for="requirement in requirements"
-              :key="requirement.text"
+              :key="requirement.key"
               :class="{ valid: requirement.valid }"
             >
               <i

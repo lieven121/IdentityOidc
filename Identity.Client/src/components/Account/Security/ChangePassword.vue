@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { UsersClient, UpdatePasswordDto } from '@/resources/api-clients/identity-api-client'
+import { usePasswordPolicy } from '@/composables/usePasswordPolicy'
 
 const usersClient = new UsersClient()
 const { t } = useTranslation('security')
@@ -9,6 +10,9 @@ const passwordData = ref({
   newPassword: '',
   confirmPassword: '',
 })
+
+// The rules of the security policies (admin center).
+const { requirements, isValid } = usePasswordPolicy(() => passwordData.value.newPassword)
 
 const isChangingPassword = ref(false)
 const passwordError = ref('')
@@ -24,8 +28,8 @@ const handleChangePassword = async () => {
     return
   }
 
-  if (passwordData.value.newPassword.length < 8) {
-    passwordError.value = t('password.error.too-short')
+  if (!isValid.value) {
+    passwordError.value = t('password.error.too-weak')
     return
   }
 
@@ -93,17 +97,12 @@ const handleChangePassword = async () => {
               <div class="password-requirements">
                 <p>{{ t('password.requirements') }}</p>
                 <ul>
-                  <li :class="{ valid: passwordData.newPassword.length >= 8 }">
-                    {{ t('password.requirement.length') }}
-                  </li>
-                  <li :class="{ valid: /[A-Z]/.test(passwordData.newPassword) }">
-                    {{ t('password.requirement.uppercase') }}
-                  </li>
-                  <li :class="{ valid: /[a-z]/.test(passwordData.newPassword) }">
-                    {{ t('password.requirement.lowercase') }}
-                  </li>
-                  <li :class="{ valid: /[0-9]/.test(passwordData.newPassword) }">
-                    {{ t('password.requirement.number') }}
+                  <li
+                    v-for="requirement in requirements"
+                    :key="requirement.key"
+                    :class="{ valid: requirement.valid }"
+                  >
+                    {{ requirement.text }}
                   </li>
                 </ul>
               </div>

@@ -27,9 +27,6 @@ public class MailSettings : ISettingsSection<MailSettings>
     /// <summary>Sender name, also used as the product name in the texts. Defaults to "Identity".</summary>
     public string? FromName { get; set; }
 
-    /// <summary>How long an invite link stays valid.</summary>
-    public int InviteLifetimeDays { get; set; } = 7;
-
     /// <summary>
     /// The public address of the SPA, the base of the links in mails. appsettings:
     /// Hosting:PublicUrl. Empty: OpenIddict:Issuer (see <see cref="PublicUrls"/>).
@@ -61,7 +58,6 @@ public class MailSettings : ISettingsSection<MailSettings>
             SmtpSecurity = email.Smtp.Security,
             From = email.From,
             FromName = email.FromName,
-            InviteLifetimeDays = email.InviteLifetimeDays,
             PublicUrl = configuration[PublicUrls.ConfigurationKey],
         };
     }

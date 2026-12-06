@@ -3222,6 +3222,126 @@ export class AdminClient extends ClientBase {
         }
         return Promise.resolve<MailPreviewDto | null>(null as any);
     }
+
+    admin_GetSecurityPolicies(): Promise<SecurityPoliciesDto | null> {
+        let url_ = this.baseUrl + "/api/Admin/settings/security-policies";
+        url_ = url_.replace(/[?&]$/, "");
+
+        let options_: RequestInit = {
+            method: "GET",
+            headers: {
+                "Accept": "application/json"
+            }
+        };
+
+        return this.transformOptions(options_).then(transformedOptions_ => {
+            return this.http.fetch(url_, transformedOptions_);
+        }).then((_response: Response) => {
+            return this.transformResult(url_, _response, (_response: Response) => this.processAdmin_GetSecurityPolicies(_response));
+        });
+    }
+
+    protected processAdmin_GetSecurityPolicies(response: Response): Promise<SecurityPoliciesDto | null> {
+        const status = response.status;
+        let _headers: any = {}; if (response.headers && response.headers.forEach) { response.headers.forEach((v: any, k: any) => _headers[k] = v); };
+        if (status === 200) {
+            return response.text().then((_responseText) => {
+            let result200: any = null;
+            let resultData200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
+            result200 = resultData200 ? SecurityPoliciesDto.fromJS(resultData200) : null as any;
+            return result200;
+            });
+        } else if (status !== 200 && status !== 204) {
+            return response.text().then((_responseText) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            });
+        }
+        return Promise.resolve<SecurityPoliciesDto | null>(null as any);
+    }
+
+    admin_SaveSecurityPolicies(dto: SecurityPolicyValuesDto): Promise<SecurityPoliciesDto | null> {
+        let url_ = this.baseUrl + "/api/Admin/settings/security-policies";
+        url_ = url_.replace(/[?&]$/, "");
+
+        const content_ = JSON.stringify(dto);
+
+        let options_: RequestInit = {
+            body: content_,
+            method: "PUT",
+            headers: {
+                "Content-Type": "application/json",
+                "Accept": "application/json"
+            }
+        };
+
+        return this.transformOptions(options_).then(transformedOptions_ => {
+            return this.http.fetch(url_, transformedOptions_);
+        }).then((_response: Response) => {
+            return this.transformResult(url_, _response, (_response: Response) => this.processAdmin_SaveSecurityPolicies(_response));
+        });
+    }
+
+    protected processAdmin_SaveSecurityPolicies(response: Response): Promise<SecurityPoliciesDto | null> {
+        const status = response.status;
+        let _headers: any = {}; if (response.headers && response.headers.forEach) { response.headers.forEach((v: any, k: any) => _headers[k] = v); };
+        if (status === 200) {
+            return response.text().then((_responseText) => {
+            let result200: any = null;
+            let resultData200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
+            result200 = resultData200 ? SecurityPoliciesDto.fromJS(resultData200) : null as any;
+            return result200;
+            });
+        } else if (status === 400) {
+            return response.text().then((_responseText) => {
+            let result400: any = null;
+            let resultData400 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
+                result400 = resultData400 !== undefined ? resultData400 : null as any;
+    
+            return throwException("A server side error occurred.", status, _responseText, _headers, result400);
+            });
+        } else if (status !== 200 && status !== 204) {
+            return response.text().then((_responseText) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            });
+        }
+        return Promise.resolve<SecurityPoliciesDto | null>(null as any);
+    }
+
+    admin_ResetSecurityPolicies(): Promise<SecurityPoliciesDto | null> {
+        let url_ = this.baseUrl + "/api/Admin/settings/security-policies";
+        url_ = url_.replace(/[?&]$/, "");
+
+        let options_: RequestInit = {
+            method: "DELETE",
+            headers: {
+                "Accept": "application/json"
+            }
+        };
+
+        return this.transformOptions(options_).then(transformedOptions_ => {
+            return this.http.fetch(url_, transformedOptions_);
+        }).then((_response: Response) => {
+            return this.transformResult(url_, _response, (_response: Response) => this.processAdmin_ResetSecurityPolicies(_response));
+        });
+    }
+
+    protected processAdmin_ResetSecurityPolicies(response: Response): Promise<SecurityPoliciesDto | null> {
+        const status = response.status;
+        let _headers: any = {}; if (response.headers && response.headers.forEach) { response.headers.forEach((v: any, k: any) => _headers[k] = v); };
+        if (status === 200) {
+            return response.text().then((_responseText) => {
+            let result200: any = null;
+            let resultData200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
+            result200 = resultData200 ? SecurityPoliciesDto.fromJS(resultData200) : null as any;
+            return result200;
+            });
+        } else if (status !== 200 && status !== 204) {
+            return response.text().then((_responseText) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            });
+        }
+        return Promise.resolve<SecurityPoliciesDto | null>(null as any);
+    }
 }
 
 export class ExternalClient extends ClientBase {
@@ -4349,6 +4469,42 @@ export class IdentityClient extends ClientBase {
             });
         }
         return Promise.resolve<ApplicationInfoDto | null>(null as any);
+    }
+
+    passwordPolicy(): Promise<PasswordPolicyDto | null> {
+        let url_ = this.baseUrl + "/api/password-policy";
+        url_ = url_.replace(/[?&]$/, "");
+
+        let options_: RequestInit = {
+            method: "GET",
+            headers: {
+                "Accept": "application/json"
+            }
+        };
+
+        return this.transformOptions(options_).then(transformedOptions_ => {
+            return this.http.fetch(url_, transformedOptions_);
+        }).then((_response: Response) => {
+            return this.transformResult(url_, _response, (_response: Response) => this.processPasswordPolicy(_response));
+        });
+    }
+
+    protected processPasswordPolicy(response: Response): Promise<PasswordPolicyDto | null> {
+        const status = response.status;
+        let _headers: any = {}; if (response.headers && response.headers.forEach) { response.headers.forEach((v: any, k: any) => _headers[k] = v); };
+        if (status === 200) {
+            return response.text().then((_responseText) => {
+            let result200: any = null;
+            let resultData200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
+            result200 = resultData200 ? PasswordPolicyDto.fromJS(resultData200) : null as any;
+            return result200;
+            });
+        } else if (status !== 200 && status !== 204) {
+            return response.text().then((_responseText) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            });
+        }
+        return Promise.resolve<PasswordPolicyDto | null>(null as any);
     }
 
     logout(): Promise<void> {
@@ -7019,6 +7175,168 @@ export interface IMailPreviewDto {
     html: string;
 }
 
+export class SecurityPoliciesDto implements ISecurityPoliciesDto {
+    values!: SecurityPolicyValuesDto;
+    defaults!: SecurityPolicyValuesDto;
+    overridden!: string[];
+    configTwoFactorRoles!: string[];
+    updatedAt?: Date | undefined;
+    updatedBy?: string | undefined;
+
+    constructor(data?: ISecurityPoliciesDto) {
+        if (data) {
+            for (var property in data) {
+                if (data.hasOwnProperty(property))
+                    (this as any)[property] = (data as any)[property];
+            }
+        }
+        if (!data) {
+            this.values = new SecurityPolicyValuesDto();
+            this.defaults = new SecurityPolicyValuesDto();
+            this.overridden = [];
+            this.configTwoFactorRoles = [];
+        }
+    }
+
+    init(_data?: any) {
+        if (_data) {
+            this.values = _data["values"] ? SecurityPolicyValuesDto.fromJS(_data["values"]) : new SecurityPolicyValuesDto();
+            this.defaults = _data["defaults"] ? SecurityPolicyValuesDto.fromJS(_data["defaults"]) : new SecurityPolicyValuesDto();
+            if (Array.isArray(_data["overridden"])) {
+                this.overridden = [] as any;
+                for (let item of _data["overridden"])
+                    this.overridden!.push(item);
+            }
+            if (Array.isArray(_data["configTwoFactorRoles"])) {
+                this.configTwoFactorRoles = [] as any;
+                for (let item of _data["configTwoFactorRoles"])
+                    this.configTwoFactorRoles!.push(item);
+            }
+            this.updatedAt = _data["updatedAt"] ? new Date(_data["updatedAt"].toString()) : undefined as any;
+            this.updatedBy = _data["updatedBy"];
+        }
+    }
+
+    static fromJS(data: any): SecurityPoliciesDto {
+        data = typeof data === 'object' ? data : {};
+        let result = new SecurityPoliciesDto();
+        result.init(data);
+        return result;
+    }
+
+    toJSON(data?: any) {
+        data = typeof data === 'object' ? data : {};
+        data["values"] = this.values ? this.values.toJSON() : undefined as any;
+        data["defaults"] = this.defaults ? this.defaults.toJSON() : undefined as any;
+        if (Array.isArray(this.overridden)) {
+            data["overridden"] = [];
+            for (let item of this.overridden)
+                data["overridden"].push(item);
+        }
+        if (Array.isArray(this.configTwoFactorRoles)) {
+            data["configTwoFactorRoles"] = [];
+            for (let item of this.configTwoFactorRoles)
+                data["configTwoFactorRoles"].push(item);
+        }
+        data["updatedAt"] = this.updatedAt ? this.updatedAt.toISOString() : undefined as any;
+        data["updatedBy"] = this.updatedBy;
+        return data;
+    }
+}
+
+export interface ISecurityPoliciesDto {
+    values: SecurityPolicyValuesDto;
+    defaults: SecurityPolicyValuesDto;
+    overridden: string[];
+    configTwoFactorRoles: string[];
+    updatedAt?: Date | undefined;
+    updatedBy?: string | undefined;
+}
+
+export class SecurityPolicyValuesDto implements ISecurityPolicyValuesDto {
+    enforceTwoFactor?: boolean;
+    passwordRequiredLength?: number;
+    passwordRequireDigit?: boolean;
+    passwordRequireLowercase?: boolean;
+    passwordRequireUppercase?: boolean;
+    passwordRequireNonAlphanumeric?: boolean;
+    passwordRequiredUniqueChars?: number;
+    lockoutMaxFailedAttempts?: number;
+    lockoutMinutes?: number;
+    accessTokenLifetimeMinutes?: number;
+    identityTokenLifetimeMinutes?: number;
+    refreshTokenLifetimeDays?: number;
+    inviteLifetimeDays?: number;
+
+    constructor(data?: ISecurityPolicyValuesDto) {
+        if (data) {
+            for (var property in data) {
+                if (data.hasOwnProperty(property))
+                    (this as any)[property] = (data as any)[property];
+            }
+        }
+    }
+
+    init(_data?: any) {
+        if (_data) {
+            this.enforceTwoFactor = _data["enforceTwoFactor"];
+            this.passwordRequiredLength = _data["passwordRequiredLength"];
+            this.passwordRequireDigit = _data["passwordRequireDigit"];
+            this.passwordRequireLowercase = _data["passwordRequireLowercase"];
+            this.passwordRequireUppercase = _data["passwordRequireUppercase"];
+            this.passwordRequireNonAlphanumeric = _data["passwordRequireNonAlphanumeric"];
+            this.passwordRequiredUniqueChars = _data["passwordRequiredUniqueChars"];
+            this.lockoutMaxFailedAttempts = _data["lockoutMaxFailedAttempts"];
+            this.lockoutMinutes = _data["lockoutMinutes"];
+            this.accessTokenLifetimeMinutes = _data["accessTokenLifetimeMinutes"];
+            this.identityTokenLifetimeMinutes = _data["identityTokenLifetimeMinutes"];
+            this.refreshTokenLifetimeDays = _data["refreshTokenLifetimeDays"];
+            this.inviteLifetimeDays = _data["inviteLifetimeDays"];
+        }
+    }
+
+    static fromJS(data: any): SecurityPolicyValuesDto {
+        data = typeof data === 'object' ? data : {};
+        let result = new SecurityPolicyValuesDto();
+        result.init(data);
+        return result;
+    }
+
+    toJSON(data?: any) {
+        data = typeof data === 'object' ? data : {};
+        data["enforceTwoFactor"] = this.enforceTwoFactor;
+        data["passwordRequiredLength"] = this.passwordRequiredLength;
+        data["passwordRequireDigit"] = this.passwordRequireDigit;
+        data["passwordRequireLowercase"] = this.passwordRequireLowercase;
+        data["passwordRequireUppercase"] = this.passwordRequireUppercase;
+        data["passwordRequireNonAlphanumeric"] = this.passwordRequireNonAlphanumeric;
+        data["passwordRequiredUniqueChars"] = this.passwordRequiredUniqueChars;
+        data["lockoutMaxFailedAttempts"] = this.lockoutMaxFailedAttempts;
+        data["lockoutMinutes"] = this.lockoutMinutes;
+        data["accessTokenLifetimeMinutes"] = this.accessTokenLifetimeMinutes;
+        data["identityTokenLifetimeMinutes"] = this.identityTokenLifetimeMinutes;
+        data["refreshTokenLifetimeDays"] = this.refreshTokenLifetimeDays;
+        data["inviteLifetimeDays"] = this.inviteLifetimeDays;
+        return data;
+    }
+}
+
+export interface ISecurityPolicyValuesDto {
+    enforceTwoFactor?: boolean;
+    passwordRequiredLength?: number;
+    passwordRequireDigit?: boolean;
+    passwordRequireLowercase?: boolean;
+    passwordRequireUppercase?: boolean;
+    passwordRequireNonAlphanumeric?: boolean;
+    passwordRequiredUniqueChars?: number;
+    lockoutMaxFailedAttempts?: number;
+    lockoutMinutes?: number;
+    accessTokenLifetimeMinutes?: number;
+    identityTokenLifetimeMinutes?: number;
+    refreshTokenLifetimeDays?: number;
+    inviteLifetimeDays?: number;
+}
+
 export class ScopeBlockResultDto implements IScopeBlockResultDto {
     scopes?: string[];
 
@@ -7393,6 +7711,62 @@ export class ApplicationInfoDto implements IApplicationInfoDto {
 export interface IApplicationInfoDto {
     displayName: string;
     url?: string | undefined;
+}
+
+export class PasswordPolicyDto implements IPasswordPolicyDto {
+    requiredLength?: number;
+    requireDigit?: boolean;
+    requireLowercase?: boolean;
+    requireUppercase?: boolean;
+    requireNonAlphanumeric?: boolean;
+    requiredUniqueChars?: number;
+
+    constructor(data?: IPasswordPolicyDto) {
+        if (data) {
+            for (var property in data) {
+                if (data.hasOwnProperty(property))
+                    (this as any)[property] = (data as any)[property];
+            }
+        }
+    }
+
+    init(_data?: any) {
+        if (_data) {
+            this.requiredLength = _data["requiredLength"];
+            this.requireDigit = _data["requireDigit"];
+            this.requireLowercase = _data["requireLowercase"];
+            this.requireUppercase = _data["requireUppercase"];
+            this.requireNonAlphanumeric = _data["requireNonAlphanumeric"];
+            this.requiredUniqueChars = _data["requiredUniqueChars"];
+        }
+    }
+
+    static fromJS(data: any): PasswordPolicyDto {
+        data = typeof data === 'object' ? data : {};
+        let result = new PasswordPolicyDto();
+        result.init(data);
+        return result;
+    }
+
+    toJSON(data?: any) {
+        data = typeof data === 'object' ? data : {};
+        data["requiredLength"] = this.requiredLength;
+        data["requireDigit"] = this.requireDigit;
+        data["requireLowercase"] = this.requireLowercase;
+        data["requireUppercase"] = this.requireUppercase;
+        data["requireNonAlphanumeric"] = this.requireNonAlphanumeric;
+        data["requiredUniqueChars"] = this.requiredUniqueChars;
+        return data;
+    }
+}
+
+export interface IPasswordPolicyDto {
+    requiredLength?: number;
+    requireDigit?: boolean;
+    requireLowercase?: boolean;
+    requireUppercase?: boolean;
+    requireNonAlphanumeric?: boolean;
+    requiredUniqueChars?: number;
 }
 
 export class Claim implements IClaim {

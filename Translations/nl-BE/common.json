@@ -17,6 +17,12 @@
   "loading": "Laden...",
   "logo": "Logo",
   "next": "Volgende",
+  "password.requirement.length": "Minstens {{count}} tekens",
+  "password.requirement.lowercase": "Eén kleine letter",
+  "password.requirement.number": "Eén cijfer",
+  "password.requirement.special": "Eén speciaal teken (geen letter of cijfer)",
+  "password.requirement.unique": "Minstens {{count}} verschillende tekens",
+  "password.requirement.uppercase": "Eén hoofdletter",
   "remove": "Verwijderen",
   "save": "Opslaan"
 }

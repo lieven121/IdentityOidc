@@ -119,6 +119,12 @@ const router = createRouter({
           meta: { titleKey: 'admin:nav.app-logs' },
         },
         {
+          path: 'security-policies',
+          name: RouteNames.AdminSecurityPolicies,
+          component: () => import('../components/Admin/Settings/SecurityPolicies.vue'),
+          meta: { titleKey: 'admin:nav.security-policies' },
+        },
+        {
           path: 'settings/mail',
           name: RouteNames.AdminMail,
           component: () => import('../components/Admin/Settings/MailSettings.vue'),

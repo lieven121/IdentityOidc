@@ -6,7 +6,7 @@ using Microsoft.AspNetCore.Identity;
 namespace Identity.App.Email;
 
 /// <summary>
-/// Data-protection tokens for invite links, with their own lifetime (the invite lifetime setting,
+/// Data-protection tokens for invite links, with their own lifetime (SecurityPolicySettings,
 /// admin center, default Email:InviteLifetimeDays) instead of the one day of password reset tokens.
 /// Like those, a token stops working once the security stamp changes, i.e. after the invite was
 /// accepted. Token providers are transient (one per UserManager, so per request): the lifetime is
@@ -36,6 +36,6 @@ public class InviteTokenProviderOptions : DataProtectionTokenProviderOptions
 
     public static InviteTokenProviderOptions FromSettings(SettingsService settings) => new()
     {
-        TokenLifespan = TimeSpan.FromDays(Math.Max(settings.Get<MailSettings>().InviteLifetimeDays, 1)),
+        TokenLifespan = TimeSpan.FromDays(Math.Max(settings.Get<SecurityPolicySettings>().InviteLifetimeDays, 1)),
     };
 }

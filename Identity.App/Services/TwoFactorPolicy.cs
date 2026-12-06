@@ -1,4 +1,5 @@
 using Identity.App.Data;
+using Identity.App.Services.Settings;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
@@ -7,7 +8,8 @@ namespace Identity.App.Services;
 
 /// <summary>
 /// Decides whether a user must use multi-factor authentication and whether they already do.
-/// Required: OpenIddict:EnforceTwoFactor, membership of a role in OpenIddict:EnforceTwoFactorRoles,
+/// Required: the global setting (SecurityPolicySettings.EnforceTwoFactor, admin center, default
+/// OpenIddict:EnforceTwoFactor), membership of a role in OpenIddict:EnforceTwoFactorRoles,
 /// or membership of a role with the <see cref="RequireTwoFactorClaim"/> role claim (set in the admin UI).
 /// Satisfied: TOTP enabled, or at least one registered passkey.
 /// </summary>
@@ -16,14 +18,14 @@ public class TwoFactorPolicy(
     UserManager<ApplicationUser> userManager,
     ApplicationDbContext dbContext,
     ConfigEntries configEntries,
-    IConfiguration configuration)
+    SettingsService settings)
 {
     /// <summary>Role claim type that makes members of the role require 2FA (value "true").</summary>
     public const string RequireTwoFactorClaim = "identity:require_2fa";
 
     public async Task<bool> IsRequiredAsync(ApplicationUser user)
     {
-        if (configuration.GetValue<bool>("OpenIddict:EnforceTwoFactor"))
+        if ((await settings.GetAsync<SecurityPolicySettings>()).EnforceTwoFactor)
             return true;
 
         var roles = await userManager.GetRolesAsync(user);

@@ -2,6 +2,8 @@
 using OpenIddict.Abstractions;
 using Identity.App.Data;
 using Identity.App.Email;
+using Identity.App.Services.Settings;
+using Microsoft.Extensions.Options;
 using OpenIddict.Client.AspNetCore;
 
 namespace Identity.App.Hosting;
@@ -17,16 +19,9 @@ public static class IdentityConfig
                 options.SignIn.RequireConfirmedEmail = true;
                 options.SignIn.RequireConfirmedPhoneNumber = false;
 
-                options.Password.RequireDigit = true;
-                options.Password.RequireLowercase = true;
-                options.Password.RequireNonAlphanumeric = false;
-                options.Password.RequireUppercase = true;
-                options.Password.RequiredLength = 8;
-                options.Password.RequiredUniqueChars = 1;
-
+                // Password and lockout rules: SecurityPolicySettings (admin center), applied by
+                // SecurityPolicyIdentityOptions below.
                 options.Lockout.AllowedForNewUsers = true;
-                options.Lockout.MaxFailedAccessAttempts = 5;
-                options.Lockout.DefaultLockoutTimeSpan = TimeSpan.FromMinutes(15);
 
                 options.User.RequireUniqueEmail = true;
 
@@ -47,6 +42,10 @@ public static class IdentityConfig
             options.ClaimsIdentity.UserIdClaimType = OpenIddictConstants.Claims.Subject;
             options.ClaimsIdentity.RoleClaimType = OpenIddictConstants.Claims.Role;
         }); 
+
+        // The security policies change at runtime: IOptions<IdentityOptions> (read by the scoped
+        // UserManager and SignInManager) applies the current password and lockout rules.
+        app.Services.AddSingleton<IOptions<IdentityOptions>, SecurityPolicyIdentityOptions>();
 
         // ServerDomain defaults to the request host; set Passkeys:ServerDomain to pin the relying party.
         app.Services.Configure<IdentityPasskeyOptions>(app.Configuration.GetSection("Passkeys"));

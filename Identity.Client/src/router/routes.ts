@@ -21,6 +21,7 @@ export const RouteNames = {
   AdminSignInLogs: 'AdminSignInLogs',
   AdminAuditLogs: 'AdminAuditLogs',
   AdminAppLogs: 'AdminAppLogs',
+  AdminSecurityPolicies: 'AdminSecurityPolicies',
   AdminMail: 'AdminMail',
 } as const
 

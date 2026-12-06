@@ -151,6 +151,7 @@ public static class OpenIdConnectEndpoints
         IOptions<IdentityOptions> identityOptions,
         TwoFactorPolicy twoFactorPolicy,
         UserDeactivationService deactivation,
+        SettingsService settings,
         SecurityAudit audit)
     {
         var request = httpContext.GetOpenIddictServerRequest() ??
@@ -177,9 +178,6 @@ public static class OpenIdConnectEndpoints
 
             // Optionally add roles, scopes, or custom claims for this client
             // e.g. identity.SetClaim("role", "api_service");
-
-            //set lifetime
-            //identity.SetAccessTokenLifetime(TimeSpan.FromHours(1));
 
             // Mark which scopes were granted (important for resource APIs)
             identity.SetScopes(request.GetScopes());
@@ -265,7 +263,15 @@ public static class OpenIdConnectEndpoints
         }
 
         if (principal != null)
+        {
+            // Lifetimes from the security policies (admin center), per token, so a change applies
+            // to the next token issued.
+            var policies = await settings.GetAsync<Services.Settings.SecurityPolicySettings>();
+            principal.SetAccessTokenLifetime(TimeSpan.FromMinutes(policies.AccessTokenLifetimeMinutes));
+            principal.SetIdentityTokenLifetime(TimeSpan.FromMinutes(policies.IdentityTokenLifetimeMinutes));
+            principal.SetRefreshTokenLifetime(TimeSpan.FromDays(policies.RefreshTokenLifetimeDays));
             return Results.SignIn(principal, authenticationScheme: OpenIddictServerAspNetCoreDefaults.AuthenticationScheme);
+        }
 
         return Results.Forbid(authenticationSchemes: new List<string>
             {

@@ -17,6 +17,12 @@
   "loading": "Loading...",
   "logo": "Logo",
   "next": "Next",
+  "password.requirement.length": "At least {{count}} characters",
+  "password.requirement.lowercase": "One lowercase letter",
+  "password.requirement.number": "One number",
+  "password.requirement.special": "One special character (not a letter or number)",
+  "password.requirement.unique": "At least {{count}} different characters",
+  "password.requirement.uppercase": "One uppercase letter",
   "remove": "Remove",
   "save": "Save"
 }

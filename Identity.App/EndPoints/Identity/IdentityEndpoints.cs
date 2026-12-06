@@ -63,12 +63,31 @@ public static class IdentityEndpoints
             .AllowAnonymous()
             .RequireRateLimiting(RateLimitingConfig.LoginPolicy);
 
+        // The password rules (security policies, admin center), for the password forms.
+        group.MapGet("/password-policy", PasswordPolicyHandler)
+            .WithName("PasswordPolicy")
+            .AllowAnonymous();
+
         group.MapPost("/logout", LogoutHandler)
             .WithName("Logout")
             .RequireAuthorization();
 
 
         #region Handlers
+
+        static async Task<Ok<PasswordPolicyDto>> PasswordPolicyHandler(SettingsService settings)
+        {
+            var policies = await settings.GetAsync<Services.Settings.SecurityPolicySettings>();
+            return TypedResults.Ok(new PasswordPolicyDto
+            {
+                RequiredLength = policies.PasswordRequiredLength,
+                RequireDigit = policies.PasswordRequireDigit,
+                RequireLowercase = policies.PasswordRequireLowercase,
+                RequireUppercase = policies.PasswordRequireUppercase,
+                RequireNonAlphanumeric = policies.PasswordRequireNonAlphanumeric,
+                RequiredUniqueChars = policies.PasswordRequiredUniqueChars,
+            });
+        }
 
 
         async Task<IResult> LoginHandler(

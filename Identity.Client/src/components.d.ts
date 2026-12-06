@@ -55,6 +55,7 @@ declare module 'vue' {
     RolesManagement: typeof import('./components/Admin/RolesManagement.vue')['default']
     RouterLink: typeof import('vue-router')['RouterLink']
     RouterView: typeof import('vue-router')['RouterView']
+    SecurityPolicies: typeof import('./components/Admin/Settings/SecurityPolicies.vue')['default']
     SecuritySettings: typeof import('./components/Account/Security/SecuritySettings.vue')['default']
     Select: typeof import('primevue/select')['default']
     SelectButton: typeof import('primevue/selectbutton')['default']

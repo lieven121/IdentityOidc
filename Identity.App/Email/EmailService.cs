@@ -44,7 +44,7 @@ public class EmailService(
     };
 
     public async Task SendInviteLinkAsync(ApplicationUser user, string email, string inviteLink)
-        => await SendAsync(user, email, "invite", inviteLink, (await settingsService.GetAsync<MailSettings>()).InviteLifetimeDays);
+        => await SendAsync(user, email, "invite", inviteLink, (await settingsService.GetAsync<SecurityPolicySettings>()).InviteLifetimeDays);
 
     public Task SendPasswordResetLinkAsync(ApplicationUser user, string email, string resetLink)
         => SendAsync(user, email, "password-reset-link", resetLink);
@@ -77,7 +77,7 @@ public class EmailService(
         var link = path == AccountMailer.LoginPath
             ? baseUrl + path
             : $"{baseUrl}{path}?userId=00000000-0000-0000-0000-000000000000&code=sample";
-        var lifetime = kind == "invite" ? settings.InviteLifetimeDays : 1;
+        var lifetime = kind == "invite" ? (await settingsService.GetAsync<SecurityPolicySettings>()).InviteLifetimeDays : 1;
         var sampleName = translations.Get("mail", "preview.sample-name", culture);
         return await ComposeAsync(kind, culture, settings, sampleName, link, lifetime);
     }

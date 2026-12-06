@@ -17,6 +17,12 @@
   "loading": "Chargement...",
   "logo": "Logo",
   "next": "Suivant",
+  "password.requirement.length": "Au moins {{count}} caractères",
+  "password.requirement.lowercase": "Une lettre minuscule",
+  "password.requirement.number": "Un chiffre",
+  "password.requirement.special": "Un caractère spécial (ni lettre ni chiffre)",
+  "password.requirement.unique": "Au moins {{count}} caractères différents",
+  "password.requirement.uppercase": "Une lettre majuscule",
   "remove": "Supprimer",
   "save": "Enregistrer"
 }

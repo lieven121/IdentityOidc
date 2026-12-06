@@ -45,7 +45,13 @@ export const adminNav: AdminNavGroup[] = [
     id: 'protection',
     labelKey: 'nav.group.protection',
     icon: 'fa-duotone fa-shield-halved',
-    items: [],
+    items: [
+      {
+        routeName: RouteNames.AdminSecurityPolicies,
+        labelKey: 'nav.security-policies',
+        icon: 'fa-duotone fa-shield-check',
+      },
+    ],
   },
   {
     id: 'monitoring',

@@ -40,6 +40,15 @@ public static class AdminSettingsEndpoints
         group.MapGet("settings/mail/preview/{template}", PreviewMailHandler)
             .WithName("Admin/PreviewMail");
 
+        group.MapGet("settings/security-policies", GetSecurityPoliciesHandler)
+            .WithName("Admin/GetSecurityPolicies");
+
+        group.MapPut("settings/security-policies", SaveSecurityPoliciesHandler)
+            .WithName("Admin/SaveSecurityPolicies");
+
+        group.MapDelete("settings/security-policies", ResetSecurityPoliciesHandler)
+            .WithName("Admin/ResetSecurityPolicies");
+
         return group;
     }
 
@@ -189,7 +198,6 @@ public static class AdminSettingsEndpoints
             From = Clean(dto.From),
             FromName = Clean(dto.FromName),
             PublicUrl = Clean(dto.PublicUrl)?.TrimEnd('/'),
-            InviteLifetimeDays = current.InviteLifetimeDays,
         };
 
         if (values.SmtpHost is { } host && (host.Length > 255 || host.Any(char.IsWhiteSpace)))
@@ -252,6 +260,70 @@ public static class AdminSettingsEndpoints
             UpdatedBy = snapshot.UpdatedBy,
         };
     }
+
+    // Security policies
+
+    private static async Task<Ok<SecurityPoliciesDto>> GetSecurityPoliciesHandler(
+        SettingsService settings,
+        ConfigEntries configEntries,
+        CancellationToken cancellationToken)
+        => TypedResults.Ok(ToDto(await settings.GetSnapshotAsync<SecurityPolicySettings>(cancellationToken), configEntries));
+
+    private static async Task<Results<Ok<SecurityPoliciesDto>, BadRequest<string>>> SaveSecurityPoliciesHandler(
+        [FromBody] SecurityPolicyValuesDto dto,
+        SettingsService settings,
+        ConfigEntries configEntries,
+        ApiMessages messages,
+        CancellationToken cancellationToken)
+    {
+        if (ValidateSecurityPolicies(dto, messages) is { } error)
+            return TypedResults.BadRequest(error);
+
+        await settings.SetAsync(dto.ToSettings(), cancellationToken);
+        return TypedResults.Ok(ToDto(await settings.GetSnapshotAsync<SecurityPolicySettings>(cancellationToken), configEntries));
+    }
+
+    private static async Task<Ok<SecurityPoliciesDto>> ResetSecurityPoliciesHandler(
+        SettingsService settings,
+        ConfigEntries configEntries,
+        CancellationToken cancellationToken)
+    {
+        await settings.ResetAsync<SecurityPolicySettings>(cancellationToken);
+        return TypedResults.Ok(ToDto(await settings.GetSnapshotAsync<SecurityPolicySettings>(cancellationToken), configEntries));
+    }
+
+    private static string? ValidateSecurityPolicies(SecurityPolicyValuesDto dto, ApiMessages messages)
+    {
+        string Range(string field, int min, int max) => messages.Get("settings.security.range", messages.Get($"settings.security.field.{field}"), min, max);
+
+        if (dto.PasswordRequiredLength is < SecurityPolicySettings.MinPasswordLength or > SecurityPolicySettings.MaxPasswordLength)
+            return Range("password-length", SecurityPolicySettings.MinPasswordLength, SecurityPolicySettings.MaxPasswordLength);
+        if (dto.PasswordRequiredUniqueChars < 1 || dto.PasswordRequiredUniqueChars > dto.PasswordRequiredLength)
+            return Range("unique-chars", 1, dto.PasswordRequiredLength);
+        if (dto.LockoutMaxFailedAttempts is < 1 or > SecurityPolicySettings.MaxLockoutAttempts)
+            return Range("lockout-attempts", 1, SecurityPolicySettings.MaxLockoutAttempts);
+        if (dto.LockoutMinutes is < 1 or > SecurityPolicySettings.MaxLockoutMinutes)
+            return Range("lockout-minutes", 1, SecurityPolicySettings.MaxLockoutMinutes);
+        if (dto.AccessTokenLifetimeMinutes is < SecurityPolicySettings.MinTokenMinutes or > SecurityPolicySettings.MaxAccessTokenMinutes)
+            return Range("access-token", SecurityPolicySettings.MinTokenMinutes, SecurityPolicySettings.MaxAccessTokenMinutes);
+        if (dto.IdentityTokenLifetimeMinutes is < SecurityPolicySettings.MinTokenMinutes or > SecurityPolicySettings.MaxIdentityTokenMinutes)
+            return Range("identity-token", SecurityPolicySettings.MinTokenMinutes, SecurityPolicySettings.MaxIdentityTokenMinutes);
+        if (dto.RefreshTokenLifetimeDays is < 1 or > SecurityPolicySettings.MaxRefreshTokenDays)
+            return Range("refresh-token", 1, SecurityPolicySettings.MaxRefreshTokenDays);
+        if (dto.InviteLifetimeDays is < 1 or > SecurityPolicySettings.MaxInviteDays)
+            return Range("invite", 1, SecurityPolicySettings.MaxInviteDays);
+        return null;
+    }
+
+    private static SecurityPoliciesDto ToDto(SettingsSnapshot<SecurityPolicySettings> snapshot, ConfigEntries configEntries) => new()
+    {
+        Values = SecurityPolicyValuesDto.From(snapshot.Effective),
+        Defaults = SecurityPolicyValuesDto.From(snapshot.Defaults),
+        Overridden = [.. snapshot.OverriddenKeys.Order()],
+        ConfigTwoFactorRoles = [.. configEntries.EnforceTwoFactorRoles],
+        UpdatedAt = Utc(snapshot.UpdatedAt),
+        UpdatedBy = snapshot.UpdatedBy,
+    };
 
     private static DateTime? Utc(DateTime? value) => value is { } v ? DateTime.SpecifyKind(v, DateTimeKind.Utc) : null;
 }
