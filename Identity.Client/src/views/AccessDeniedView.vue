@@ -21,9 +21,6 @@ const router = useRouter()
 const { t } = useTranslation('access')
 const identityClient = new IdentityClient()
 
-// Bound, not a static src: the branding images are supplied at deploy time.
-const logo = '/images/logo.svg'
-
 const firstQueryValue = (value: unknown) =>
   (Array.isArray(value) ? value[0] : value)?.toString() || undefined
 
@@ -109,7 +106,7 @@ const goHome = () => router.push({ name: RouteNames.Root })
       <Card class="access-card">
         <template #content>
           <div class="language-row"><LanguageSwitcher /></div>
-          <div class="logo-wrapper"><img class="logo" :src="logo" :alt="t('common:logo')" /></div>
+          <div class="logo-wrapper"><BrandLogo class="logo" /></div>
           <i class="access-icon fa-duotone fa-shield-xmark" aria-hidden="true"></i>
           <h2>{{ message.title }}</h2>
           <p class="access-text">{{ message.text }}</p>
@@ -131,6 +128,7 @@ const goHome = () => router.push({ name: RouteNames.Root })
             />
             <Button v-else :label="t('action.go-home')" @click="goHome" />
           </div>
+          <SupportLink />
         </template>
       </Card>
     </div>

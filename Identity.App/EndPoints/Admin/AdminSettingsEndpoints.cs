@@ -49,6 +49,22 @@ public static class AdminSettingsEndpoints
         group.MapDelete("settings/security-policies", ResetSecurityPoliciesHandler)
             .WithName("Admin/ResetSecurityPolicies");
 
+        group.MapGet("settings/branding", GetBrandingSettingsHandler)
+            .WithName("Admin/GetBrandingSettings");
+
+        group.MapPut("settings/branding", SaveBrandingSettingsHandler)
+            .WithName("Admin/SaveBrandingSettings");
+
+        group.MapDelete("settings/branding", ResetBrandingSettingsHandler)
+            .WithName("Admin/ResetBrandingSettings");
+
+        // {image}: logo or favicon.
+        group.MapPut("settings/branding/{image}", SaveBrandingImageHandler)
+            .WithName("Admin/SaveBrandingImage");
+
+        group.MapDelete("settings/branding/{image}", RemoveBrandingImageHandler)
+            .WithName("Admin/RemoveBrandingImage");
+
         return group;
     }
 
@@ -324,6 +340,170 @@ public static class AdminSettingsEndpoints
         UpdatedAt = Utc(snapshot.UpdatedAt),
         UpdatedBy = snapshot.UpdatedBy,
     };
+
+    // Branding
+
+    private static readonly System.Text.RegularExpressions.Regex HexColor = new("^#[0-9a-fA-F]{6}$");
+
+    private static async Task<Ok<BrandingSettingsDto>> GetBrandingSettingsHandler(
+        SettingsService settings,
+        ServerTranslations translations,
+        CancellationToken cancellationToken)
+        => TypedResults.Ok(await BrandingDtoAsync(settings, translations, cancellationToken));
+
+    private static async Task<Results<Ok<BrandingSettingsDto>, BadRequest<string>>> SaveBrandingSettingsHandler(
+        [FromBody] SaveBrandingDto dto,
+        SettingsService settings,
+        ServerTranslations translations,
+        ApiMessages messages,
+        CancellationToken cancellationToken)
+    {
+        var values = await settings.GetAsync<BrandingSettings>(cancellationToken);
+        var next = Copy(values);
+        next.ProductName = Clean(dto.ProductName);
+        next.PrimaryColor = Clean(dto.PrimaryColor)?.ToLowerInvariant();
+        next.SupportUrl = Clean(dto.SupportUrl);
+        next.SignInTexts = dto.SignInTexts?
+            .Where(t => !string.IsNullOrWhiteSpace(t.Value))
+            .ToDictionary(t => t.Key, t => t.Value.Trim());
+        if (next.SignInTexts is { Count: 0 })
+            next.SignInTexts = null;
+
+        if (next.ProductName is { Length: > 60 })
+            return TypedResults.BadRequest(messages.Get("settings.branding.product-name-length", 60));
+        if (next.PrimaryColor != null && !HexColor.IsMatch(next.PrimaryColor))
+            return TypedResults.BadRequest(messages.Get("settings.branding.invalid-color"));
+        if (next.SupportUrl != null &&
+            (!Uri.TryCreate(next.SupportUrl, UriKind.Absolute, out var url) || url.Scheme is not ("https" or "http" or "mailto")))
+            return TypedResults.BadRequest(messages.Get("settings.branding.invalid-support-url"));
+        if (next.SignInTexts != null)
+        {
+            if (next.SignInTexts.Keys.FirstOrDefault(l => !translations.Languages.Contains(l)) is { } unknown)
+                return TypedResults.BadRequest(messages.Get("settings.branding.unknown-language", unknown));
+            if (next.SignInTexts.Values.Any(t => t.Length > 500))
+                return TypedResults.BadRequest(messages.Get("settings.branding.sign-in-text-length", 500));
+        }
+
+        await settings.SetAsync(next, cancellationToken);
+        return TypedResults.Ok(await BrandingDtoAsync(settings, translations, cancellationToken));
+    }
+
+    private static async Task<Ok<BrandingSettingsDto>> ResetBrandingSettingsHandler(
+        SettingsService settings,
+        ServerTranslations translations,
+        CancellationToken cancellationToken)
+    {
+        await settings.ResetAsync<BrandingSettings>(cancellationToken);
+        return TypedResults.Ok(await BrandingDtoAsync(settings, translations, cancellationToken));
+    }
+
+    private static async Task<Results<Ok<BrandingSettingsDto>, BadRequest<string>, NotFound>> SaveBrandingImageHandler(
+        [FromRoute] string image,
+        [FromBody] BrandingImageDto dto,
+        SettingsService settings,
+        ServerTranslations translations,
+        ApiMessages messages,
+        CancellationToken cancellationToken)
+    {
+        if (image is not ("logo" or "favicon"))
+            return TypedResults.NotFound();
+
+        byte[] bytes;
+        try
+        {
+            var data = dto.Data ?? "";
+            // Accept a data URL as well as plain base64.
+            var comma = data.StartsWith("data:", StringComparison.Ordinal) ? data.IndexOf(',') : -1;
+            bytes = Convert.FromBase64String(comma >= 0 ? data[(comma + 1)..] : data);
+        }
+        catch (FormatException)
+        {
+            return TypedResults.BadRequest(messages.Get("settings.branding.invalid-image"));
+        }
+        if (bytes.Length == 0 || bytes.Length > BrandingSettings.MaxImageBytes)
+            return TypedResults.BadRequest(messages.Get("settings.branding.image-size", BrandingSettings.MaxImageBytes / 1024));
+        if (BrandingImages.Detect(bytes, allowIco: image == "favicon") is not { } contentType)
+            return TypedResults.BadRequest(messages.Get(image == "favicon"
+                ? "settings.branding.invalid-favicon"
+                : "settings.branding.invalid-image"));
+
+        var next = Copy(await settings.GetAsync<BrandingSettings>(cancellationToken));
+        if (image == "logo")
+        {
+            next.LogoData = Convert.ToBase64String(bytes);
+            next.LogoContentType = contentType;
+        }
+        else
+        {
+            next.FaviconData = Convert.ToBase64String(bytes);
+            next.FaviconContentType = contentType;
+        }
+        await settings.SetAsync(next, cancellationToken);
+        return TypedResults.Ok(await BrandingDtoAsync(settings, translations, cancellationToken));
+    }
+
+    private static async Task<Results<Ok<BrandingSettingsDto>, NotFound>> RemoveBrandingImageHandler(
+        [FromRoute] string image,
+        SettingsService settings,
+        ServerTranslations translations,
+        CancellationToken cancellationToken)
+    {
+        if (image is not ("logo" or "favicon"))
+            return TypedResults.NotFound();
+
+        var next = Copy(await settings.GetAsync<BrandingSettings>(cancellationToken));
+        if (image == "logo")
+            (next.LogoData, next.LogoContentType) = (null, null);
+        else
+            (next.FaviconData, next.FaviconContentType) = (null, null);
+        await settings.SetAsync(next, cancellationToken);
+        return TypedResults.Ok(await BrandingDtoAsync(settings, translations, cancellationToken));
+    }
+
+    /// <summary>A copy to modify: the effective instance is shared through the settings cache.</summary>
+    private static BrandingSettings Copy(BrandingSettings values) => new()
+    {
+        ProductName = values.ProductName,
+        PrimaryColor = values.PrimaryColor,
+        SupportUrl = values.SupportUrl,
+        SignInTexts = values.SignInTexts == null ? null : new Dictionary<string, string>(values.SignInTexts),
+        LogoData = values.LogoData,
+        LogoContentType = values.LogoContentType,
+        FaviconData = values.FaviconData,
+        FaviconContentType = values.FaviconContentType,
+    };
+
+    private static async Task<BrandingSettingsDto> BrandingDtoAsync(
+        SettingsService settings, ServerTranslations translations, CancellationToken cancellationToken)
+    {
+        var snapshot = await settings.GetSnapshotAsync<BrandingSettings>(cancellationToken);
+        var mail = await settings.GetAsync<MailSettings>(cancellationToken);
+        var effective = snapshot.Effective;
+        return new BrandingSettingsDto
+        {
+            ProductName = effective.ProductName,
+            PrimaryColor = effective.PrimaryColor,
+            SupportUrl = effective.SupportUrl,
+            SignInTexts = effective.SignInTexts ?? [],
+            EffectiveProductName = effective.ProductNameOr(mail.ProductName),
+            LogoUrl = BrandingEndpoints.LogoPath(effective),
+            LogoContentType = effective.HasLogo ? effective.LogoContentType : null,
+            FaviconUrl = BrandingEndpoints.FaviconPath(effective),
+            FaviconContentType = effective.HasFavicon ? effective.FaviconContentType : null,
+            Defaults = new BrandingDefaultsDto
+            {
+                ProductName = snapshot.Defaults.ProductName,
+                PrimaryColor = snapshot.Defaults.PrimaryColor,
+                SupportUrl = snapshot.Defaults.SupportUrl,
+                SignInTexts = snapshot.Defaults.SignInTexts ?? [],
+            },
+            Overridden = [.. snapshot.OverriddenKeys.Order()],
+            Languages = [.. translations.Languages],
+            MaxImageBytes = BrandingSettings.MaxImageBytes,
+            UpdatedAt = Utc(snapshot.UpdatedAt),
+            UpdatedBy = snapshot.UpdatedBy,
+        };
+    }
 
     private static DateTime? Utc(DateTime? value) => value is { } v ? DateTime.SpecifyKind(v, DateTimeKind.Utc) : null;
 }

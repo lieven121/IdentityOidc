@@ -24,5 +24,6 @@
   "password.requirement.unique": "At least {{count}} different characters",
   "password.requirement.uppercase": "One uppercase letter",
   "remove": "Remove",
-  "save": "Save"
+  "save": "Save",
+  "support.link": "Need help? Contact support"
 }

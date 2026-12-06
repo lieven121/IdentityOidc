@@ -98,6 +98,54 @@ export class StatusClient extends ClientBase {
     }
 }
 
+export class BrandingClient extends ClientBase {
+    private http: { fetch(url: RequestInfo, init?: RequestInit): Promise<Response> };
+    private baseUrl: string;
+    protected jsonParseReviver: ((key: string, value: any) => any) | undefined = undefined;
+
+    constructor(baseUrl?: string, http?: { fetch(url: RequestInfo, init?: RequestInit): Promise<Response> }) {
+        super();
+        this.http = http ? http : window as any;
+        this.baseUrl = this.getBaseUrl("https://localhost:7038", baseUrl);
+    }
+
+    getBranding(): Promise<PublicBrandingDto | null> {
+        let url_ = this.baseUrl + "/api/branding";
+        url_ = url_.replace(/[?&]$/, "");
+
+        let options_: RequestInit = {
+            method: "GET",
+            headers: {
+                "Accept": "application/json"
+            }
+        };
+
+        return this.transformOptions(options_).then(transformedOptions_ => {
+            return this.http.fetch(url_, transformedOptions_);
+        }).then((_response: Response) => {
+            return this.transformResult(url_, _response, (_response: Response) => this.processGetBranding(_response));
+        });
+    }
+
+    protected processGetBranding(response: Response): Promise<PublicBrandingDto | null> {
+        const status = response.status;
+        let _headers: any = {}; if (response.headers && response.headers.forEach) { response.headers.forEach((v: any, k: any) => _headers[k] = v); };
+        if (status === 200) {
+            return response.text().then((_responseText) => {
+            let result200: any = null;
+            let resultData200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
+            result200 = resultData200 ? PublicBrandingDto.fromJS(resultData200) : null as any;
+            return result200;
+            });
+        } else if (status !== 200 && status !== 204) {
+            return response.text().then((_responseText) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            });
+        }
+        return Promise.resolve<PublicBrandingDto | null>(null as any);
+    }
+}
+
 export class UsersClient extends ClientBase {
     private http: { fetch(url: RequestInfo, init?: RequestInit): Promise<Response> };
     private baseUrl: string;
@@ -3342,6 +3390,224 @@ export class AdminClient extends ClientBase {
         }
         return Promise.resolve<SecurityPoliciesDto | null>(null as any);
     }
+
+    admin_GetBrandingSettings(): Promise<BrandingSettingsDto | null> {
+        let url_ = this.baseUrl + "/api/Admin/settings/branding";
+        url_ = url_.replace(/[?&]$/, "");
+
+        let options_: RequestInit = {
+            method: "GET",
+            headers: {
+                "Accept": "application/json"
+            }
+        };
+
+        return this.transformOptions(options_).then(transformedOptions_ => {
+            return this.http.fetch(url_, transformedOptions_);
+        }).then((_response: Response) => {
+            return this.transformResult(url_, _response, (_response: Response) => this.processAdmin_GetBrandingSettings(_response));
+        });
+    }
+
+    protected processAdmin_GetBrandingSettings(response: Response): Promise<BrandingSettingsDto | null> {
+        const status = response.status;
+        let _headers: any = {}; if (response.headers && response.headers.forEach) { response.headers.forEach((v: any, k: any) => _headers[k] = v); };
+        if (status === 200) {
+            return response.text().then((_responseText) => {
+            let result200: any = null;
+            let resultData200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
+            result200 = resultData200 ? BrandingSettingsDto.fromJS(resultData200) : null as any;
+            return result200;
+            });
+        } else if (status !== 200 && status !== 204) {
+            return response.text().then((_responseText) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            });
+        }
+        return Promise.resolve<BrandingSettingsDto | null>(null as any);
+    }
+
+    admin_SaveBrandingSettings(dto: SaveBrandingDto): Promise<BrandingSettingsDto | null> {
+        let url_ = this.baseUrl + "/api/Admin/settings/branding";
+        url_ = url_.replace(/[?&]$/, "");
+
+        const content_ = JSON.stringify(dto);
+
+        let options_: RequestInit = {
+            body: content_,
+            method: "PUT",
+            headers: {
+                "Content-Type": "application/json",
+                "Accept": "application/json"
+            }
+        };
+
+        return this.transformOptions(options_).then(transformedOptions_ => {
+            return this.http.fetch(url_, transformedOptions_);
+        }).then((_response: Response) => {
+            return this.transformResult(url_, _response, (_response: Response) => this.processAdmin_SaveBrandingSettings(_response));
+        });
+    }
+
+    protected processAdmin_SaveBrandingSettings(response: Response): Promise<BrandingSettingsDto | null> {
+        const status = response.status;
+        let _headers: any = {}; if (response.headers && response.headers.forEach) { response.headers.forEach((v: any, k: any) => _headers[k] = v); };
+        if (status === 200) {
+            return response.text().then((_responseText) => {
+            let result200: any = null;
+            let resultData200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
+            result200 = resultData200 ? BrandingSettingsDto.fromJS(resultData200) : null as any;
+            return result200;
+            });
+        } else if (status === 400) {
+            return response.text().then((_responseText) => {
+            let result400: any = null;
+            let resultData400 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
+                result400 = resultData400 !== undefined ? resultData400 : null as any;
+    
+            return throwException("A server side error occurred.", status, _responseText, _headers, result400);
+            });
+        } else if (status !== 200 && status !== 204) {
+            return response.text().then((_responseText) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            });
+        }
+        return Promise.resolve<BrandingSettingsDto | null>(null as any);
+    }
+
+    admin_ResetBrandingSettings(): Promise<BrandingSettingsDto | null> {
+        let url_ = this.baseUrl + "/api/Admin/settings/branding";
+        url_ = url_.replace(/[?&]$/, "");
+
+        let options_: RequestInit = {
+            method: "DELETE",
+            headers: {
+                "Accept": "application/json"
+            }
+        };
+
+        return this.transformOptions(options_).then(transformedOptions_ => {
+            return this.http.fetch(url_, transformedOptions_);
+        }).then((_response: Response) => {
+            return this.transformResult(url_, _response, (_response: Response) => this.processAdmin_ResetBrandingSettings(_response));
+        });
+    }
+
+    protected processAdmin_ResetBrandingSettings(response: Response): Promise<BrandingSettingsDto | null> {
+        const status = response.status;
+        let _headers: any = {}; if (response.headers && response.headers.forEach) { response.headers.forEach((v: any, k: any) => _headers[k] = v); };
+        if (status === 200) {
+            return response.text().then((_responseText) => {
+            let result200: any = null;
+            let resultData200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
+            result200 = resultData200 ? BrandingSettingsDto.fromJS(resultData200) : null as any;
+            return result200;
+            });
+        } else if (status !== 200 && status !== 204) {
+            return response.text().then((_responseText) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            });
+        }
+        return Promise.resolve<BrandingSettingsDto | null>(null as any);
+    }
+
+    admin_SaveBrandingImage(image: string, dto: BrandingImageDto): Promise<BrandingSettingsDto | null> {
+        let url_ = this.baseUrl + "/api/Admin/settings/branding/{image}";
+        if (image === undefined || image === null)
+            throw new globalThis.Error("The parameter 'image' must be defined.");
+        url_ = url_.replace("{image}", encodeURIComponent("" + image));
+        url_ = url_.replace(/[?&]$/, "");
+
+        const content_ = JSON.stringify(dto);
+
+        let options_: RequestInit = {
+            body: content_,
+            method: "PUT",
+            headers: {
+                "Content-Type": "application/json",
+                "Accept": "application/json"
+            }
+        };
+
+        return this.transformOptions(options_).then(transformedOptions_ => {
+            return this.http.fetch(url_, transformedOptions_);
+        }).then((_response: Response) => {
+            return this.transformResult(url_, _response, (_response: Response) => this.processAdmin_SaveBrandingImage(_response));
+        });
+    }
+
+    protected processAdmin_SaveBrandingImage(response: Response): Promise<BrandingSettingsDto | null> {
+        const status = response.status;
+        let _headers: any = {}; if (response.headers && response.headers.forEach) { response.headers.forEach((v: any, k: any) => _headers[k] = v); };
+        if (status === 200) {
+            return response.text().then((_responseText) => {
+            let result200: any = null;
+            let resultData200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
+            result200 = resultData200 ? BrandingSettingsDto.fromJS(resultData200) : null as any;
+            return result200;
+            });
+        } else if (status === 400) {
+            return response.text().then((_responseText) => {
+            let result400: any = null;
+            let resultData400 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
+                result400 = resultData400 !== undefined ? resultData400 : null as any;
+    
+            return throwException("A server side error occurred.", status, _responseText, _headers, result400);
+            });
+        } else if (status === 404) {
+            return response.text().then((_responseText) => {
+            return throwException("A server side error occurred.", status, _responseText, _headers);
+            });
+        } else if (status !== 200 && status !== 204) {
+            return response.text().then((_responseText) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            });
+        }
+        return Promise.resolve<BrandingSettingsDto | null>(null as any);
+    }
+
+    admin_RemoveBrandingImage(image: string): Promise<BrandingSettingsDto | null> {
+        let url_ = this.baseUrl + "/api/Admin/settings/branding/{image}";
+        if (image === undefined || image === null)
+            throw new globalThis.Error("The parameter 'image' must be defined.");
+        url_ = url_.replace("{image}", encodeURIComponent("" + image));
+        url_ = url_.replace(/[?&]$/, "");
+
+        let options_: RequestInit = {
+            method: "DELETE",
+            headers: {
+                "Accept": "application/json"
+            }
+        };
+
+        return this.transformOptions(options_).then(transformedOptions_ => {
+            return this.http.fetch(url_, transformedOptions_);
+        }).then((_response: Response) => {
+            return this.transformResult(url_, _response, (_response: Response) => this.processAdmin_RemoveBrandingImage(_response));
+        });
+    }
+
+    protected processAdmin_RemoveBrandingImage(response: Response): Promise<BrandingSettingsDto | null> {
+        const status = response.status;
+        let _headers: any = {}; if (response.headers && response.headers.forEach) { response.headers.forEach((v: any, k: any) => _headers[k] = v); };
+        if (status === 200) {
+            return response.text().then((_responseText) => {
+            let result200: any = null;
+            let resultData200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
+            result200 = resultData200 ? BrandingSettingsDto.fromJS(resultData200) : null as any;
+            return result200;
+            });
+        } else if (status === 404) {
+            return response.text().then((_responseText) => {
+            return throwException("A server side error occurred.", status, _responseText, _headers);
+            });
+        } else if (status !== 200 && status !== 204) {
+            return response.text().then((_responseText) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            });
+        }
+        return Promise.resolve<BrandingSettingsDto | null>(null as any);
+    }
 }
 
 export class ExternalClient extends ClientBase {
@@ -4733,6 +4999,77 @@ export interface IStatusDto {
     api?: string;
     db?: string;
     timeStamp?: Date;
+}
+
+export class PublicBrandingDto implements IPublicBrandingDto {
+    productName!: string;
+    primaryColor?: string | undefined;
+    supportUrl?: string | undefined;
+    signInTexts!: { [key: string]: string; };
+    logoUrl?: string | undefined;
+    faviconUrl?: string | undefined;
+
+    constructor(data?: IPublicBrandingDto) {
+        if (data) {
+            for (var property in data) {
+                if (data.hasOwnProperty(property))
+                    (this as any)[property] = (data as any)[property];
+            }
+        }
+        if (!data) {
+            this.signInTexts = {};
+        }
+    }
+
+    init(_data?: any) {
+        if (_data) {
+            this.productName = _data["productName"];
+            this.primaryColor = _data["primaryColor"];
+            this.supportUrl = _data["supportUrl"];
+            if (_data["signInTexts"]) {
+                this.signInTexts = {} as any;
+                for (let key in _data["signInTexts"]) {
+                    if (_data["signInTexts"].hasOwnProperty(key))
+                        (this.signInTexts as any)![key] = _data["signInTexts"][key];
+                }
+            }
+            this.logoUrl = _data["logoUrl"];
+            this.faviconUrl = _data["faviconUrl"];
+        }
+    }
+
+    static fromJS(data: any): PublicBrandingDto {
+        data = typeof data === 'object' ? data : {};
+        let result = new PublicBrandingDto();
+        result.init(data);
+        return result;
+    }
+
+    toJSON(data?: any) {
+        data = typeof data === 'object' ? data : {};
+        data["productName"] = this.productName;
+        data["primaryColor"] = this.primaryColor;
+        data["supportUrl"] = this.supportUrl;
+        if (this.signInTexts) {
+            data["signInTexts"] = {};
+            for (let key in this.signInTexts) {
+                if (this.signInTexts.hasOwnProperty(key))
+                    (data["signInTexts"] as any)[key] = (this.signInTexts as any)[key];
+            }
+        }
+        data["logoUrl"] = this.logoUrl;
+        data["faviconUrl"] = this.faviconUrl;
+        return data;
+    }
+}
+
+export interface IPublicBrandingDto {
+    productName: string;
+    primaryColor?: string | undefined;
+    supportUrl?: string | undefined;
+    signInTexts: { [key: string]: string; };
+    logoUrl?: string | undefined;
+    faviconUrl?: string | undefined;
 }
 
 export class UserDto implements IUserDto {
@@ -7335,6 +7672,291 @@ export interface ISecurityPolicyValuesDto {
     identityTokenLifetimeMinutes?: number;
     refreshTokenLifetimeDays?: number;
     inviteLifetimeDays?: number;
+}
+
+export class BrandingSettingsDto implements IBrandingSettingsDto {
+    productName?: string | undefined;
+    primaryColor?: string | undefined;
+    supportUrl?: string | undefined;
+    signInTexts!: { [key: string]: string; };
+    effectiveProductName!: string;
+    logoUrl?: string | undefined;
+    logoContentType?: string | undefined;
+    faviconUrl?: string | undefined;
+    faviconContentType?: string | undefined;
+    defaults!: BrandingDefaultsDto;
+    overridden!: string[];
+    languages!: string[];
+    maxImageBytes?: number;
+    updatedAt?: Date | undefined;
+    updatedBy?: string | undefined;
+
+    constructor(data?: IBrandingSettingsDto) {
+        if (data) {
+            for (var property in data) {
+                if (data.hasOwnProperty(property))
+                    (this as any)[property] = (data as any)[property];
+            }
+        }
+        if (!data) {
+            this.signInTexts = {};
+            this.defaults = new BrandingDefaultsDto();
+            this.overridden = [];
+            this.languages = [];
+        }
+    }
+
+    init(_data?: any) {
+        if (_data) {
+            this.productName = _data["productName"];
+            this.primaryColor = _data["primaryColor"];
+            this.supportUrl = _data["supportUrl"];
+            if (_data["signInTexts"]) {
+                this.signInTexts = {} as any;
+                for (let key in _data["signInTexts"]) {
+                    if (_data["signInTexts"].hasOwnProperty(key))
+                        (this.signInTexts as any)![key] = _data["signInTexts"][key];
+                }
+            }
+            this.effectiveProductName = _data["effectiveProductName"];
+            this.logoUrl = _data["logoUrl"];
+            this.logoContentType = _data["logoContentType"];
+            this.faviconUrl = _data["faviconUrl"];
+            this.faviconContentType = _data["faviconContentType"];
+            this.defaults = _data["defaults"] ? BrandingDefaultsDto.fromJS(_data["defaults"]) : new BrandingDefaultsDto();
+            if (Array.isArray(_data["overridden"])) {
+                this.overridden = [] as any;
+                for (let item of _data["overridden"])
+                    this.overridden!.push(item);
+            }
+            if (Array.isArray(_data["languages"])) {
+                this.languages = [] as any;
+                for (let item of _data["languages"])
+                    this.languages!.push(item);
+            }
+            this.maxImageBytes = _data["maxImageBytes"];
+            this.updatedAt = _data["updatedAt"] ? new Date(_data["updatedAt"].toString()) : undefined as any;
+            this.updatedBy = _data["updatedBy"];
+        }
+    }
+
+    static fromJS(data: any): BrandingSettingsDto {
+        data = typeof data === 'object' ? data : {};
+        let result = new BrandingSettingsDto();
+        result.init(data);
+        return result;
+    }
+
+    toJSON(data?: any) {
+        data = typeof data === 'object' ? data : {};
+        data["productName"] = this.productName;
+        data["primaryColor"] = this.primaryColor;
+        data["supportUrl"] = this.supportUrl;
+        if (this.signInTexts) {
+            data["signInTexts"] = {};
+            for (let key in this.signInTexts) {
+                if (this.signInTexts.hasOwnProperty(key))
+                    (data["signInTexts"] as any)[key] = (this.signInTexts as any)[key];
+            }
+        }
+        data["effectiveProductName"] = this.effectiveProductName;
+        data["logoUrl"] = this.logoUrl;
+        data["logoContentType"] = this.logoContentType;
+        data["faviconUrl"] = this.faviconUrl;
+        data["faviconContentType"] = this.faviconContentType;
+        data["defaults"] = this.defaults ? this.defaults.toJSON() : undefined as any;
+        if (Array.isArray(this.overridden)) {
+            data["overridden"] = [];
+            for (let item of this.overridden)
+                data["overridden"].push(item);
+        }
+        if (Array.isArray(this.languages)) {
+            data["languages"] = [];
+            for (let item of this.languages)
+                data["languages"].push(item);
+        }
+        data["maxImageBytes"] = this.maxImageBytes;
+        data["updatedAt"] = this.updatedAt ? this.updatedAt.toISOString() : undefined as any;
+        data["updatedBy"] = this.updatedBy;
+        return data;
+    }
+}
+
+export interface IBrandingSettingsDto {
+    productName?: string | undefined;
+    primaryColor?: string | undefined;
+    supportUrl?: string | undefined;
+    signInTexts: { [key: string]: string; };
+    effectiveProductName: string;
+    logoUrl?: string | undefined;
+    logoContentType?: string | undefined;
+    faviconUrl?: string | undefined;
+    faviconContentType?: string | undefined;
+    defaults: BrandingDefaultsDto;
+    overridden: string[];
+    languages: string[];
+    maxImageBytes?: number;
+    updatedAt?: Date | undefined;
+    updatedBy?: string | undefined;
+}
+
+export class BrandingDefaultsDto implements IBrandingDefaultsDto {
+    productName?: string | undefined;
+    primaryColor?: string | undefined;
+    supportUrl?: string | undefined;
+    signInTexts!: { [key: string]: string; };
+
+    constructor(data?: IBrandingDefaultsDto) {
+        if (data) {
+            for (var property in data) {
+                if (data.hasOwnProperty(property))
+                    (this as any)[property] = (data as any)[property];
+            }
+        }
+        if (!data) {
+            this.signInTexts = {};
+        }
+    }
+
+    init(_data?: any) {
+        if (_data) {
+            this.productName = _data["productName"];
+            this.primaryColor = _data["primaryColor"];
+            this.supportUrl = _data["supportUrl"];
+            if (_data["signInTexts"]) {
+                this.signInTexts = {} as any;
+                for (let key in _data["signInTexts"]) {
+                    if (_data["signInTexts"].hasOwnProperty(key))
+                        (this.signInTexts as any)![key] = _data["signInTexts"][key];
+                }
+            }
+        }
+    }
+
+    static fromJS(data: any): BrandingDefaultsDto {
+        data = typeof data === 'object' ? data : {};
+        let result = new BrandingDefaultsDto();
+        result.init(data);
+        return result;
+    }
+
+    toJSON(data?: any) {
+        data = typeof data === 'object' ? data : {};
+        data["productName"] = this.productName;
+        data["primaryColor"] = this.primaryColor;
+        data["supportUrl"] = this.supportUrl;
+        if (this.signInTexts) {
+            data["signInTexts"] = {};
+            for (let key in this.signInTexts) {
+                if (this.signInTexts.hasOwnProperty(key))
+                    (data["signInTexts"] as any)[key] = (this.signInTexts as any)[key];
+            }
+        }
+        return data;
+    }
+}
+
+export interface IBrandingDefaultsDto {
+    productName?: string | undefined;
+    primaryColor?: string | undefined;
+    supportUrl?: string | undefined;
+    signInTexts: { [key: string]: string; };
+}
+
+export class SaveBrandingDto implements ISaveBrandingDto {
+    productName?: string | undefined;
+    primaryColor?: string | undefined;
+    supportUrl?: string | undefined;
+    signInTexts?: { [key: string]: string; } | undefined;
+
+    constructor(data?: ISaveBrandingDto) {
+        if (data) {
+            for (var property in data) {
+                if (data.hasOwnProperty(property))
+                    (this as any)[property] = (data as any)[property];
+            }
+        }
+    }
+
+    init(_data?: any) {
+        if (_data) {
+            this.productName = _data["productName"];
+            this.primaryColor = _data["primaryColor"];
+            this.supportUrl = _data["supportUrl"];
+            if (_data["signInTexts"]) {
+                this.signInTexts = {} as any;
+                for (let key in _data["signInTexts"]) {
+                    if (_data["signInTexts"].hasOwnProperty(key))
+                        (this.signInTexts as any)![key] = _data["signInTexts"][key];
+                }
+            }
+        }
+    }
+
+    static fromJS(data: any): SaveBrandingDto {
+        data = typeof data === 'object' ? data : {};
+        let result = new SaveBrandingDto();
+        result.init(data);
+        return result;
+    }
+
+    toJSON(data?: any) {
+        data = typeof data === 'object' ? data : {};
+        data["productName"] = this.productName;
+        data["primaryColor"] = this.primaryColor;
+        data["supportUrl"] = this.supportUrl;
+        if (this.signInTexts) {
+            data["signInTexts"] = {};
+            for (let key in this.signInTexts) {
+                if (this.signInTexts.hasOwnProperty(key))
+                    (data["signInTexts"] as any)[key] = (this.signInTexts as any)[key];
+            }
+        }
+        return data;
+    }
+}
+
+export interface ISaveBrandingDto {
+    productName?: string | undefined;
+    primaryColor?: string | undefined;
+    supportUrl?: string | undefined;
+    signInTexts?: { [key: string]: string; } | undefined;
+}
+
+export class BrandingImageDto implements IBrandingImageDto {
+    data!: string;
+
+    constructor(data?: IBrandingImageDto) {
+        if (data) {
+            for (var property in data) {
+                if (data.hasOwnProperty(property))
+                    (this as any)[property] = (data as any)[property];
+            }
+        }
+    }
+
+    init(_data?: any) {
+        if (_data) {
+            this.data = _data["data"];
+        }
+    }
+
+    static fromJS(data: any): BrandingImageDto {
+        data = typeof data === 'object' ? data : {};
+        let result = new BrandingImageDto();
+        result.init(data);
+        return result;
+    }
+
+    toJSON(data?: any) {
+        data = typeof data === 'object' ? data : {};
+        data["data"] = this.data;
+        return data;
+    }
+}
+
+export interface IBrandingImageDto {
+    data: string;
 }
 
 export class ScopeBlockResultDto implements IScopeBlockResultDto {

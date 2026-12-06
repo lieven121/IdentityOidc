@@ -24,5 +24,6 @@
   "password.requirement.unique": "Minstens {{count}} verschillende tekens",
   "password.requirement.uppercase": "Eén hoofdletter",
   "remove": "Verwijderen",
-  "save": "Opslaan"
+  "save": "Opslaan",
+  "support.link": "Hulp nodig? Neem contact op met support"
 }

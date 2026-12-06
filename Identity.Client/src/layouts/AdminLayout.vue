@@ -93,7 +93,7 @@ const initial = computed(() => userStore.user?.username?.[0]?.toUpperCase() ?? '
         @click="drawerOpen = true"
       />
       <router-link :to="{ name: RouteNames.Admin }" class="brand">
-        <img src="/images/logo.svg" :alt="t('common:logo')" class="brand-logo" />
+        <BrandLogo class="brand-logo" />
         <span class="brand-title">{{ t('title') }}</span>
       </router-link>
 

@@ -5,10 +5,6 @@ const route = useRoute()
 const router = useRouter()
 const { t } = useTranslation('error-page')
 
-// Bound, not a static src: the branding images are supplied at deploy time, so the build must
-// not try to resolve them.
-const logo = '/images/logo.svg'
-
 // Friendly wording for the OpenID Connect errors a user can end up on; anything else falls
 // back to a generic message. The raw code and description stay visible for whoever debugs it.
 // Each code has the keys {code}.title and {code}.text (underscores as hyphens) in error-page.json.
@@ -47,7 +43,7 @@ const goHome = () => router.push({ name: RouteNames.Root })
     <div class="error-wrapper">
       <Card class="error-card">
         <template #content>
-          <div class="logo-wrapper"><img class="logo" :src="logo" :alt="t('common:logo')" /></div>
+          <div class="logo-wrapper"><BrandLogo class="logo" /></div>
           <i class="error-icon fa-duotone fa-triangle-exclamation" aria-hidden="true"></i>
           <h2>{{ message.title }}</h2>
           <p class="error-text">{{ message.text }}</p>
@@ -73,6 +69,7 @@ const goHome = () => router.push({ name: RouteNames.Root })
             />
             <Button :label="t('go-home')" @click="goHome" />
           </div>
+          <SupportLink />
         </template>
       </Card>
     </div>

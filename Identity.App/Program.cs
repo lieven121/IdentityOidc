@@ -67,6 +67,7 @@ var apiEnpoints = app
 
 
 apiEnpoints.MapStatusEndpoints();
+apiEnpoints.MapBrandingEndpoints();
 apiEnpoints.MapUsersEndpoints();
 apiEnpoints.MapAdminEndpoints();
 apiEnpoints.MapExternalEndpoints();

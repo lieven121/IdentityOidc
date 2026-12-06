@@ -9,6 +9,7 @@ import {
 } from '@/resources/api-clients/identity-api-client'
 import { RouteNames } from '@/router/routes'
 import { followReturnUrl } from '@/utils/safe-redirect'
+import { useBrandingStore } from '@/stores/branding'
 
 const props = withDefaults(
   defineProps<{
@@ -32,6 +33,8 @@ const props = withDefaults(
 
 const router = useRouter()
 const { t } = useTranslation('login')
+// Logo, sign-in text and support link of the company branding.
+const branding = useBrandingStore()
 
 const identityClient = new IdentityClient()
 
@@ -232,8 +235,9 @@ onMounted(() => {
       <Card class="login-card">
         <template #content>
           <div class="language-row"><LanguageSwitcher /></div>
-          <div class="logo-wrapper"><img class="logo" :src="logo" :alt="t('common:logo')" /></div>
+          <div class="logo-wrapper"><BrandLogo class="logo" :src="logo" /></div>
           <h2>{{ t('title') }}</h2>
+          <p v-if="branding.signInText" class="sign-in-text">{{ branding.signInText }}</p>
           <form class="inputs">
             <div class="input-label">
               <InputText
@@ -311,6 +315,7 @@ onMounted(() => {
               <Button severity="secondary"><i class="fa-brands fa-microsoft"></i> </Button>
             </div>
           </div>
+          <SupportLink />
         </template>
       </Card>
     </div>
@@ -412,6 +417,13 @@ onMounted(() => {
 
     h2 {
       text-align: center;
+    }
+
+    .sign-in-text {
+      margin: -0.5rem 0 1rem;
+      text-align: center;
+      white-space: pre-line;
+      color: var(--p-text-muted-color);
     }
 
     .inputs,

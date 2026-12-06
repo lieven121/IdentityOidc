@@ -146,7 +146,8 @@ public class EmailService(
     private async Task<RenderedMail> ComposeAsync(
         string kind, string culture, MailSettings settings, string userName, string link, int lifetimeDays)
     {
-        var product = settings.ProductName;
+        var branding = await settingsService.GetAsync<BrandingSettings>();
+        var product = branding.ProductNameOr(settings.ProductName);
         var model = new EmailModel
         {
             Culture = culture,
@@ -155,16 +156,30 @@ public class EmailService(
             UserName = userName,
             Link = link,
             LifetimeDays = lifetimeDays,
+            BrandColor = branding.PrimaryColor ?? EmailModel.DefaultBrandColor,
+            LogoUrl = MailLogoUrl(branding),
         };
         var subject = translations.Get("mail", $"{kind}.subject", culture, product);
         var html = await RenderAsync(Templates[kind], model);
-        return new RenderedMail(subject, html, $"{subject}\n\n{link}\n");
+        // The sender name: the configured one when set, else the product name.
+        var senderName = string.IsNullOrWhiteSpace(settings.FromName) ? product : settings.FromName;
+        return new RenderedMail(subject, html, $"{subject}\n\n{link}\n", senderName);
     }
+
+    /// <summary>
+    /// The absolute URL of the logo for the mail header, or null (the product name is shown).
+    /// SVG is left out: most mail clients don't show it.
+    /// </summary>
+    private string? MailLogoUrl(BrandingSettings branding)
+        => branding.HasLogo && branding.LogoContentType != BrandingImages.Svg &&
+           EndPoints.BrandingEndpoints.LogoPath(branding) is { } path && urls.TryGetBaseUrl() is { } baseUrl
+            ? baseUrl + path
+            : null;
 
     private static MimeMessage CreateMessage(MailSettings settings, RenderedMail mail, string to, string toName)
     {
         var message = new MimeMessage();
-        message.From.Add(new MailboxAddress(settings.ProductName, settings.SenderAddress));
+        message.From.Add(new MailboxAddress(mail.SenderName ?? settings.ProductName, settings.SenderAddress));
         message.To.Add(new MailboxAddress(toName, to));
         message.Subject = mail.Subject;
         message.Body = new BodyBuilder { HtmlBody = mail.Html, TextBody = mail.Text }.ToMessageBody();
@@ -208,7 +223,7 @@ public class EmailService(
 }
 
 /// <summary>A rendered mail: subject, HTML body and plain-text alternative.</summary>
-public sealed record RenderedMail(string Subject, string Html, string Text);
+public sealed record RenderedMail(string Subject, string Html, string Text, string? SenderName = null);
 
 /// <summary>What a mail template shows.</summary>
 public class EmailModel
@@ -220,4 +235,12 @@ public class EmailModel
     public required string UserName { get; init; }
     public required string Link { get; init; }
     public int LifetimeDays { get; init; } = 1;
+
+    public const string DefaultBrandColor = "#3b82f6";
+
+    /// <summary>The primary colour (branding), "#rrggbb": buttons, links and the header line.</summary>
+    public string BrandColor { get; init; } = DefaultBrandColor;
+
+    /// <summary>The absolute URL of the logo (branding), or null to show the product name.</summary>
+    public string? LogoUrl { get; init; }
 }

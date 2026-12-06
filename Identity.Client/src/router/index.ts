@@ -130,6 +130,12 @@ const router = createRouter({
           component: () => import('../components/Admin/Settings/MailSettings.vue'),
           meta: { titleKey: 'admin:nav.mail' },
         },
+        {
+          path: 'settings/branding',
+          name: RouteNames.AdminBranding,
+          component: () => import('../components/Admin/Settings/Branding.vue'),
+          meta: { titleKey: 'admin:nav.branding' },
+        },
       ],
     },
     // Sign-in to an application refused (OpenIdConnectEndpoints.cs redirects here).

@@ -24,5 +24,6 @@
   "password.requirement.unique": "Au moins {{count}} caractères différents",
   "password.requirement.uppercase": "Une lettre majuscule",
   "remove": "Supprimer",
-  "save": "Enregistrer"
+  "save": "Enregistrer",
+  "support.link": "Besoin d'aide ? Contactez le support"
 }

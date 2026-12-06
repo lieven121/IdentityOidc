@@ -20,6 +20,10 @@ declare global {
   const AuditLogEntryDto: typeof import('./src/resources/api-clients/identity-api-client')['AuditLogEntryDto']
   const AuditLogFilter: typeof import('./src/resources/api-clients/identity-api-client')['AuditLogFilter']
   const AuditLogSortField: typeof import('./src/resources/api-clients/identity-api-client')['AuditLogSortField']
+  const BrandingClient: typeof import('./src/resources/api-clients/identity-api-client')['BrandingClient']
+  const BrandingDefaultsDto: typeof import('./src/resources/api-clients/identity-api-client')['BrandingDefaultsDto']
+  const BrandingImageDto: typeof import('./src/resources/api-clients/identity-api-client')['BrandingImageDto']
+  const BrandingSettingsDto: typeof import('./src/resources/api-clients/identity-api-client')['BrandingSettingsDto']
   const BulkRolesDto: typeof import('./src/resources/api-clients/identity-api-client')['BulkRolesDto']
   const BulkUserResultDto: typeof import('./src/resources/api-clients/identity-api-client')['BulkUserResultDto']
   const BulkUsersDto: typeof import('./src/resources/api-clients/identity-api-client')['BulkUsersDto']
@@ -45,6 +49,7 @@ declare global {
   const PasskeyDto: typeof import('./src/resources/api-clients/identity-api-client')['PasskeyDto']
   const PasskeyOptionsDto: typeof import('./src/resources/api-clients/identity-api-client')['PasskeyOptionsDto']
   const PasswordPolicyDto: typeof import('./src/resources/api-clients/identity-api-client')['PasswordPolicyDto']
+  const PublicBrandingDto: typeof import('./src/resources/api-clients/identity-api-client')['PublicBrandingDto']
   const RecoveryCodesDto: typeof import('./src/resources/api-clients/identity-api-client')['RecoveryCodesDto']
   const ResetPasswordDto: typeof import('./src/resources/api-clients/identity-api-client')['ResetPasswordDto']
   const ResultPageOfAppLogEntryDto: typeof import('./src/resources/api-clients/identity-api-client')['ResultPageOfAppLogEntryDto']
@@ -55,6 +60,7 @@ declare global {
   const RoleNameDto: typeof import('./src/resources/api-clients/identity-api-client')['RoleNameDto']
   const RoleTwoFactorDto: typeof import('./src/resources/api-clients/identity-api-client')['RoleTwoFactorDto']
   const SaveApplicationDto: typeof import('./src/resources/api-clients/identity-api-client')['SaveApplicationDto']
+  const SaveBrandingDto: typeof import('./src/resources/api-clients/identity-api-client')['SaveBrandingDto']
   const SaveLogSettingsDto: typeof import('./src/resources/api-clients/identity-api-client')['SaveLogSettingsDto']
   const SaveMailSettingsDto: typeof import('./src/resources/api-clients/identity-api-client')['SaveMailSettingsDto']
   const ScopeBlockRequestDto: typeof import('./src/resources/api-clients/identity-api-client')['ScopeBlockRequestDto']
@@ -80,6 +86,7 @@ declare global {
   const UsersClient: typeof import('./src/resources/api-clients/identity-api-client')['UsersClient']
   const UsersFilter: typeof import('./src/resources/api-clients/identity-api-client')['UsersFilter']
   const acceptHMRUpdate: typeof import('pinia')['acceptHMRUpdate']
+  const applyPrimaryColor: typeof import('./src/stores/branding')['applyPrimaryColor']
   const asyncComputed: typeof import('@vueuse/core')['asyncComputed']
   const autoResetRef: typeof import('@vueuse/core')['autoResetRef']
   const computed: typeof import('vue')['computed']
@@ -103,6 +110,8 @@ declare global {
   const customRef: typeof import('vue')['customRef']
   const debouncedRef: typeof import('@vueuse/core')['debouncedRef']
   const debouncedWatch: typeof import('@vueuse/core')['debouncedWatch']
+  const defaultFaviconUrl: typeof import('./src/stores/branding')['defaultFaviconUrl']
+  const defaultLogoUrl: typeof import('./src/stores/branding')['defaultLogoUrl']
   const defineAsyncComponent: typeof import('vue')['defineAsyncComponent']
   const defineComponent: typeof import('vue')['defineComponent']
   const defineStore: typeof import('pinia')['defineStore']
@@ -217,6 +226,7 @@ declare global {
   const useBase64: typeof import('@vueuse/core')['useBase64']
   const useBattery: typeof import('@vueuse/core')['useBattery']
   const useBluetooth: typeof import('@vueuse/core')['useBluetooth']
+  const useBrandingStore: typeof import('./src/stores/branding')['useBrandingStore']
   const useBreakpoints: typeof import('@vueuse/core')['useBreakpoints']
   const useBroadcastChannel: typeof import('@vueuse/core')['useBroadcastChannel']
   const useBrowserLocation: typeof import('@vueuse/core')['useBrowserLocation']
@@ -397,6 +407,6 @@ declare global {
   export type { ServerTableQuery, ServerTablePage, ServerTableOptions } from './src/composables/useServerTable'
   import('./src/composables/useServerTable')
   // @ts-ignore
-  export type { ClientBase, StatusClient, UsersClient, AdminClient, ExternalClient, IdentityClient, OpenIdConnectClient, StatusDto, UserDto, UpdateUserDto, UpdatePasswordDto, TwoFactorStatusDto, TwoFactorSetupDto, RecoveryCodesDto, Enable2faDto, TwoFactorCodeDto, PasskeyDto, PasskeyOptionsDto, PasskeyCreationOptionsRequestDto, AddPasskeyDto, ResultPageOfUserDto, UsersFilter, UserStatusFilter, UserSortField, CreateUserDto, UpdateUserDto2, ResetPasswordDto, BulkUserResultDto, BulkRolesDto, BulkUsersDto, UserScopeBlockDto, ApplicationDto, ApplicationSecretDto, SaveApplicationDto, SetClientSecretDto, RoleInfo, RoleNameDto, RoleMemberDto, RoleTwoFactorDto, ResultPageOfAuditLogEntryDto, AuditLogEntryDto, AuditCategory, AuditLogFilter, AuditLogSortField, AuditEventInfo, ResultPageOfAppLogEntryDto, AppLogEntryDto, LogLevel, AppLogFilter, LogSettingsDto, SaveLogSettingsDto, MailSettingsDto, MailSettingsDefaultsDto, SaveMailSettingsDto, TestMailResultDto, SendTestMailDto, MailPreviewDto, SecurityPoliciesDto, SecurityPolicyValuesDto, ScopeBlockResultDto, ScopeBlockRequestDto, LoginRequest, PasskeyCredentialDto, ForgotPasswordDto, AccountErrorDto, SetPasswordWithCodeDto, ConfirmEmailDto, ApplicationInfoDto, PasswordPolicyDto, Claim, ClaimsIdentity, ApiException, IStatusDto, IUserDto, IUpdateUserDto, IUpdatePasswordDto, ITwoFactorStatusDto, ITwoFactorSetupDto, IRecoveryCodesDto, IEnable2faDto, ITwoFactorCodeDto, IPasskeyDto, IPasskeyOptionsDto, IPasskeyCreationOptionsRequestDto, IAddPasskeyDto, IResultPageOfUserDto, IUsersFilter, ICreateUserDto, IUpdateUserDto2, IResetPasswordDto, IBulkUserResultDto, IBulkRolesDto, IBulkUsersDto, IUserScopeBlockDto, IApplicationDto, IApplicationSecretDto, ISaveApplicationDto, ISetClientSecretDto, IRoleInfo, IRoleNameDto, IRoleMemberDto, IRoleTwoFactorDto, IResultPageOfAuditLogEntryDto, IAuditLogEntryDto, IAuditLogFilter, IAuditEventInfo, IResultPageOfAppLogEntryDto, IAppLogEntryDto, IAppLogFilter, ILogSettingsDto, ISaveLogSettingsDto, IMailSettingsDto, IMailSettingsDefaultsDto, ISaveMailSettingsDto, ITestMailResultDto, ISendTestMailDto, IMailPreviewDto, ISecurityPoliciesDto, ISecurityPolicyValuesDto, IScopeBlockResultDto, IScopeBlockRequestDto, ILoginRequest, IPasskeyCredentialDto, IForgotPasswordDto, IAccountErrorDto, ISetPasswordWithCodeDto, IConfirmEmailDto, IApplicationInfoDto, IPasswordPolicyDto, IClaim, IClaimsIdentity } from './src/resources/api-clients/identity-api-client'
+  export type { ClientBase, StatusClient, BrandingClient, UsersClient, AdminClient, ExternalClient, IdentityClient, OpenIdConnectClient, StatusDto, PublicBrandingDto, UserDto, UpdateUserDto, UpdatePasswordDto, TwoFactorStatusDto, TwoFactorSetupDto, RecoveryCodesDto, Enable2faDto, TwoFactorCodeDto, PasskeyDto, PasskeyOptionsDto, PasskeyCreationOptionsRequestDto, AddPasskeyDto, ResultPageOfUserDto, UsersFilter, UserStatusFilter, UserSortField, CreateUserDto, UpdateUserDto2, ResetPasswordDto, BulkUserResultDto, BulkRolesDto, BulkUsersDto, UserScopeBlockDto, ApplicationDto, ApplicationSecretDto, SaveApplicationDto, SetClientSecretDto, RoleInfo, RoleNameDto, RoleMemberDto, RoleTwoFactorDto, ResultPageOfAuditLogEntryDto, AuditLogEntryDto, AuditCategory, AuditLogFilter, AuditLogSortField, AuditEventInfo, ResultPageOfAppLogEntryDto, AppLogEntryDto, LogLevel, AppLogFilter, LogSettingsDto, SaveLogSettingsDto, MailSettingsDto, MailSettingsDefaultsDto, SaveMailSettingsDto, TestMailResultDto, SendTestMailDto, MailPreviewDto, SecurityPoliciesDto, SecurityPolicyValuesDto, BrandingSettingsDto, BrandingDefaultsDto, SaveBrandingDto, BrandingImageDto, ScopeBlockResultDto, ScopeBlockRequestDto, LoginRequest, PasskeyCredentialDto, ForgotPasswordDto, AccountErrorDto, SetPasswordWithCodeDto, ConfirmEmailDto, ApplicationInfoDto, PasswordPolicyDto, Claim, ClaimsIdentity, ApiException, IStatusDto, IPublicBrandingDto, IUserDto, IUpdateUserDto, IUpdatePasswordDto, ITwoFactorStatusDto, ITwoFactorSetupDto, IRecoveryCodesDto, IEnable2faDto, ITwoFactorCodeDto, IPasskeyDto, IPasskeyOptionsDto, IPasskeyCreationOptionsRequestDto, IAddPasskeyDto, IResultPageOfUserDto, IUsersFilter, ICreateUserDto, IUpdateUserDto2, IResetPasswordDto, IBulkUserResultDto, IBulkRolesDto, IBulkUsersDto, IUserScopeBlockDto, IApplicationDto, IApplicationSecretDto, ISaveApplicationDto, ISetClientSecretDto, IRoleInfo, IRoleNameDto, IRoleMemberDto, IRoleTwoFactorDto, IResultPageOfAuditLogEntryDto, IAuditLogEntryDto, IAuditLogFilter, IAuditEventInfo, IResultPageOfAppLogEntryDto, IAppLogEntryDto, IAppLogFilter, ILogSettingsDto, ISaveLogSettingsDto, IMailSettingsDto, IMailSettingsDefaultsDto, ISaveMailSettingsDto, ITestMailResultDto, ISendTestMailDto, IMailPreviewDto, ISecurityPoliciesDto, ISecurityPolicyValuesDto, IBrandingSettingsDto, IBrandingDefaultsDto, ISaveBrandingDto, IBrandingImageDto, IScopeBlockResultDto, IScopeBlockRequestDto, ILoginRequest, IPasskeyCredentialDto, IForgotPasswordDto, IAccountErrorDto, ISetPasswordWithCodeDto, IConfirmEmailDto, IApplicationInfoDto, IPasswordPolicyDto, IClaim, IClaimsIdentity } from './src/resources/api-clients/identity-api-client'
   import('./src/resources/api-clients/identity-api-client')
 }
