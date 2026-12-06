@@ -5,15 +5,13 @@ import {
   BulkUsersDto,
   BulkUserResultDto,
   CreateUserDto,
-  ResetPasswordDto,
-  UpdateUserDto2,
   UserDto,
   UserSortField,
   UsersFilter,
   UserStatusFilter,
-  UserScopeBlockDto,
 } from '@/resources/api-clients/identity-api-client'
 import { apiErrorMessage, useConfirmDialog } from '@/utils/dialogs'
+import { RouteNames } from '@/router/routes'
 import { useToast } from 'primevue'
 
 const { t } = useTranslation('admin-users')
@@ -146,6 +144,31 @@ const bulkSetActive = async (active: boolean) => {
   }
 }
 
+const bulkDelete = async () => {
+  if (selection.value.length === 0) return
+  const confirmed = await confirm({
+    title: t('bulk.delete.title'),
+    message: t('bulk.delete.message', { count: selection.value.length }),
+    confirm: { text: t('bulk.delete.submit'), severity: 'danger' },
+    cancel: { text: t('common:cancel'), severity: 'secondary' },
+  })
+  if (!confirmed) return
+
+  isBulkBusy.value = true
+  try {
+    const results = await adminClient.admin_BulkDeleteUsers(
+      new BulkUsersDto({ userIds: selection.value.map((u) => u.id!) }),
+    )
+    reportBulk(results, 'bulk.delete.done')
+    selection.value = []
+    await loadUsers()
+  } catch (error) {
+    notify('error', apiErrorMessage(error, t('bulk.failed')))
+  } finally {
+    isBulkBusy.value = false
+  }
+}
+
 const bulkInvite = async () => {
   if (selection.value.length === 0) return
   const confirmed = await confirm({
@@ -203,69 +226,8 @@ const bulkChangeRole = async (add: boolean) => {
   }
 }
 
-// User dialog: edit, roles and account actions.
-const selectedUser = ref<UserDto | null>(null)
-const showUserDialog = ref(false)
-const editForm = reactive({ username: '', email: '', emailConfirmed: false })
-const isSavingUser = ref(false)
-const userRoles = ref<string[]>([])
-const roleToAdd = ref<string | null>(null)
-const isUpdatingUserRoles = ref(false)
+// Global deactivation from the row: sign-in refused, sessions and tokens revoked.
 const isAccountActionBusy = ref(false)
-const assignableRoles = computed(() => allRoles.value.filter((r) => !userRoles.value.includes(r)))
-const isUserDirty = computed(
-  () =>
-    !!selectedUser.value &&
-    (editForm.username.trim() !== selectedUser.value.username ||
-      editForm.email.trim().toLowerCase() !== (selectedUser.value.email ?? '').toLowerCase() ||
-      editForm.emailConfirmed !== selectedUser.value.emailConfirmed),
-)
-
-const setSelectedUser = (user: UserDto) => {
-  selectedUser.value = new UserDto({ ...user })
-  editForm.username = user.username ?? ''
-  editForm.email = user.email ?? ''
-  editForm.emailConfirmed = !!user.emailConfirmed
-  userRoles.value = [...(user.roles ?? [])]
-}
-
-// Blocks created by machine-to-machine clients for one of their scopes.
-const scopeBlocks = ref<UserScopeBlockDto[]>([])
-const busyScope = ref<string | null>(null)
-
-const loadScopeBlocks = async () => {
-  if (!selectedUser.value) return
-  try {
-    scopeBlocks.value = (await adminClient.admin_GetScopeBlocks(selectedUser.value.id!)) ?? []
-  } catch (error) {
-    console.error('Failed to load scope blocks:', error)
-    scopeBlocks.value = []
-  }
-}
-
-const removeScopeBlock = async (block: UserScopeBlockDto) => {
-  if (!selectedUser.value) return
-  busyScope.value = block.scope
-  try {
-    await adminClient.admin_RemoveScopeBlock(selectedUser.value.id!, block.scope)
-    notify('success', t('toast.scope-unblocked', { scope: block.scope }))
-    await loadScopeBlocks()
-  } catch (error) {
-    notify('error', apiErrorMessage(error, t('toast.scope-unblock-failed')))
-  } finally {
-    busyScope.value = null
-  }
-}
-
-const viewUser = (user: UserDto) => {
-  setSelectedUser(user)
-  roleToAdd.value = null
-  scopeBlocks.value = []
-  showUserDialog.value = true
-  loadScopeBlocks()
-}
-
-// Global deactivation: sign-in refused, sessions and tokens revoked.
 const setActive = async (user: UserDto, active: boolean) => {
   const key = active ? 'reactivate' : 'deactivate'
   const confirmed = await confirm({
@@ -278,10 +240,8 @@ const setActive = async (user: UserDto, active: boolean) => {
 
   isAccountActionBusy.value = true
   try {
-    const updated = active
-      ? await adminClient.admin_ReactivateUser(user.id!)
-      : await adminClient.admin_DeactivateUser(user.id!)
-    if (updated && selectedUser.value?.id === user.id) setSelectedUser(updated)
+    if (active) await adminClient.admin_ReactivateUser(user.id!)
+    else await adminClient.admin_DeactivateUser(user.id!)
     notify('success', t(`toast.${key}d`, { email: user.email }))
     await loadUsers()
   } catch (error) {
@@ -291,138 +251,10 @@ const setActive = async (user: UserDto, active: boolean) => {
   }
 }
 
-const refreshSelectedUser = async () => {
-  if (!selectedUser.value) return
-  try {
-    setSelectedUser(await adminClient.admin_GetUserById(selectedUser.value.id!))
-  } catch (error) {
-    console.error('Failed to reload user:', error)
-  }
-}
-
-const saveUser = async () => {
-  const user = selectedUser.value
-  if (!user || !isUserDirty.value) return
-  isSavingUser.value = true
-  try {
-    const updated = await adminClient.admin_UpdateUser(
-      user.id!,
-      new UpdateUserDto2({
-        username: editForm.username.trim() || undefined,
-        email: editForm.email.trim() || undefined,
-        emailConfirmed: editForm.emailConfirmed,
-      }),
-    )
-    if (updated) setSelectedUser(updated)
-    notify('success', t('toast.user-saved'))
-    await loadUsers()
-  } catch (error) {
-    notify('error', apiErrorMessage(error, t('toast.user-save-failed')))
-  } finally {
-    isSavingUser.value = false
-  }
-}
-
-const addUserToRole = async () => {
-  const roleName = roleToAdd.value
-  if (!selectedUser.value || !roleName) return
-  isUpdatingUserRoles.value = true
-  try {
-    await adminClient.admin_AddUserToRoleById(selectedUser.value.id!, roleName)
-    userRoles.value = [...userRoles.value, roleName].sort()
-    roleToAdd.value = null
-    await loadUsers()
-  } catch (error) {
-    notify('error', apiErrorMessage(error, t('toast.role-add-failed')))
-  } finally {
-    isUpdatingUserRoles.value = false
-  }
-}
-
-const removeUserFromRole = async (roleName: string) => {
-  if (!selectedUser.value) return
-  isUpdatingUserRoles.value = true
-  try {
-    await adminClient.admin_RemoveUserFromRoleById(selectedUser.value.id!, roleName)
-    userRoles.value = userRoles.value.filter((r) => r !== roleName)
-    await loadUsers()
-  } catch (error) {
-    notify('error', apiErrorMessage(error, t('toast.role-remove-failed')))
-  } finally {
-    isUpdatingUserRoles.value = false
-  }
-}
-
-const runAccountAction = async (action: () => Promise<unknown>, done: string, failed: string) => {
-  isAccountActionBusy.value = true
-  try {
-    await action()
-    notify('success', done)
-    await Promise.all([refreshSelectedUser(), loadUsers()])
-  } catch (error) {
-    notify('error', apiErrorMessage(error, failed))
-  } finally {
-    isAccountActionBusy.value = false
-  }
-}
-
-const resetTwoFactor = async () => {
-  const user = selectedUser.value
-  if (!user) return
-  const confirmed = await confirm({
-    title: t('reset-2fa.title'),
-    message: t('reset-2fa.message', { email: user.email }),
-    confirm: { text: t('reset-2fa.confirm'), severity: 'danger' },
-    cancel: { text: t('common:cancel'), severity: 'secondary' },
-  })
-  if (!confirmed) return
-  await runAccountAction(
-    () => adminClient.admin_ResetUser2faById(user.id!),
-    t('toast.2fa-reset'),
-    t('toast.2fa-reset-failed'),
-  )
-}
-
-const sendInvite = async () => {
-  const user = selectedUser.value
-  if (!user) return
-  await runAccountAction(
-    () => adminClient.admin_InviteUser(user.id!),
-    t('toast.invite-sent', { email: user.email }),
-    t('toast.invite-failed'),
-  )
-}
-
-const sendResetEmail = async () => {
-  const user = selectedUser.value
-  if (!user) return
-  const confirmed = await confirm({
-    title: t('reset-email.title'),
-    message: t('reset-email.message', { email: user.email }),
-    confirm: { text: t('reset-email.submit'), severity: 'warning' },
-    cancel: { text: t('common:cancel'), severity: 'secondary' },
-  })
-  if (!confirmed) return
-  await runAccountAction(
-    () =>
-      adminClient.admin_ResetPassword(
-        user.id!,
-        new ResetPasswordDto({ newPassword: undefined, resetSilent: false }),
-      ),
-    t('toast.reset-email-sent', { email: user.email }),
-    t('toast.reset-email-failed'),
-  )
-}
-
-const unlockUser = async () => {
-  const user = selectedUser.value
-  if (!user) return
-  await runAccountAction(
-    () => adminClient.admin_UnlockUser(user.id!),
-    t('toast.unlocked'),
-    t('toast.unlock-failed'),
-  )
-}
+const detailRoute = (user: UserDto) => ({
+  name: RouteNames.AdminUserDetail,
+  params: { id: user.id },
+})
 
 // Create user.
 const showCreateUserDialog = ref(false)
@@ -464,39 +296,6 @@ const handleCreateUser = async () => {
     notify('error', apiErrorMessage(error, t('toast.user-create-failed')))
   } finally {
     isCreatingUser.value = false
-  }
-}
-
-// Reset password.
-const showResetPasswordDialog = ref(false)
-const isResettingPassword = ref(false)
-const resetPasswordForm = reactive({ newPassword: '', confirmPassword: '' })
-const passwordMismatch = computed(
-  () =>
-    !!resetPasswordForm.confirmPassword &&
-    resetPasswordForm.newPassword !== resetPasswordForm.confirmPassword,
-)
-
-const openResetPasswordDialog = () => {
-  resetPasswordForm.newPassword = ''
-  resetPasswordForm.confirmPassword = ''
-  showResetPasswordDialog.value = true
-}
-
-const handleResetPassword = async () => {
-  if (!selectedUser.value || !resetPasswordForm.newPassword || passwordMismatch.value) return
-  isResettingPassword.value = true
-  try {
-    await adminClient.admin_ResetPassword(
-      selectedUser.value.id!,
-      new ResetPasswordDto({ newPassword: resetPasswordForm.newPassword, resetSilent: false }),
-    )
-    showResetPasswordDialog.value = false
-    notify('success', t('toast.password-reset'))
-  } catch (error) {
-    notify('error', apiErrorMessage(error, t('toast.password-reset-failed')))
-  } finally {
-    isResettingPassword.value = false
   }
 }
 </script>
@@ -583,6 +382,14 @@ const handleResetPassword = async () => {
           @click="bulkSetActive(true)"
         />
         <Button
+          :label="t('bulk.delete.button')"
+          icon="fa-duotone fa-trash"
+          size="small"
+          severity="danger"
+          :disabled="isBulkBusy"
+          @click="bulkDelete"
+        />
+        <Button
           :label="t('bulk.clear')"
           icon="fa-duotone fa-xmark"
           size="small"
@@ -610,14 +417,14 @@ const handleResetPassword = async () => {
         <Column selection-mode="multiple" header-style="width: 3rem" />
         <Column field="username" :header="t('column.username')" sortable>
           <template #body="{ data }">
-            <div class="user-cell">
+            <RouterLink :to="detailRoute(data)" class="user-cell">
               <Avatar
                 :label="data.username?.[0]?.toUpperCase()"
                 shape="circle"
                 style="background-color: var(--primary-color)"
               />
               <span class="username">{{ data.username }}</span>
-            </div>
+            </RouterLink>
           </template>
         </Column>
         <Column field="email" :header="t('column.email')" sortable />
@@ -651,11 +458,13 @@ const handleResetPassword = async () => {
           <template #body="{ data }">
             <div class="action-buttons">
               <Button
+                as="router-link"
+                :to="detailRoute(data)"
                 icon="fa-duotone fa-pen"
                 text
                 rounded
                 severity="info"
-                @click="viewUser(data)"
+                :aria-label="t('edit')"
                 v-tooltip.top="t('edit')"
               />
               <Button
@@ -684,177 +493,6 @@ const handleResetPassword = async () => {
       </DataTable>
     </div>
   </AdminPage>
-
-  <!-- User Details Dialog -->
-  <Dialog
-    v-model:visible="showUserDialog"
-    :header="selectedUser?.username"
-    :modal="true"
-    :style="{ width: '50rem' }"
-    :breakpoints="{ '960px': '75vw', '640px': '90vw' }"
-  >
-    <div v-if="selectedUser" class="user-details">
-      <div class="tags-cell">
-        <Tag
-          v-for="tag in statusTags(selectedUser)"
-          :key="tag.value"
-          :value="tag.value"
-          :severity="tag.severity"
-          :icon="tag.icon"
-        />
-        <Tag
-          v-if="selectedUser.twoFactorEnabled"
-          :value="t('status.2fa')"
-          severity="info"
-          icon="fa-duotone fa-shield-check"
-        />
-      </div>
-
-      <form class="detail-section edit-form" @submit.prevent="saveUser">
-        <h4>{{ t('dialog.account') }}</h4>
-        <div class="field">
-          <label for="edit-email">{{ t('field.email') }}</label>
-          <InputText id="edit-email" v-model="editForm.email" type="email" />
-        </div>
-        <div class="field">
-          <label for="edit-username">{{ t('field.username') }}</label>
-          <InputText id="edit-username" v-model="editForm.username" />
-        </div>
-        <div class="checkbox-field">
-          <Checkbox v-model="editForm.emailConfirmed" input-id="edit-email-confirmed" binary />
-          <label for="edit-email-confirmed">{{ t('field.email-confirmed') }}</label>
-        </div>
-        <div class="actions align-right">
-          <Button
-            type="submit"
-            :label="t('common:save')"
-            icon="fa-duotone fa-check"
-            severity="success"
-            :disabled="!isUserDirty"
-            :loading="isSavingUser"
-          />
-        </div>
-      </form>
-
-      <div class="detail-section">
-        <h4>{{ t('dialog.roles') }}</h4>
-        <div class="tags-cell">
-          <Chip
-            v-for="role in userRoles"
-            :key="role"
-            :label="role"
-            :removable="!isUpdatingUserRoles"
-            @remove="removeUserFromRole(role)"
-          />
-          <span v-if="userRoles.length === 0" class="no-roles">{{ t('dialog.no-roles') }}</span>
-        </div>
-        <div class="add-role">
-          <Select
-            v-model="roleToAdd"
-            :options="assignableRoles"
-            :placeholder="t('dialog.select-role')"
-            :disabled="assignableRoles.length === 0"
-          />
-          <Button
-            :label="t('dialog.add-role')"
-            icon="fa-duotone fa-plus"
-            size="small"
-            :disabled="!roleToAdd"
-            :loading="isUpdatingUserRoles"
-            @click="addUserToRole"
-          />
-        </div>
-      </div>
-
-      <div class="detail-section">
-        <h4>{{ t('scope-blocks.title') }}</h4>
-        <p class="section-hint">{{ t('scope-blocks.description') }}</p>
-        <ul v-if="scopeBlocks.length" class="block-list">
-          <li v-for="block in scopeBlocks" :key="block.scope">
-            <div class="block-info">
-              <code>{{ block.scope }}</code>
-              <small>{{
-                t('scope-blocks.by', {
-                  client: block.clientId,
-                  date: block.createdAt?.toLocaleString(),
-                })
-              }}</small>
-            </div>
-            <Button
-              icon="fa-duotone fa-lock-open"
-              text
-              rounded
-              severity="secondary"
-              :loading="busyScope === block.scope"
-              @click="removeScopeBlock(block)"
-              v-tooltip.top="t('scope-blocks.remove')"
-            />
-          </li>
-        </ul>
-        <span v-else class="no-roles">{{ t('scope-blocks.none') }}</span>
-      </div>
-
-      <div class="actions-section">
-        <Button
-          :label="t('action.reset-password')"
-          icon="fa-duotone fa-key"
-          severity="warning"
-          outlined
-          @click="openResetPasswordDialog"
-        />
-        <Button
-          :label="t('action.send-reset-email')"
-          icon="fa-duotone fa-envelope"
-          severity="warning"
-          outlined
-          :disabled="isAccountActionBusy || selectedUser.deactivated"
-          @click="sendResetEmail"
-        />
-        <Button
-          :label="t('action.send-invite')"
-          icon="fa-duotone fa-paper-plane"
-          severity="secondary"
-          outlined
-          :disabled="isAccountActionBusy || selectedUser.deactivated"
-          @click="sendInvite"
-        />
-        <Button
-          :label="t('action.reset-2fa')"
-          icon="fa-duotone fa-shield-xmark"
-          severity="danger"
-          outlined
-          :disabled="isAccountActionBusy"
-          @click="resetTwoFactor"
-        />
-        <Button
-          v-if="selectedUser.lockedOut"
-          :label="t('action.unlock')"
-          icon="fa-duotone fa-lock-open"
-          severity="secondary"
-          outlined
-          :loading="isAccountActionBusy"
-          @click="unlockUser"
-        />
-        <Button
-          v-if="selectedUser.deactivated"
-          :label="t('action.reactivate')"
-          icon="fa-duotone fa-circle-check"
-          severity="success"
-          outlined
-          :disabled="isAccountActionBusy"
-          @click="setActive(selectedUser, true)"
-        />
-        <Button
-          v-else
-          :label="t('action.deactivate')"
-          icon="fa-duotone fa-ban"
-          severity="danger"
-          :disabled="isAccountActionBusy"
-          @click="setActive(selectedUser, false)"
-        />
-      </div>
-    </div>
-  </Dialog>
 
   <!-- Create User Dialog -->
   <Dialog
@@ -906,55 +544,6 @@ const handleResetPassword = async () => {
       />
     </template>
   </Dialog>
-
-  <!-- Reset Password Dialog -->
-  <Dialog
-    v-model:visible="showResetPasswordDialog"
-    :header="t('reset-password.title')"
-    :modal="true"
-    :style="{ width: '40rem' }"
-    :breakpoints="{ '960px': '75vw', '640px': '90vw' }"
-  >
-    <form class="reset-password-form" @submit.prevent="handleResetPassword">
-      <div class="field">
-        <label for="reset-new-password">{{ t('reset-password.new') }}</label>
-        <Password
-          id="reset-new-password"
-          v-model="resetPasswordForm.newPassword"
-          toggle-mask
-          autocomplete="new-password"
-        />
-      </div>
-      <div class="field">
-        <label for="reset-confirm-password">{{ t('reset-password.confirm') }}</label>
-        <Password
-          id="reset-confirm-password"
-          v-model="resetPasswordForm.confirmPassword"
-          toggle-mask
-          :feedback="false"
-          autocomplete="new-password"
-        />
-        <small v-if="passwordMismatch" class="error-text">{{ t('reset-password.mismatch') }}</small>
-      </div>
-      <button type="submit" hidden />
-    </form>
-    <template #footer>
-      <Button
-        :label="t('common:cancel')"
-        severity="secondary"
-        text
-        @click="showResetPasswordDialog = false"
-      />
-      <Button
-        :label="t('reset-password.submit')"
-        icon="fa-duotone fa-check"
-        severity="warning"
-        :disabled="!resetPasswordForm.newPassword || passwordMismatch"
-        :loading="isResettingPassword"
-        @click="handleResetPassword"
-      />
-    </template>
-  </Dialog>
 </template>
 
 <style lang="scss" scoped>
@@ -990,6 +579,13 @@ const handleResetPassword = async () => {
   display: flex;
   align-items: center;
   gap: 0.75rem;
+  color: inherit;
+  text-decoration: none;
+
+  &:hover .username,
+  &:focus-visible .username {
+    text-decoration: underline;
+  }
 
   .username {
     font-weight: 600;
@@ -1002,85 +598,13 @@ const handleResetPassword = async () => {
   gap: 0.35rem;
 }
 
-.no-roles {
-  color: var(--p-slate-500);
-  font-size: 0.9rem;
-}
-
-.user-details {
-  display: flex;
-  flex-direction: column;
-  gap: 1.5rem;
-
-  .detail-section {
-    gap: 0.75rem;
-
-    h4 {
-      margin: 0;
-      font-size: 1rem;
-      font-weight: 600;
-      color: var(--text-color);
-    }
-  }
-
-  .add-role {
-    display: flex;
-    gap: 0.5rem;
-    align-items: center;
-    flex-wrap: wrap;
-  }
-
-  .actions-section {
-    display: flex;
-    gap: 0.5rem;
-    flex-wrap: wrap;
-    padding-top: 1rem;
-    border-top: 1px solid var(--p-content-border-color);
-  }
-}
-
-.section-hint {
-  margin: 0;
-  color: var(--p-slate-500);
-  font-size: 0.85rem;
-}
-
-.block-list {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-
-  li {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 0.75rem;
-    padding: 0.35rem 0;
-    border-bottom: 1px solid var(--p-content-border-color);
-
-    &:last-child {
-      border-bottom: none;
-    }
-  }
-
-  .block-info {
-    display: flex;
-    flex-direction: column;
-
-    small {
-      color: var(--p-slate-500);
-    }
-  }
-}
-
 .checkbox-field {
   display: flex;
   align-items: center;
   gap: 0.5rem;
 }
 
-.create-user-form,
-.reset-password-form {
+.create-user-form {
   display: flex;
   flex-direction: column;
   gap: 1.25rem;
@@ -1089,9 +613,5 @@ const handleResetPassword = async () => {
 .hint {
   color: var(--p-slate-500);
   margin-top: -0.75rem;
-}
-
-.error-text {
-  color: var(--p-red-500);
 }
 </style>

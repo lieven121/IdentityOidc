@@ -17,6 +17,9 @@
   "bulk.too-many-users": "Maximaal {0} gebruikers per aanvraag.",
   "deactivate.failed": "De gebruiker kon niet worden gedeactiveerd.",
   "deactivate.own-account": "Je kunt je eigen account niet deactiveren.",
+  "delete.config-managed": "Deze gebruiker wordt beheerd via de configuratie en kan hier niet verwijderd worden.",
+  "delete.failed": "De gebruiker kon niet verwijderd worden.",
+  "delete.own-account": "Je kunt je eigen account niet verwijderen.",
   "invite.send-failed": "De uitnodiging kon niet worden verstuurd.",
   "language.unsupported": "De taal \"{0}\" wordt niet ondersteund.",
   "password-reset.send-failed": "De e-mail om het wachtwoord opnieuw in te stellen kon niet worden verstuurd.",
@@ -67,5 +70,6 @@
   "settings.security.range": "{0} moet tussen {1} en {2} liggen.",
   "two-factor.required.disable": "Tweestapsverificatie is verplicht voor je account. Voeg een passkey toe voordat je ze uitschakelt.",
   "two-factor.required.remove-passkey": "Tweestapsverificatie is verplicht voor je account. Schakel eerst een authenticator-app in of voeg een andere passkey toe.",
-  "user.deactivated": "De gebruiker is gedeactiveerd."
+  "user.deactivated": "De gebruiker is gedeactiveerd.",
+  "user.update-failed": "De gebruiker kon niet opgeslagen worden."
 }

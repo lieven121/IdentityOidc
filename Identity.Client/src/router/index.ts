@@ -89,6 +89,13 @@ const router = createRouter({
           meta: { titleKey: 'admin:nav.users' },
         },
         {
+          path: 'users/:id',
+          name: RouteNames.AdminUserDetail,
+          component: () => import('../components/Admin/Users/UserDetail.vue'),
+          props: true,
+          meta: { titleKey: 'admin-users:detail.title', navRoute: RouteNames.AdminUsers },
+        },
+        {
           path: 'roles',
           name: RouteNames.AdminRoles,
           component: () => import('../components/Admin/RolesManagement.vue'),

@@ -932,6 +932,53 @@ export class AdminClient extends ClientBase {
         return Promise.resolve<UserDto | null>(null as any);
     }
 
+    admin_DeleteUser(userId: string): Promise<void> {
+        let url_ = this.baseUrl + "/api/Admin/users/{userId}";
+        if (userId === undefined || userId === null)
+            throw new globalThis.Error("The parameter 'userId' must be defined.");
+        url_ = url_.replace("{userId}", encodeURIComponent("" + userId));
+        url_ = url_.replace(/[?&]$/, "");
+
+        let options_: RequestInit = {
+            method: "DELETE",
+            headers: {
+            }
+        };
+
+        return this.transformOptions(options_).then(transformedOptions_ => {
+            return this.http.fetch(url_, transformedOptions_);
+        }).then((_response: Response) => {
+            return this.transformResult(url_, _response, (_response: Response) => this.processAdmin_DeleteUser(_response));
+        });
+    }
+
+    protected processAdmin_DeleteUser(response: Response): Promise<void> {
+        const status = response.status;
+        let _headers: any = {}; if (response.headers && response.headers.forEach) { response.headers.forEach((v: any, k: any) => _headers[k] = v); };
+        if (status === 200) {
+            return response.text().then((_responseText) => {
+            return;
+            });
+        } else if (status === 404) {
+            return response.text().then((_responseText) => {
+            return throwException("A server side error occurred.", status, _responseText, _headers);
+            });
+        } else if (status === 409) {
+            return response.text().then((_responseText) => {
+            let result409: any = null;
+            let resultData409 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
+                result409 = resultData409 !== undefined ? resultData409 : null as any;
+    
+            return throwException("A server side error occurred.", status, _responseText, _headers, result409);
+            });
+        } else if (status !== 200 && status !== 204) {
+            return response.text().then((_responseText) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            });
+        }
+        return Promise.resolve<void>(null as any);
+    }
+
     admin_ResetPassword(userId: string, resetPasswordDto: ResetPasswordDto): Promise<UserDto | null> {
         let url_ = this.baseUrl + "/api/Admin/users/{userId}/password";
         if (userId === undefined || userId === null)
@@ -2715,6 +2762,332 @@ export class AdminClient extends ClientBase {
             });
         }
         return Promise.resolve<void>(null as any);
+    }
+
+    admin_GetUserDetail(userId: string): Promise<UserDetailDto | null> {
+        let url_ = this.baseUrl + "/api/Admin/users/{userId}/detail";
+        if (userId === undefined || userId === null)
+            throw new globalThis.Error("The parameter 'userId' must be defined.");
+        url_ = url_.replace("{userId}", encodeURIComponent("" + userId));
+        url_ = url_.replace(/[?&]$/, "");
+
+        let options_: RequestInit = {
+            method: "GET",
+            headers: {
+                "Accept": "application/json"
+            }
+        };
+
+        return this.transformOptions(options_).then(transformedOptions_ => {
+            return this.http.fetch(url_, transformedOptions_);
+        }).then((_response: Response) => {
+            return this.transformResult(url_, _response, (_response: Response) => this.processAdmin_GetUserDetail(_response));
+        });
+    }
+
+    protected processAdmin_GetUserDetail(response: Response): Promise<UserDetailDto | null> {
+        const status = response.status;
+        let _headers: any = {}; if (response.headers && response.headers.forEach) { response.headers.forEach((v: any, k: any) => _headers[k] = v); };
+        if (status === 200) {
+            return response.text().then((_responseText) => {
+            let result200: any = null;
+            let resultData200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
+            result200 = resultData200 ? UserDetailDto.fromJS(resultData200) : null as any;
+            return result200;
+            });
+        } else if (status === 404) {
+            return response.text().then((_responseText) => {
+            return throwException("A server side error occurred.", status, _responseText, _headers);
+            });
+        } else if (status !== 200 && status !== 204) {
+            return response.text().then((_responseText) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            });
+        }
+        return Promise.resolve<UserDetailDto | null>(null as any);
+    }
+
+    admin_SetUserLanguage(userId: string, dto: SetUserLanguageDto): Promise<void> {
+        let url_ = this.baseUrl + "/api/Admin/users/{userId}/language";
+        if (userId === undefined || userId === null)
+            throw new globalThis.Error("The parameter 'userId' must be defined.");
+        url_ = url_.replace("{userId}", encodeURIComponent("" + userId));
+        url_ = url_.replace(/[?&]$/, "");
+
+        const content_ = JSON.stringify(dto);
+
+        let options_: RequestInit = {
+            body: content_,
+            method: "PUT",
+            headers: {
+                "Content-Type": "application/json",
+            }
+        };
+
+        return this.transformOptions(options_).then(transformedOptions_ => {
+            return this.http.fetch(url_, transformedOptions_);
+        }).then((_response: Response) => {
+            return this.transformResult(url_, _response, (_response: Response) => this.processAdmin_SetUserLanguage(_response));
+        });
+    }
+
+    protected processAdmin_SetUserLanguage(response: Response): Promise<void> {
+        const status = response.status;
+        let _headers: any = {}; if (response.headers && response.headers.forEach) { response.headers.forEach((v: any, k: any) => _headers[k] = v); };
+        if (status === 200) {
+            return response.text().then((_responseText) => {
+            return;
+            });
+        } else if (status === 400) {
+            return response.text().then((_responseText) => {
+            let result400: any = null;
+            let resultData400 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
+                result400 = resultData400 !== undefined ? resultData400 : null as any;
+    
+            return throwException("A server side error occurred.", status, _responseText, _headers, result400);
+            });
+        } else if (status === 404) {
+            return response.text().then((_responseText) => {
+            return throwException("A server side error occurred.", status, _responseText, _headers);
+            });
+        } else if (status !== 200 && status !== 204) {
+            return response.text().then((_responseText) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            });
+        }
+        return Promise.resolve<void>(null as any);
+    }
+
+    admin_GetUserAuthorizations(userId: string): Promise<UserAuthorizationDto[] | null> {
+        let url_ = this.baseUrl + "/api/Admin/users/{userId}/authorizations";
+        if (userId === undefined || userId === null)
+            throw new globalThis.Error("The parameter 'userId' must be defined.");
+        url_ = url_.replace("{userId}", encodeURIComponent("" + userId));
+        url_ = url_.replace(/[?&]$/, "");
+
+        let options_: RequestInit = {
+            method: "GET",
+            headers: {
+                "Accept": "application/json"
+            }
+        };
+
+        return this.transformOptions(options_).then(transformedOptions_ => {
+            return this.http.fetch(url_, transformedOptions_);
+        }).then((_response: Response) => {
+            return this.transformResult(url_, _response, (_response: Response) => this.processAdmin_GetUserAuthorizations(_response));
+        });
+    }
+
+    protected processAdmin_GetUserAuthorizations(response: Response): Promise<UserAuthorizationDto[] | null> {
+        const status = response.status;
+        let _headers: any = {}; if (response.headers && response.headers.forEach) { response.headers.forEach((v: any, k: any) => _headers[k] = v); };
+        if (status === 200) {
+            return response.text().then((_responseText) => {
+            let result200: any = null;
+            let resultData200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
+            if (Array.isArray(resultData200)) {
+                result200 = [] as any;
+                for (let item of resultData200)
+                    result200!.push(UserAuthorizationDto.fromJS(item));
+            }
+            else {
+                result200 = null as any;
+            }
+            return result200;
+            });
+        } else if (status === 404) {
+            return response.text().then((_responseText) => {
+            return throwException("A server side error occurred.", status, _responseText, _headers);
+            });
+        } else if (status !== 200 && status !== 204) {
+            return response.text().then((_responseText) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            });
+        }
+        return Promise.resolve<UserAuthorizationDto[] | null>(null as any);
+    }
+
+    admin_RevokeUserAuthorization(userId: string, authorizationId: string): Promise<void> {
+        let url_ = this.baseUrl + "/api/Admin/users/{userId}/authorizations/{authorizationId}";
+        if (userId === undefined || userId === null)
+            throw new globalThis.Error("The parameter 'userId' must be defined.");
+        url_ = url_.replace("{userId}", encodeURIComponent("" + userId));
+        if (authorizationId === undefined || authorizationId === null)
+            throw new globalThis.Error("The parameter 'authorizationId' must be defined.");
+        url_ = url_.replace("{authorizationId}", encodeURIComponent("" + authorizationId));
+        url_ = url_.replace(/[?&]$/, "");
+
+        let options_: RequestInit = {
+            method: "DELETE",
+            headers: {
+            }
+        };
+
+        return this.transformOptions(options_).then(transformedOptions_ => {
+            return this.http.fetch(url_, transformedOptions_);
+        }).then((_response: Response) => {
+            return this.transformResult(url_, _response, (_response: Response) => this.processAdmin_RevokeUserAuthorization(_response));
+        });
+    }
+
+    protected processAdmin_RevokeUserAuthorization(response: Response): Promise<void> {
+        const status = response.status;
+        let _headers: any = {}; if (response.headers && response.headers.forEach) { response.headers.forEach((v: any, k: any) => _headers[k] = v); };
+        if (status === 200) {
+            return response.text().then((_responseText) => {
+            return;
+            });
+        } else if (status === 404) {
+            return response.text().then((_responseText) => {
+            return throwException("A server side error occurred.", status, _responseText, _headers);
+            });
+        } else if (status !== 200 && status !== 204) {
+            return response.text().then((_responseText) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            });
+        }
+        return Promise.resolve<void>(null as any);
+    }
+
+    admin_RevokeUserSessions(userId: string): Promise<RevokeSessionsResultDto | null> {
+        let url_ = this.baseUrl + "/api/Admin/users/{userId}/sessions/revoke";
+        if (userId === undefined || userId === null)
+            throw new globalThis.Error("The parameter 'userId' must be defined.");
+        url_ = url_.replace("{userId}", encodeURIComponent("" + userId));
+        url_ = url_.replace(/[?&]$/, "");
+
+        let options_: RequestInit = {
+            method: "POST",
+            headers: {
+                "Accept": "application/json"
+            }
+        };
+
+        return this.transformOptions(options_).then(transformedOptions_ => {
+            return this.http.fetch(url_, transformedOptions_);
+        }).then((_response: Response) => {
+            return this.transformResult(url_, _response, (_response: Response) => this.processAdmin_RevokeUserSessions(_response));
+        });
+    }
+
+    protected processAdmin_RevokeUserSessions(response: Response): Promise<RevokeSessionsResultDto | null> {
+        const status = response.status;
+        let _headers: any = {}; if (response.headers && response.headers.forEach) { response.headers.forEach((v: any, k: any) => _headers[k] = v); };
+        if (status === 200) {
+            return response.text().then((_responseText) => {
+            let result200: any = null;
+            let resultData200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
+            result200 = resultData200 ? RevokeSessionsResultDto.fromJS(resultData200) : null as any;
+            return result200;
+            });
+        } else if (status === 404) {
+            return response.text().then((_responseText) => {
+            return throwException("A server side error occurred.", status, _responseText, _headers);
+            });
+        } else if (status !== 200 && status !== 204) {
+            return response.text().then((_responseText) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            });
+        }
+        return Promise.resolve<RevokeSessionsResultDto | null>(null as any);
+    }
+
+    admin_RemoveUserPasskey(userId: string, passkeyId: string): Promise<void> {
+        let url_ = this.baseUrl + "/api/Admin/users/{userId}/passkeys/{passkeyId}";
+        if (userId === undefined || userId === null)
+            throw new globalThis.Error("The parameter 'userId' must be defined.");
+        url_ = url_.replace("{userId}", encodeURIComponent("" + userId));
+        if (passkeyId === undefined || passkeyId === null)
+            throw new globalThis.Error("The parameter 'passkeyId' must be defined.");
+        url_ = url_.replace("{passkeyId}", encodeURIComponent("" + passkeyId));
+        url_ = url_.replace(/[?&]$/, "");
+
+        let options_: RequestInit = {
+            method: "DELETE",
+            headers: {
+            }
+        };
+
+        return this.transformOptions(options_).then(transformedOptions_ => {
+            return this.http.fetch(url_, transformedOptions_);
+        }).then((_response: Response) => {
+            return this.transformResult(url_, _response, (_response: Response) => this.processAdmin_RemoveUserPasskey(_response));
+        });
+    }
+
+    protected processAdmin_RemoveUserPasskey(response: Response): Promise<void> {
+        const status = response.status;
+        let _headers: any = {}; if (response.headers && response.headers.forEach) { response.headers.forEach((v: any, k: any) => _headers[k] = v); };
+        if (status === 200) {
+            return response.text().then((_responseText) => {
+            return;
+            });
+        } else if (status === 404) {
+            return response.text().then((_responseText) => {
+            return throwException("A server side error occurred.", status, _responseText, _headers);
+            });
+        } else if (status !== 200 && status !== 204) {
+            return response.text().then((_responseText) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            });
+        }
+        return Promise.resolve<void>(null as any);
+    }
+
+    admin_BulkDeleteUsers(dto: BulkUsersDto): Promise<BulkUserResultDto[] | null> {
+        let url_ = this.baseUrl + "/api/Admin/users/bulk/delete";
+        url_ = url_.replace(/[?&]$/, "");
+
+        const content_ = JSON.stringify(dto);
+
+        let options_: RequestInit = {
+            body: content_,
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json",
+                "Accept": "application/json"
+            }
+        };
+
+        return this.transformOptions(options_).then(transformedOptions_ => {
+            return this.http.fetch(url_, transformedOptions_);
+        }).then((_response: Response) => {
+            return this.transformResult(url_, _response, (_response: Response) => this.processAdmin_BulkDeleteUsers(_response));
+        });
+    }
+
+    protected processAdmin_BulkDeleteUsers(response: Response): Promise<BulkUserResultDto[] | null> {
+        const status = response.status;
+        let _headers: any = {}; if (response.headers && response.headers.forEach) { response.headers.forEach((v: any, k: any) => _headers[k] = v); };
+        if (status === 200) {
+            return response.text().then((_responseText) => {
+            let result200: any = null;
+            let resultData200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
+            if (Array.isArray(resultData200)) {
+                result200 = [] as any;
+                for (let item of resultData200)
+                    result200!.push(BulkUserResultDto.fromJS(item));
+            }
+            else {
+                result200 = null as any;
+            }
+            return result200;
+            });
+        } else if (status === 400) {
+            return response.text().then((_responseText) => {
+            let result400: any = null;
+            let resultData400 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
+                result400 = resultData400 !== undefined ? resultData400 : null as any;
+    
+            return throwException("A server side error occurred.", status, _responseText, _headers, result400);
+            });
+        } else if (status !== 200 && status !== 204) {
+            return response.text().then((_responseText) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            });
+        }
+        return Promise.resolve<BulkUserResultDto[] | null>(null as any);
     }
 
     admin_SearchAuditLogs(filter: AuditLogFilter): Promise<ResultPageOfAuditLogEntryDto | null> {
@@ -6531,6 +6904,266 @@ export class RoleTwoFactorDto implements IRoleTwoFactorDto {
 
 export interface IRoleTwoFactorDto {
     required?: boolean;
+}
+
+export class UserDetailDto implements IUserDetailDto {
+    user!: UserDto;
+    createdAt?: Date | undefined;
+    lastSignInAt?: Date | undefined;
+    lastSignInIp?: string | undefined;
+    lockoutEnd?: Date | undefined;
+    accessFailedCount?: number;
+    deactivatedAt?: Date | undefined;
+    hasPassword?: boolean;
+    configManaged?: boolean;
+    isCurrentUser?: boolean;
+    twoFactorRequired?: boolean;
+    twoFactor!: TwoFactorStatusDto;
+    passkeys?: PasskeyDto[];
+    languages?: string[];
+
+    constructor(data?: IUserDetailDto) {
+        if (data) {
+            for (var property in data) {
+                if (data.hasOwnProperty(property))
+                    (this as any)[property] = (data as any)[property];
+            }
+        }
+        if (!data) {
+            this.user = new UserDto();
+            this.twoFactor = new TwoFactorStatusDto();
+        }
+    }
+
+    init(_data?: any) {
+        if (_data) {
+            this.user = _data["user"] ? UserDto.fromJS(_data["user"]) : new UserDto();
+            this.createdAt = _data["createdAt"] ? new Date(_data["createdAt"].toString()) : undefined as any;
+            this.lastSignInAt = _data["lastSignInAt"] ? new Date(_data["lastSignInAt"].toString()) : undefined as any;
+            this.lastSignInIp = _data["lastSignInIp"];
+            this.lockoutEnd = _data["lockoutEnd"] ? new Date(_data["lockoutEnd"].toString()) : undefined as any;
+            this.accessFailedCount = _data["accessFailedCount"];
+            this.deactivatedAt = _data["deactivatedAt"] ? new Date(_data["deactivatedAt"].toString()) : undefined as any;
+            this.hasPassword = _data["hasPassword"];
+            this.configManaged = _data["configManaged"];
+            this.isCurrentUser = _data["isCurrentUser"];
+            this.twoFactorRequired = _data["twoFactorRequired"];
+            this.twoFactor = _data["twoFactor"] ? TwoFactorStatusDto.fromJS(_data["twoFactor"]) : new TwoFactorStatusDto();
+            if (Array.isArray(_data["passkeys"])) {
+                this.passkeys = [] as any;
+                for (let item of _data["passkeys"])
+                    this.passkeys!.push(PasskeyDto.fromJS(item));
+            }
+            if (Array.isArray(_data["languages"])) {
+                this.languages = [] as any;
+                for (let item of _data["languages"])
+                    this.languages!.push(item);
+            }
+        }
+    }
+
+    static fromJS(data: any): UserDetailDto {
+        data = typeof data === 'object' ? data : {};
+        let result = new UserDetailDto();
+        result.init(data);
+        return result;
+    }
+
+    toJSON(data?: any) {
+        data = typeof data === 'object' ? data : {};
+        data["user"] = this.user ? this.user.toJSON() : undefined as any;
+        data["createdAt"] = this.createdAt ? this.createdAt.toISOString() : undefined as any;
+        data["lastSignInAt"] = this.lastSignInAt ? this.lastSignInAt.toISOString() : undefined as any;
+        data["lastSignInIp"] = this.lastSignInIp;
+        data["lockoutEnd"] = this.lockoutEnd ? this.lockoutEnd.toISOString() : undefined as any;
+        data["accessFailedCount"] = this.accessFailedCount;
+        data["deactivatedAt"] = this.deactivatedAt ? this.deactivatedAt.toISOString() : undefined as any;
+        data["hasPassword"] = this.hasPassword;
+        data["configManaged"] = this.configManaged;
+        data["isCurrentUser"] = this.isCurrentUser;
+        data["twoFactorRequired"] = this.twoFactorRequired;
+        data["twoFactor"] = this.twoFactor ? this.twoFactor.toJSON() : undefined as any;
+        if (Array.isArray(this.passkeys)) {
+            data["passkeys"] = [];
+            for (let item of this.passkeys)
+                data["passkeys"].push(item ? item.toJSON() : undefined as any);
+        }
+        if (Array.isArray(this.languages)) {
+            data["languages"] = [];
+            for (let item of this.languages)
+                data["languages"].push(item);
+        }
+        return data;
+    }
+}
+
+export interface IUserDetailDto {
+    user: UserDto;
+    createdAt?: Date | undefined;
+    lastSignInAt?: Date | undefined;
+    lastSignInIp?: string | undefined;
+    lockoutEnd?: Date | undefined;
+    accessFailedCount?: number;
+    deactivatedAt?: Date | undefined;
+    hasPassword?: boolean;
+    configManaged?: boolean;
+    isCurrentUser?: boolean;
+    twoFactorRequired?: boolean;
+    twoFactor: TwoFactorStatusDto;
+    passkeys?: PasskeyDto[];
+    languages?: string[];
+}
+
+export class SetUserLanguageDto implements ISetUserLanguageDto {
+    language?: string | undefined;
+
+    constructor(data?: ISetUserLanguageDto) {
+        if (data) {
+            for (var property in data) {
+                if (data.hasOwnProperty(property))
+                    (this as any)[property] = (data as any)[property];
+            }
+        }
+    }
+
+    init(_data?: any) {
+        if (_data) {
+            this.language = _data["language"];
+        }
+    }
+
+    static fromJS(data: any): SetUserLanguageDto {
+        data = typeof data === 'object' ? data : {};
+        let result = new SetUserLanguageDto();
+        result.init(data);
+        return result;
+    }
+
+    toJSON(data?: any) {
+        data = typeof data === 'object' ? data : {};
+        data["language"] = this.language;
+        return data;
+    }
+}
+
+export interface ISetUserLanguageDto {
+    language?: string | undefined;
+}
+
+export class UserAuthorizationDto implements IUserAuthorizationDto {
+    id!: string;
+    applicationId?: string | undefined;
+    clientId?: string | undefined;
+    applicationName?: string | undefined;
+    scopes?: string[];
+    createdAt?: Date | undefined;
+    status?: string | undefined;
+    type?: string | undefined;
+    activeTokens?: number;
+
+    constructor(data?: IUserAuthorizationDto) {
+        if (data) {
+            for (var property in data) {
+                if (data.hasOwnProperty(property))
+                    (this as any)[property] = (data as any)[property];
+            }
+        }
+    }
+
+    init(_data?: any) {
+        if (_data) {
+            this.id = _data["id"];
+            this.applicationId = _data["applicationId"];
+            this.clientId = _data["clientId"];
+            this.applicationName = _data["applicationName"];
+            if (Array.isArray(_data["scopes"])) {
+                this.scopes = [] as any;
+                for (let item of _data["scopes"])
+                    this.scopes!.push(item);
+            }
+            this.createdAt = _data["createdAt"] ? new Date(_data["createdAt"].toString()) : undefined as any;
+            this.status = _data["status"];
+            this.type = _data["type"];
+            this.activeTokens = _data["activeTokens"];
+        }
+    }
+
+    static fromJS(data: any): UserAuthorizationDto {
+        data = typeof data === 'object' ? data : {};
+        let result = new UserAuthorizationDto();
+        result.init(data);
+        return result;
+    }
+
+    toJSON(data?: any) {
+        data = typeof data === 'object' ? data : {};
+        data["id"] = this.id;
+        data["applicationId"] = this.applicationId;
+        data["clientId"] = this.clientId;
+        data["applicationName"] = this.applicationName;
+        if (Array.isArray(this.scopes)) {
+            data["scopes"] = [];
+            for (let item of this.scopes)
+                data["scopes"].push(item);
+        }
+        data["createdAt"] = this.createdAt ? this.createdAt.toISOString() : undefined as any;
+        data["status"] = this.status;
+        data["type"] = this.type;
+        data["activeTokens"] = this.activeTokens;
+        return data;
+    }
+}
+
+export interface IUserAuthorizationDto {
+    id: string;
+    applicationId?: string | undefined;
+    clientId?: string | undefined;
+    applicationName?: string | undefined;
+    scopes?: string[];
+    createdAt?: Date | undefined;
+    status?: string | undefined;
+    type?: string | undefined;
+    activeTokens?: number;
+}
+
+export class RevokeSessionsResultDto implements IRevokeSessionsResultDto {
+    tokens?: number;
+    authorizations?: number;
+
+    constructor(data?: IRevokeSessionsResultDto) {
+        if (data) {
+            for (var property in data) {
+                if (data.hasOwnProperty(property))
+                    (this as any)[property] = (data as any)[property];
+            }
+        }
+    }
+
+    init(_data?: any) {
+        if (_data) {
+            this.tokens = _data["tokens"];
+            this.authorizations = _data["authorizations"];
+        }
+    }
+
+    static fromJS(data: any): RevokeSessionsResultDto {
+        data = typeof data === 'object' ? data : {};
+        let result = new RevokeSessionsResultDto();
+        result.init(data);
+        return result;
+    }
+
+    toJSON(data?: any) {
+        data = typeof data === 'object' ? data : {};
+        data["tokens"] = this.tokens;
+        data["authorizations"] = this.authorizations;
+        return data;
+    }
+}
+
+export interface IRevokeSessionsResultDto {
+    tokens?: number;
+    authorizations?: number;
 }
 
 export class ResultPageOfAuditLogEntryDto implements IResultPageOfAuditLogEntryDto {

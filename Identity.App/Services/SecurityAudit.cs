@@ -47,6 +47,9 @@ public enum SecurityEvent
     UserUnlocked = 1314,
     RoleTwoFactorChanged = 1315,
     SettingsUpdated = 1316,
+    UserDeleted = 1317,
+    SessionsRevoked = 1318,
+    AuthorizationRevoked = 1319,
 
     // Mail and account recovery
     InviteSent = 1400,

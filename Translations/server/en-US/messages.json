@@ -17,6 +17,9 @@
   "bulk.too-many-users": "At most {0} users per request.",
   "deactivate.failed": "The user could not be deactivated.",
   "deactivate.own-account": "You can’t deactivate your own account.",
+  "delete.config-managed": "This user is managed by configuration and can’t be deleted here.",
+  "delete.failed": "The user could not be deleted.",
+  "delete.own-account": "You can’t delete your own account.",
   "invite.send-failed": "The invite could not be sent.",
   "language.unsupported": "The language \"{0}\" is not supported.",
   "password-reset.send-failed": "The password reset mail could not be sent.",
@@ -67,5 +70,6 @@
   "settings.security.range": "{0} must be between {1} and {2}.",
   "two-factor.required.disable": "Two-factor authentication is required for your account. Add a passkey before disabling it.",
   "two-factor.required.remove-passkey": "Two-factor authentication is required for your account. Enable an authenticator app or add another passkey first.",
-  "user.deactivated": "The user is deactivated."
+  "user.deactivated": "The user is deactivated.",
+  "user.update-failed": "The user could not be saved."
 }

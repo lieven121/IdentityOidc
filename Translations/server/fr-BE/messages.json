@@ -17,6 +17,9 @@
   "bulk.too-many-users": "{0} utilisateurs maximum par requête.",
   "deactivate.failed": "L’utilisateur n’a pas pu être désactivé.",
   "deactivate.own-account": "Vous ne pouvez pas désactiver votre propre compte.",
+  "delete.config-managed": "Cet utilisateur est géré par la configuration et ne peut pas être supprimé ici.",
+  "delete.failed": "L’utilisateur n’a pas pu être supprimé.",
+  "delete.own-account": "Vous ne pouvez pas supprimer votre propre compte.",
   "invite.send-failed": "L’invitation n’a pas pu être envoyée.",
   "language.unsupported": "La langue « {0} » n’est pas prise en charge.",
   "password-reset.send-failed": "L’e-mail de réinitialisation du mot de passe n’a pas pu être envoyé.",
@@ -67,5 +70,6 @@
   "settings.security.range": "{0} doit être compris entre {1} et {2}.",
   "two-factor.required.disable": "La vérification en deux étapes est obligatoire pour votre compte. Ajoutez une clé d’accès avant de la désactiver.",
   "two-factor.required.remove-passkey": "La vérification en deux étapes est obligatoire pour votre compte. Activez d’abord une application d’authentification ou ajoutez une autre clé d’accès.",
-  "user.deactivated": "L’utilisateur est désactivé."
+  "user.deactivated": "L’utilisateur est désactivé.",
+  "user.update-failed": "L’utilisateur n’a pas pu être enregistré."
 }
