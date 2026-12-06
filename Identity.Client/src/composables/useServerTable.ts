@@ -27,6 +27,8 @@ export interface ServerTableOptions {
   rowsPerPageOptions?: number[]
   /** Other filters: a change reloads from the first page (watched deeply). */
   filters?: WatchSource | WatchSource[]
+  /** The search text to start with (e.g. from the route query). */
+  initialSearch?: string
   /** Debounce of the search text, in ms. */
   debounce?: number
   /** Load on mount (default true). */
@@ -47,7 +49,7 @@ export function useServerTable<T>(
   const items = ref<T[]>([]) as Ref<T[]>
   const totalRecords = ref(0)
   const isLoading = ref(false)
-  const search = ref('')
+  const search = ref(options.initialSearch ?? '')
   const page = ref(0)
   const rows = ref(options.rows ?? 10)
   const sortField = ref(options.sortField)

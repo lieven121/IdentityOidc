@@ -20,6 +20,7 @@ const { t } = useTranslation('admin-users')
 const toast = useToast()
 const { confirm } = useConfirmDialog()
 const adminClient = new AdminClient()
+const route = useRoute()
 
 const notify = (
   severity: 'success' | 'info' | 'warn' | 'error',
@@ -62,6 +63,8 @@ const table = useServerTable<UserDto>(
     ),
   {
     sortField: 'email',
+    // ?search= links here from other admin pages (e.g. the audit log).
+    initialSearch: typeof route.query.search === 'string' ? route.query.search : '',
     filters: [roleFilter, statusFilter],
     onError: () => notify('error', t('toast.load-failed')),
   },

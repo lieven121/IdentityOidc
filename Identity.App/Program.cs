@@ -30,6 +30,7 @@ builder.Services
 
 builder
     .ConfigureDataProtection()
+    .ConfigureInMemoryLogging()
     .ConfigureIdentity()
     .ConfigureOpenIddict()
     .ConfigureCors()

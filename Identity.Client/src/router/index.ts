@@ -100,6 +100,24 @@ const router = createRouter({
           component: () => import('../components/Admin/ApplicationsManagement.vue'),
           meta: { titleKey: 'admin:nav.applications' },
         },
+        {
+          path: 'logs/sign-ins',
+          name: RouteNames.AdminSignInLogs,
+          component: () => import('../components/Admin/Logs/SignInLogs.vue'),
+          meta: { titleKey: 'admin:nav.sign-in-logs' },
+        },
+        {
+          path: 'logs/audit',
+          name: RouteNames.AdminAuditLogs,
+          component: () => import('../components/Admin/Logs/AuditLogs.vue'),
+          meta: { titleKey: 'admin:nav.audit-logs' },
+        },
+        {
+          path: 'logs/app',
+          name: RouteNames.AdminAppLogs,
+          component: () => import('../components/Admin/Logs/AppLogs.vue'),
+          meta: { titleKey: 'admin:nav.app-logs' },
+        },
       ],
     },
     // Sign-in to an application refused (OpenIdConnectEndpoints.cs redirects here).

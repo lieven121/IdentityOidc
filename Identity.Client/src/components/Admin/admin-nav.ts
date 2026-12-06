@@ -51,7 +51,23 @@ export const adminNav: AdminNavGroup[] = [
     id: 'monitoring',
     labelKey: 'nav.group.monitoring',
     icon: 'fa-duotone fa-chart-line',
-    items: [],
+    items: [
+      {
+        routeName: RouteNames.AdminSignInLogs,
+        labelKey: 'nav.sign-in-logs',
+        icon: 'fa-duotone fa-right-to-bracket',
+      },
+      {
+        routeName: RouteNames.AdminAuditLogs,
+        labelKey: 'nav.audit-logs',
+        icon: 'fa-duotone fa-clipboard-list',
+      },
+      {
+        routeName: RouteNames.AdminAppLogs,
+        labelKey: 'nav.app-logs',
+        icon: 'fa-duotone fa-file-lines',
+      },
+    ],
   },
   {
     id: 'settings',

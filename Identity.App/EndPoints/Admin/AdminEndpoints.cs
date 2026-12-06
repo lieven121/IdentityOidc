@@ -137,6 +137,11 @@ public static class AdminEndpoints
         group.MapPost("users/email/{email}/2fa/reset", ResetUser2faByEmailHandler)
             .WithName("Admin/ResetUser2faByEmail");
 
+        // Admin center: logs (AdminLogsEndpoints) and settings (AdminSettingsEndpoints).
+        group
+            .MapAdminLogsEndpoints()
+            .MapAdminSettingsEndpoints();
+
         return app;
     }
 

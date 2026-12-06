@@ -2668,6 +2668,347 @@ export class AdminClient extends ClientBase {
         }
         return Promise.resolve<void>(null as any);
     }
+
+    admin_SearchAuditLogs(filter: AuditLogFilter): Promise<ResultPageOfAuditLogEntryDto | null> {
+        let url_ = this.baseUrl + "/api/Admin/logs/audit/search";
+        url_ = url_.replace(/[?&]$/, "");
+
+        const content_ = JSON.stringify(filter);
+
+        let options_: RequestInit = {
+            body: content_,
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json",
+                "Accept": "application/json"
+            }
+        };
+
+        return this.transformOptions(options_).then(transformedOptions_ => {
+            return this.http.fetch(url_, transformedOptions_);
+        }).then((_response: Response) => {
+            return this.transformResult(url_, _response, (_response: Response) => this.processAdmin_SearchAuditLogs(_response));
+        });
+    }
+
+    protected processAdmin_SearchAuditLogs(response: Response): Promise<ResultPageOfAuditLogEntryDto | null> {
+        const status = response.status;
+        let _headers: any = {}; if (response.headers && response.headers.forEach) { response.headers.forEach((v: any, k: any) => _headers[k] = v); };
+        if (status === 200) {
+            return response.text().then((_responseText) => {
+            let result200: any = null;
+            let resultData200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
+            result200 = resultData200 ? ResultPageOfAuditLogEntryDto.fromJS(resultData200) : null as any;
+            return result200;
+            });
+        } else if (status !== 200 && status !== 204) {
+            return response.text().then((_responseText) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            });
+        }
+        return Promise.resolve<ResultPageOfAuditLogEntryDto | null>(null as any);
+    }
+
+    admin_ExportAuditLogs(from?: Date | null | undefined, to?: Date | null | undefined, categories?: AuditCategory[] | null | undefined, events?: string[] | null | undefined, success?: boolean | null | undefined, userId?: string | null | undefined, user?: string | null | undefined, clientId?: string | null | undefined, ipAddress?: string | null | undefined, search?: string | null | undefined, page?: number | null | undefined, pageSize?: number | null | undefined, sortBy?: AuditLogSortField | null | undefined, sortDescending?: boolean | null | undefined): Promise<void> {
+        let url_ = this.baseUrl + "/api/Admin/logs/audit/export?";
+        if (from !== undefined && from !== null)
+            url_ += "From=" + encodeURIComponent(from ? "" + from.toISOString() : "") + "&";
+        if (to !== undefined && to !== null)
+            url_ += "To=" + encodeURIComponent(to ? "" + to.toISOString() : "") + "&";
+        if (categories !== undefined && categories !== null)
+            categories && categories.forEach(item => { url_ += "Categories=" + encodeURIComponent("" + item) + "&"; });
+        if (events !== undefined && events !== null)
+            events && events.forEach(item => { url_ += "Events=" + encodeURIComponent("" + item) + "&"; });
+        if (success !== undefined && success !== null)
+            url_ += "Success=" + encodeURIComponent("" + success) + "&";
+        if (userId !== undefined && userId !== null)
+            url_ += "UserId=" + encodeURIComponent("" + userId) + "&";
+        if (user !== undefined && user !== null)
+            url_ += "User=" + encodeURIComponent("" + user) + "&";
+        if (clientId !== undefined && clientId !== null)
+            url_ += "ClientId=" + encodeURIComponent("" + clientId) + "&";
+        if (ipAddress !== undefined && ipAddress !== null)
+            url_ += "IpAddress=" + encodeURIComponent("" + ipAddress) + "&";
+        if (search !== undefined && search !== null)
+            url_ += "Search=" + encodeURIComponent("" + search) + "&";
+        if (page !== undefined && page !== null)
+            url_ += "Page=" + encodeURIComponent("" + page) + "&";
+        if (pageSize !== undefined && pageSize !== null)
+            url_ += "PageSize=" + encodeURIComponent("" + pageSize) + "&";
+        if (sortBy !== undefined && sortBy !== null)
+            url_ += "SortBy=" + encodeURIComponent("" + sortBy) + "&";
+        if (sortDescending !== undefined && sortDescending !== null)
+            url_ += "SortDescending=" + encodeURIComponent("" + sortDescending) + "&";
+        url_ = url_.replace(/[?&]$/, "");
+
+        let options_: RequestInit = {
+            method: "GET",
+            headers: {
+            }
+        };
+
+        return this.transformOptions(options_).then(transformedOptions_ => {
+            return this.http.fetch(url_, transformedOptions_);
+        }).then((_response: Response) => {
+            return this.transformResult(url_, _response, (_response: Response) => this.processAdmin_ExportAuditLogs(_response));
+        });
+    }
+
+    protected processAdmin_ExportAuditLogs(response: Response): Promise<void> {
+        const status = response.status;
+        let _headers: any = {}; if (response.headers && response.headers.forEach) { response.headers.forEach((v: any, k: any) => _headers[k] = v); };
+        if (status === 200) {
+            return response.text().then((_responseText) => {
+            return;
+            });
+        } else if (status !== 200 && status !== 204) {
+            return response.text().then((_responseText) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            });
+        }
+        return Promise.resolve<void>(null as any);
+    }
+
+    admin_GetAuditEvents(): Promise<AuditEventInfo[] | null> {
+        let url_ = this.baseUrl + "/api/Admin/logs/audit/events";
+        url_ = url_.replace(/[?&]$/, "");
+
+        let options_: RequestInit = {
+            method: "GET",
+            headers: {
+                "Accept": "application/json"
+            }
+        };
+
+        return this.transformOptions(options_).then(transformedOptions_ => {
+            return this.http.fetch(url_, transformedOptions_);
+        }).then((_response: Response) => {
+            return this.transformResult(url_, _response, (_response: Response) => this.processAdmin_GetAuditEvents(_response));
+        });
+    }
+
+    protected processAdmin_GetAuditEvents(response: Response): Promise<AuditEventInfo[] | null> {
+        const status = response.status;
+        let _headers: any = {}; if (response.headers && response.headers.forEach) { response.headers.forEach((v: any, k: any) => _headers[k] = v); };
+        if (status === 200) {
+            return response.text().then((_responseText) => {
+            let result200: any = null;
+            let resultData200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
+            if (Array.isArray(resultData200)) {
+                result200 = [] as any;
+                for (let item of resultData200)
+                    result200!.push(AuditEventInfo.fromJS(item));
+            }
+            else {
+                result200 = null as any;
+            }
+            return result200;
+            });
+        } else if (status !== 200 && status !== 204) {
+            return response.text().then((_responseText) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            });
+        }
+        return Promise.resolve<AuditEventInfo[] | null>(null as any);
+    }
+
+    admin_SearchAppLogs(filter: AppLogFilter): Promise<ResultPageOfAppLogEntryDto | null> {
+        let url_ = this.baseUrl + "/api/Admin/logs/app/search";
+        url_ = url_.replace(/[?&]$/, "");
+
+        const content_ = JSON.stringify(filter);
+
+        let options_: RequestInit = {
+            body: content_,
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json",
+                "Accept": "application/json"
+            }
+        };
+
+        return this.transformOptions(options_).then(transformedOptions_ => {
+            return this.http.fetch(url_, transformedOptions_);
+        }).then((_response: Response) => {
+            return this.transformResult(url_, _response, (_response: Response) => this.processAdmin_SearchAppLogs(_response));
+        });
+    }
+
+    protected processAdmin_SearchAppLogs(response: Response): Promise<ResultPageOfAppLogEntryDto | null> {
+        const status = response.status;
+        let _headers: any = {}; if (response.headers && response.headers.forEach) { response.headers.forEach((v: any, k: any) => _headers[k] = v); };
+        if (status === 200) {
+            return response.text().then((_responseText) => {
+            let result200: any = null;
+            let resultData200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
+            result200 = resultData200 ? ResultPageOfAppLogEntryDto.fromJS(resultData200) : null as any;
+            return result200;
+            });
+        } else if (status !== 200 && status !== 204) {
+            return response.text().then((_responseText) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            });
+        }
+        return Promise.resolve<ResultPageOfAppLogEntryDto | null>(null as any);
+    }
+
+    admin_ExportAppLogs(minLevel?: LogLevel | null | undefined, category?: string | null | undefined, search?: string | null | undefined, page?: number | null | undefined, pageSize?: number | null | undefined): Promise<void> {
+        let url_ = this.baseUrl + "/api/Admin/logs/app/export?";
+        if (minLevel !== undefined && minLevel !== null)
+            url_ += "MinLevel=" + encodeURIComponent("" + minLevel) + "&";
+        if (category !== undefined && category !== null)
+            url_ += "Category=" + encodeURIComponent("" + category) + "&";
+        if (search !== undefined && search !== null)
+            url_ += "Search=" + encodeURIComponent("" + search) + "&";
+        if (page !== undefined && page !== null)
+            url_ += "Page=" + encodeURIComponent("" + page) + "&";
+        if (pageSize !== undefined && pageSize !== null)
+            url_ += "PageSize=" + encodeURIComponent("" + pageSize) + "&";
+        url_ = url_.replace(/[?&]$/, "");
+
+        let options_: RequestInit = {
+            method: "GET",
+            headers: {
+            }
+        };
+
+        return this.transformOptions(options_).then(transformedOptions_ => {
+            return this.http.fetch(url_, transformedOptions_);
+        }).then((_response: Response) => {
+            return this.transformResult(url_, _response, (_response: Response) => this.processAdmin_ExportAppLogs(_response));
+        });
+    }
+
+    protected processAdmin_ExportAppLogs(response: Response): Promise<void> {
+        const status = response.status;
+        let _headers: any = {}; if (response.headers && response.headers.forEach) { response.headers.forEach((v: any, k: any) => _headers[k] = v); };
+        if (status === 200) {
+            return response.text().then((_responseText) => {
+            return;
+            });
+        } else if (status !== 200 && status !== 204) {
+            return response.text().then((_responseText) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            });
+        }
+        return Promise.resolve<void>(null as any);
+    }
+
+    admin_ClearAppLogs(): Promise<void> {
+        let url_ = this.baseUrl + "/api/Admin/logs/app";
+        url_ = url_.replace(/[?&]$/, "");
+
+        let options_: RequestInit = {
+            method: "DELETE",
+            headers: {
+            }
+        };
+
+        return this.transformOptions(options_).then(transformedOptions_ => {
+            return this.http.fetch(url_, transformedOptions_);
+        }).then((_response: Response) => {
+            return this.transformResult(url_, _response, (_response: Response) => this.processAdmin_ClearAppLogs(_response));
+        });
+    }
+
+    protected processAdmin_ClearAppLogs(response: Response): Promise<void> {
+        const status = response.status;
+        let _headers: any = {}; if (response.headers && response.headers.forEach) { response.headers.forEach((v: any, k: any) => _headers[k] = v); };
+        if (status === 200) {
+            return response.text().then((_responseText) => {
+            return;
+            });
+        } else if (status !== 200 && status !== 204) {
+            return response.text().then((_responseText) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            });
+        }
+        return Promise.resolve<void>(null as any);
+    }
+
+    admin_GetLogSettings(): Promise<LogSettingsDto | null> {
+        let url_ = this.baseUrl + "/api/Admin/settings/logs";
+        url_ = url_.replace(/[?&]$/, "");
+
+        let options_: RequestInit = {
+            method: "GET",
+            headers: {
+                "Accept": "application/json"
+            }
+        };
+
+        return this.transformOptions(options_).then(transformedOptions_ => {
+            return this.http.fetch(url_, transformedOptions_);
+        }).then((_response: Response) => {
+            return this.transformResult(url_, _response, (_response: Response) => this.processAdmin_GetLogSettings(_response));
+        });
+    }
+
+    protected processAdmin_GetLogSettings(response: Response): Promise<LogSettingsDto | null> {
+        const status = response.status;
+        let _headers: any = {}; if (response.headers && response.headers.forEach) { response.headers.forEach((v: any, k: any) => _headers[k] = v); };
+        if (status === 200) {
+            return response.text().then((_responseText) => {
+            let result200: any = null;
+            let resultData200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
+            result200 = resultData200 ? LogSettingsDto.fromJS(resultData200) : null as any;
+            return result200;
+            });
+        } else if (status !== 200 && status !== 204) {
+            return response.text().then((_responseText) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            });
+        }
+        return Promise.resolve<LogSettingsDto | null>(null as any);
+    }
+
+    admin_SaveLogSettings(dto: SaveLogSettingsDto): Promise<LogSettingsDto | null> {
+        let url_ = this.baseUrl + "/api/Admin/settings/logs";
+        url_ = url_.replace(/[?&]$/, "");
+
+        const content_ = JSON.stringify(dto);
+
+        let options_: RequestInit = {
+            body: content_,
+            method: "PUT",
+            headers: {
+                "Content-Type": "application/json",
+                "Accept": "application/json"
+            }
+        };
+
+        return this.transformOptions(options_).then(transformedOptions_ => {
+            return this.http.fetch(url_, transformedOptions_);
+        }).then((_response: Response) => {
+            return this.transformResult(url_, _response, (_response: Response) => this.processAdmin_SaveLogSettings(_response));
+        });
+    }
+
+    protected processAdmin_SaveLogSettings(response: Response): Promise<LogSettingsDto | null> {
+        const status = response.status;
+        let _headers: any = {}; if (response.headers && response.headers.forEach) { response.headers.forEach((v: any, k: any) => _headers[k] = v); };
+        if (status === 200) {
+            return response.text().then((_responseText) => {
+            let result200: any = null;
+            let resultData200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
+            result200 = resultData200 ? LogSettingsDto.fromJS(resultData200) : null as any;
+            return result200;
+            });
+        } else if (status === 400) {
+            return response.text().then((_responseText) => {
+            let result400: any = null;
+            let resultData400 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
+                result400 = resultData400 !== undefined ? resultData400 : null as any;
+    
+            return throwException("A server side error occurred.", status, _responseText, _headers, result400);
+            });
+        } else if (status !== 200 && status !== 204) {
+            return response.text().then((_responseText) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            });
+        }
+        return Promise.resolve<LogSettingsDto | null>(null as any);
+    }
 }
 
 export class ExternalClient extends ClientBase {
@@ -5484,6 +5825,587 @@ export class RoleTwoFactorDto implements IRoleTwoFactorDto {
 
 export interface IRoleTwoFactorDto {
     required?: boolean;
+}
+
+export class ResultPageOfAuditLogEntryDto implements IResultPageOfAuditLogEntryDto {
+    items?: AuditLogEntryDto[];
+    totalCount?: number;
+
+    constructor(data?: IResultPageOfAuditLogEntryDto) {
+        if (data) {
+            for (var property in data) {
+                if (data.hasOwnProperty(property))
+                    (this as any)[property] = (data as any)[property];
+            }
+        }
+    }
+
+    init(_data?: any) {
+        if (_data) {
+            if (Array.isArray(_data["items"])) {
+                this.items = [] as any;
+                for (let item of _data["items"])
+                    this.items!.push(AuditLogEntryDto.fromJS(item));
+            }
+            this.totalCount = _data["totalCount"];
+        }
+    }
+
+    static fromJS(data: any): ResultPageOfAuditLogEntryDto {
+        data = typeof data === 'object' ? data : {};
+        let result = new ResultPageOfAuditLogEntryDto();
+        result.init(data);
+        return result;
+    }
+
+    toJSON(data?: any) {
+        data = typeof data === 'object' ? data : {};
+        if (Array.isArray(this.items)) {
+            data["items"] = [];
+            for (let item of this.items)
+                data["items"].push(item ? item.toJSON() : undefined as any);
+        }
+        data["totalCount"] = this.totalCount;
+        return data;
+    }
+}
+
+export interface IResultPageOfAuditLogEntryDto {
+    items?: AuditLogEntryDto[];
+    totalCount?: number;
+}
+
+export class AuditLogEntryDto implements IAuditLogEntryDto {
+    id?: number;
+    timestamp?: Date;
+    eventId?: number;
+    eventName!: string;
+    category?: AuditCategory;
+    success?: boolean;
+    userId?: string | undefined;
+    userEmail?: string | undefined;
+    actorUserId?: string | undefined;
+    actorEmail?: string | undefined;
+    actorClientId?: string | undefined;
+    clientId?: string | undefined;
+    ipAddress?: string | undefined;
+    userAgent?: string | undefined;
+    detail?: string | undefined;
+
+    constructor(data?: IAuditLogEntryDto) {
+        if (data) {
+            for (var property in data) {
+                if (data.hasOwnProperty(property))
+                    (this as any)[property] = (data as any)[property];
+            }
+        }
+    }
+
+    init(_data?: any) {
+        if (_data) {
+            this.id = _data["id"];
+            this.timestamp = _data["timestamp"] ? new Date(_data["timestamp"].toString()) : undefined as any;
+            this.eventId = _data["eventId"];
+            this.eventName = _data["eventName"];
+            this.category = _data["category"];
+            this.success = _data["success"];
+            this.userId = _data["userId"];
+            this.userEmail = _data["userEmail"];
+            this.actorUserId = _data["actorUserId"];
+            this.actorEmail = _data["actorEmail"];
+            this.actorClientId = _data["actorClientId"];
+            this.clientId = _data["clientId"];
+            this.ipAddress = _data["ipAddress"];
+            this.userAgent = _data["userAgent"];
+            this.detail = _data["detail"];
+        }
+    }
+
+    static fromJS(data: any): AuditLogEntryDto {
+        data = typeof data === 'object' ? data : {};
+        let result = new AuditLogEntryDto();
+        result.init(data);
+        return result;
+    }
+
+    toJSON(data?: any) {
+        data = typeof data === 'object' ? data : {};
+        data["id"] = this.id;
+        data["timestamp"] = this.timestamp ? this.timestamp.toISOString() : undefined as any;
+        data["eventId"] = this.eventId;
+        data["eventName"] = this.eventName;
+        data["category"] = this.category;
+        data["success"] = this.success;
+        data["userId"] = this.userId;
+        data["userEmail"] = this.userEmail;
+        data["actorUserId"] = this.actorUserId;
+        data["actorEmail"] = this.actorEmail;
+        data["actorClientId"] = this.actorClientId;
+        data["clientId"] = this.clientId;
+        data["ipAddress"] = this.ipAddress;
+        data["userAgent"] = this.userAgent;
+        data["detail"] = this.detail;
+        return data;
+    }
+}
+
+export interface IAuditLogEntryDto {
+    id?: number;
+    timestamp?: Date;
+    eventId?: number;
+    eventName: string;
+    category?: AuditCategory;
+    success?: boolean;
+    userId?: string | undefined;
+    userEmail?: string | undefined;
+    actorUserId?: string | undefined;
+    actorEmail?: string | undefined;
+    actorClientId?: string | undefined;
+    clientId?: string | undefined;
+    ipAddress?: string | undefined;
+    userAgent?: string | undefined;
+    detail?: string | undefined;
+}
+
+export enum AuditCategory {
+    SignIn = 0,
+    Token = 1,
+    Account = 2,
+    Admin = 3,
+    Mail = 4,
+    Deactivation = 5,
+}
+
+export class AuditLogFilter implements IAuditLogFilter {
+    from?: Date | undefined;
+    to?: Date | undefined;
+    categories?: AuditCategory[] | undefined;
+    events?: string[] | undefined;
+    success?: boolean | undefined;
+    userId?: string | undefined;
+    user?: string | undefined;
+    clientId?: string | undefined;
+    ipAddress?: string | undefined;
+    search?: string | undefined;
+    page?: number | undefined;
+    pageSize?: number | undefined;
+    sortBy?: AuditLogSortField | undefined;
+    sortDescending?: boolean | undefined;
+
+    constructor(data?: IAuditLogFilter) {
+        if (data) {
+            for (var property in data) {
+                if (data.hasOwnProperty(property))
+                    (this as any)[property] = (data as any)[property];
+            }
+        }
+    }
+
+    init(_data?: any) {
+        if (_data) {
+            this.from = _data["from"] ? new Date(_data["from"].toString()) : undefined as any;
+            this.to = _data["to"] ? new Date(_data["to"].toString()) : undefined as any;
+            if (Array.isArray(_data["categories"])) {
+                this.categories = [] as any;
+                for (let item of _data["categories"])
+                    this.categories!.push(item);
+            }
+            if (Array.isArray(_data["events"])) {
+                this.events = [] as any;
+                for (let item of _data["events"])
+                    this.events!.push(item);
+            }
+            this.success = _data["success"];
+            this.userId = _data["userId"];
+            this.user = _data["user"];
+            this.clientId = _data["clientId"];
+            this.ipAddress = _data["ipAddress"];
+            this.search = _data["search"];
+            this.page = _data["page"];
+            this.pageSize = _data["pageSize"];
+            this.sortBy = _data["sortBy"];
+            this.sortDescending = _data["sortDescending"];
+        }
+    }
+
+    static fromJS(data: any): AuditLogFilter {
+        data = typeof data === 'object' ? data : {};
+        let result = new AuditLogFilter();
+        result.init(data);
+        return result;
+    }
+
+    toJSON(data?: any) {
+        data = typeof data === 'object' ? data : {};
+        data["from"] = this.from ? this.from.toISOString() : undefined as any;
+        data["to"] = this.to ? this.to.toISOString() : undefined as any;
+        if (Array.isArray(this.categories)) {
+            data["categories"] = [];
+            for (let item of this.categories)
+                data["categories"].push(item);
+        }
+        if (Array.isArray(this.events)) {
+            data["events"] = [];
+            for (let item of this.events)
+                data["events"].push(item);
+        }
+        data["success"] = this.success;
+        data["userId"] = this.userId;
+        data["user"] = this.user;
+        data["clientId"] = this.clientId;
+        data["ipAddress"] = this.ipAddress;
+        data["search"] = this.search;
+        data["page"] = this.page;
+        data["pageSize"] = this.pageSize;
+        data["sortBy"] = this.sortBy;
+        data["sortDescending"] = this.sortDescending;
+        return data;
+    }
+}
+
+export interface IAuditLogFilter {
+    from?: Date | undefined;
+    to?: Date | undefined;
+    categories?: AuditCategory[] | undefined;
+    events?: string[] | undefined;
+    success?: boolean | undefined;
+    userId?: string | undefined;
+    user?: string | undefined;
+    clientId?: string | undefined;
+    ipAddress?: string | undefined;
+    search?: string | undefined;
+    page?: number | undefined;
+    pageSize?: number | undefined;
+    sortBy?: AuditLogSortField | undefined;
+    sortDescending?: boolean | undefined;
+}
+
+export enum AuditLogSortField {
+    Timestamp = 0,
+    EventName = 1,
+    Category = 2,
+    Success = 3,
+    UserEmail = 4,
+    ClientId = 5,
+    IpAddress = 6,
+}
+
+export class AuditEventInfo implements IAuditEventInfo {
+    id?: number;
+    name!: string;
+    category?: AuditCategory;
+
+    constructor(data?: IAuditEventInfo) {
+        if (data) {
+            for (var property in data) {
+                if (data.hasOwnProperty(property))
+                    (this as any)[property] = (data as any)[property];
+            }
+        }
+    }
+
+    init(_data?: any) {
+        if (_data) {
+            this.id = _data["id"];
+            this.name = _data["name"];
+            this.category = _data["category"];
+        }
+    }
+
+    static fromJS(data: any): AuditEventInfo {
+        data = typeof data === 'object' ? data : {};
+        let result = new AuditEventInfo();
+        result.init(data);
+        return result;
+    }
+
+    toJSON(data?: any) {
+        data = typeof data === 'object' ? data : {};
+        data["id"] = this.id;
+        data["name"] = this.name;
+        data["category"] = this.category;
+        return data;
+    }
+}
+
+export interface IAuditEventInfo {
+    id?: number;
+    name: string;
+    category?: AuditCategory;
+}
+
+export class ResultPageOfAppLogEntryDto implements IResultPageOfAppLogEntryDto {
+    items?: AppLogEntryDto[];
+    totalCount?: number;
+
+    constructor(data?: IResultPageOfAppLogEntryDto) {
+        if (data) {
+            for (var property in data) {
+                if (data.hasOwnProperty(property))
+                    (this as any)[property] = (data as any)[property];
+            }
+        }
+    }
+
+    init(_data?: any) {
+        if (_data) {
+            if (Array.isArray(_data["items"])) {
+                this.items = [] as any;
+                for (let item of _data["items"])
+                    this.items!.push(AppLogEntryDto.fromJS(item));
+            }
+            this.totalCount = _data["totalCount"];
+        }
+    }
+
+    static fromJS(data: any): ResultPageOfAppLogEntryDto {
+        data = typeof data === 'object' ? data : {};
+        let result = new ResultPageOfAppLogEntryDto();
+        result.init(data);
+        return result;
+    }
+
+    toJSON(data?: any) {
+        data = typeof data === 'object' ? data : {};
+        if (Array.isArray(this.items)) {
+            data["items"] = [];
+            for (let item of this.items)
+                data["items"].push(item ? item.toJSON() : undefined as any);
+        }
+        data["totalCount"] = this.totalCount;
+        return data;
+    }
+}
+
+export interface IResultPageOfAppLogEntryDto {
+    items?: AppLogEntryDto[];
+    totalCount?: number;
+}
+
+export class AppLogEntryDto implements IAppLogEntryDto {
+    id?: number;
+    timestamp?: Date;
+    level?: LogLevel;
+    category!: string;
+    eventId?: number;
+    eventName?: string | undefined;
+    message!: string;
+    exception?: string | undefined;
+    traceId?: string | undefined;
+
+    constructor(data?: IAppLogEntryDto) {
+        if (data) {
+            for (var property in data) {
+                if (data.hasOwnProperty(property))
+                    (this as any)[property] = (data as any)[property];
+            }
+        }
+    }
+
+    init(_data?: any) {
+        if (_data) {
+            this.id = _data["id"];
+            this.timestamp = _data["timestamp"] ? new Date(_data["timestamp"].toString()) : undefined as any;
+            this.level = _data["level"];
+            this.category = _data["category"];
+            this.eventId = _data["eventId"];
+            this.eventName = _data["eventName"];
+            this.message = _data["message"];
+            this.exception = _data["exception"];
+            this.traceId = _data["traceId"];
+        }
+    }
+
+    static fromJS(data: any): AppLogEntryDto {
+        data = typeof data === 'object' ? data : {};
+        let result = new AppLogEntryDto();
+        result.init(data);
+        return result;
+    }
+
+    toJSON(data?: any) {
+        data = typeof data === 'object' ? data : {};
+        data["id"] = this.id;
+        data["timestamp"] = this.timestamp ? this.timestamp.toISOString() : undefined as any;
+        data["level"] = this.level;
+        data["category"] = this.category;
+        data["eventId"] = this.eventId;
+        data["eventName"] = this.eventName;
+        data["message"] = this.message;
+        data["exception"] = this.exception;
+        data["traceId"] = this.traceId;
+        return data;
+    }
+}
+
+export interface IAppLogEntryDto {
+    id?: number;
+    timestamp?: Date;
+    level?: LogLevel;
+    category: string;
+    eventId?: number;
+    eventName?: string | undefined;
+    message: string;
+    exception?: string | undefined;
+    traceId?: string | undefined;
+}
+
+export enum LogLevel {
+    Trace = 0,
+    Debug = 1,
+    Information = 2,
+    Warning = 3,
+    Error = 4,
+    Critical = 5,
+    None = 6,
+}
+
+export class AppLogFilter implements IAppLogFilter {
+    minLevel?: LogLevel | undefined;
+    category?: string | undefined;
+    search?: string | undefined;
+    page?: number | undefined;
+    pageSize?: number | undefined;
+
+    constructor(data?: IAppLogFilter) {
+        if (data) {
+            for (var property in data) {
+                if (data.hasOwnProperty(property))
+                    (this as any)[property] = (data as any)[property];
+            }
+        }
+    }
+
+    init(_data?: any) {
+        if (_data) {
+            this.minLevel = _data["minLevel"];
+            this.category = _data["category"];
+            this.search = _data["search"];
+            this.page = _data["page"];
+            this.pageSize = _data["pageSize"];
+        }
+    }
+
+    static fromJS(data: any): AppLogFilter {
+        data = typeof data === 'object' ? data : {};
+        let result = new AppLogFilter();
+        result.init(data);
+        return result;
+    }
+
+    toJSON(data?: any) {
+        data = typeof data === 'object' ? data : {};
+        data["minLevel"] = this.minLevel;
+        data["category"] = this.category;
+        data["search"] = this.search;
+        data["page"] = this.page;
+        data["pageSize"] = this.pageSize;
+        return data;
+    }
+}
+
+export interface IAppLogFilter {
+    minLevel?: LogLevel | undefined;
+    category?: string | undefined;
+    search?: string | undefined;
+    page?: number | undefined;
+    pageSize?: number | undefined;
+}
+
+export class LogSettingsDto implements ILogSettingsDto {
+    retentionDays?: number;
+    appLogMinimumLevel?: LogLevel;
+    defaultRetentionDays?: number;
+    defaultAppLogMinimumLevel?: LogLevel;
+    appLogCapacity?: number;
+    updatedAt?: Date | undefined;
+
+    constructor(data?: ILogSettingsDto) {
+        if (data) {
+            for (var property in data) {
+                if (data.hasOwnProperty(property))
+                    (this as any)[property] = (data as any)[property];
+            }
+        }
+    }
+
+    init(_data?: any) {
+        if (_data) {
+            this.retentionDays = _data["retentionDays"];
+            this.appLogMinimumLevel = _data["appLogMinimumLevel"];
+            this.defaultRetentionDays = _data["defaultRetentionDays"];
+            this.defaultAppLogMinimumLevel = _data["defaultAppLogMinimumLevel"];
+            this.appLogCapacity = _data["appLogCapacity"];
+            this.updatedAt = _data["updatedAt"] ? new Date(_data["updatedAt"].toString()) : undefined as any;
+        }
+    }
+
+    static fromJS(data: any): LogSettingsDto {
+        data = typeof data === 'object' ? data : {};
+        let result = new LogSettingsDto();
+        result.init(data);
+        return result;
+    }
+
+    toJSON(data?: any) {
+        data = typeof data === 'object' ? data : {};
+        data["retentionDays"] = this.retentionDays;
+        data["appLogMinimumLevel"] = this.appLogMinimumLevel;
+        data["defaultRetentionDays"] = this.defaultRetentionDays;
+        data["defaultAppLogMinimumLevel"] = this.defaultAppLogMinimumLevel;
+        data["appLogCapacity"] = this.appLogCapacity;
+        data["updatedAt"] = this.updatedAt ? this.updatedAt.toISOString() : undefined as any;
+        return data;
+    }
+}
+
+export interface ILogSettingsDto {
+    retentionDays?: number;
+    appLogMinimumLevel?: LogLevel;
+    defaultRetentionDays?: number;
+    defaultAppLogMinimumLevel?: LogLevel;
+    appLogCapacity?: number;
+    updatedAt?: Date | undefined;
+}
+
+export class SaveLogSettingsDto implements ISaveLogSettingsDto {
+    retentionDays?: number;
+    appLogMinimumLevel?: LogLevel;
+
+    constructor(data?: ISaveLogSettingsDto) {
+        if (data) {
+            for (var property in data) {
+                if (data.hasOwnProperty(property))
+                    (this as any)[property] = (data as any)[property];
+            }
+        }
+    }
+
+    init(_data?: any) {
+        if (_data) {
+            this.retentionDays = _data["retentionDays"];
+            this.appLogMinimumLevel = _data["appLogMinimumLevel"];
+        }
+    }
+
+    static fromJS(data: any): SaveLogSettingsDto {
+        data = typeof data === 'object' ? data : {};
+        let result = new SaveLogSettingsDto();
+        result.init(data);
+        return result;
+    }
+
+    toJSON(data?: any) {
+        data = typeof data === 'object' ? data : {};
+        data["retentionDays"] = this.retentionDays;
+        data["appLogMinimumLevel"] = this.appLogMinimumLevel;
+        return data;
+    }
+}
+
+export interface ISaveLogSettingsDto {
+    retentionDays?: number;
+    appLogMinimumLevel?: LogLevel;
 }
 
 export class ScopeBlockResultDto implements IScopeBlockResultDto {

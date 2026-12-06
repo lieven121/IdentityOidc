@@ -37,6 +37,8 @@
   "role.two-factor.config-managed": "De rol “{0}” staat in OpenIddict:EnforceTwoFactorRoles; tweestapsverificatie kan hier niet worden uitgeschakeld.",
   "role.two-factor.failed": "De verplichting voor tweestapsverificatie kon niet worden gewijzigd.",
   "scope-block.no-scopes": "Deze client heeft geen scopes waarvoor een gebruiker kan worden geblokkeerd.",
+  "settings.logs.invalid-level": "Ongeldig logniveau.",
+  "settings.logs.retention-range": "De bewaartermijn moet tussen {0} en {1} dagen liggen.",
   "two-factor.required.disable": "Tweestapsverificatie is verplicht voor je account. Voeg een passkey toe voordat je ze uitschakelt.",
   "two-factor.required.remove-passkey": "Tweestapsverificatie is verplicht voor je account. Schakel eerst een authenticator-app in of voeg een andere passkey toe.",
   "user.deactivated": "De gebruiker is gedeactiveerd."

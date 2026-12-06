@@ -37,6 +37,8 @@
   "role.two-factor.config-managed": "The role “{0}” is listed in OpenIddict:EnforceTwoFactorRoles; 2FA can’t be turned off here.",
   "role.two-factor.failed": "The 2FA requirement could not be changed.",
   "scope-block.no-scopes": "This client holds no scopes a user can be blocked for.",
+  "settings.logs.invalid-level": "Invalid log level.",
+  "settings.logs.retention-range": "The retention period must be between {0} and {1} days.",
   "two-factor.required.disable": "Two-factor authentication is required for your account. Add a passkey before disabling it.",
   "two-factor.required.remove-passkey": "Two-factor authentication is required for your account. Enable an authenticator app or add another passkey first.",
   "user.deactivated": "The user is deactivated."

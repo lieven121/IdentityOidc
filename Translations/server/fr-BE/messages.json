@@ -37,6 +37,8 @@
   "role.two-factor.config-managed": "Le rôle « {0} » figure dans OpenIddict:EnforceTwoFactorRoles ; la vérification en deux étapes ne peut pas être désactivée ici.",
   "role.two-factor.failed": "L’obligation de vérification en deux étapes n’a pas pu être modifiée.",
   "scope-block.no-scopes": "Ce client ne détient aucun scope pour lequel un utilisateur peut être bloqué.",
+  "settings.logs.invalid-level": "Niveau de journalisation non valide.",
+  "settings.logs.retention-range": "La durée de conservation doit être comprise entre {0} et {1} jours.",
   "two-factor.required.disable": "La vérification en deux étapes est obligatoire pour votre compte. Ajoutez une clé d’accès avant de la désactiver.",
   "two-factor.required.remove-passkey": "La vérification en deux étapes est obligatoire pour votre compte. Activez d’abord une application d’authentification ou ajoutez une autre clé d’accès.",
   "user.deactivated": "L’utilisateur est désactivé."
