@@ -84,6 +84,8 @@
   "event.user-scope-unblocked": "Scopeblokkering opgeheven",
   "event.user-unlocked": "Gebruiker ontgrendeld",
   "event.user-updated": "Gebruiker bijgewerkt",
+  "event.users-exported": "Gebruikers geëxporteerd",
+  "event.users-imported": "Gebruikers geïmporteerd",
   "export.failed": "De export is mislukt.",
   "filter.app-search": "Zoeken in bericht, uitzondering, trace-id…",
   "filter.category": "Categorie",

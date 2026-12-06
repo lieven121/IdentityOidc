@@ -84,6 +84,8 @@
   "event.user-scope-unblocked": "Blocage du scope levé",
   "event.user-unlocked": "Utilisateur déverrouillé",
   "event.user-updated": "Utilisateur mis à jour",
+  "event.users-exported": "Utilisateurs exportés",
+  "event.users-imported": "Utilisateurs importés",
   "export.failed": "L'exportation a échoué.",
   "filter.app-search": "Rechercher dans le message, l'exception, l'id de trace…",
   "filter.category": "Catégorie",

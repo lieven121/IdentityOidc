@@ -50,6 +50,8 @@ public enum SecurityEvent
     UserDeleted = 1317,
     SessionsRevoked = 1318,
     AuthorizationRevoked = 1319,
+    UsersImported = 1320,
+    UsersExported = 1321,
 
     // Mail and account recovery
     InviteSent = 1400,

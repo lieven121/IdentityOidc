@@ -79,6 +79,7 @@ declare module 'vue' {
     TwoFactorAuth: typeof import('./components/Account/Security/TwoFactorAuth.vue')['default']
     TwoFactorSetupDialog: typeof import('./components/Account/Security/TwoFactorSetupDialog.vue')['default']
     UserDetail: typeof import('./components/Admin/Users/UserDetail.vue')['default']
+    UserImportDialog: typeof import('./components/Admin/Users/UserImportDialog.vue')['default']
     UserSessionsTab: typeof import('./components/Admin/Users/UserSessionsTab.vue')['default']
     UsersManagement: typeof import('./components/Admin/UsersManagement.vue')['default']
   }

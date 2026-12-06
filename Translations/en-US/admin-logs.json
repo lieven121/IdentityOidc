@@ -84,6 +84,8 @@
   "event.user-scope-unblocked": "User scope unblocked",
   "event.user-unlocked": "User unlocked",
   "event.user-updated": "User updated",
+  "event.users-exported": "Users exported",
+  "event.users-imported": "Users imported",
   "export.failed": "The export failed.",
   "filter.app-search": "Search message, exception, trace id…",
   "filter.category": "Category",

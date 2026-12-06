@@ -3090,6 +3090,150 @@ export class AdminClient extends ClientBase {
         return Promise.resolve<BulkUserResultDto[] | null>(null as any);
     }
 
+    admin_ExportUsers(search?: string | null | undefined, role?: string | null | undefined, status?: UserStatusFilter | null | undefined, sortBy?: UserSortField | null | undefined, sortDescending?: boolean | null | undefined): Promise<void> {
+        let url_ = this.baseUrl + "/api/Admin/users/export?";
+        if (search !== undefined && search !== null)
+            url_ += "Search=" + encodeURIComponent("" + search) + "&";
+        if (role !== undefined && role !== null)
+            url_ += "Role=" + encodeURIComponent("" + role) + "&";
+        if (status !== undefined && status !== null)
+            url_ += "Status=" + encodeURIComponent("" + status) + "&";
+        if (sortBy !== undefined && sortBy !== null)
+            url_ += "SortBy=" + encodeURIComponent("" + sortBy) + "&";
+        if (sortDescending !== undefined && sortDescending !== null)
+            url_ += "SortDescending=" + encodeURIComponent("" + sortDescending) + "&";
+        url_ = url_.replace(/[?&]$/, "");
+
+        let options_: RequestInit = {
+            method: "GET",
+            headers: {
+            }
+        };
+
+        return this.transformOptions(options_).then(transformedOptions_ => {
+            return this.http.fetch(url_, transformedOptions_);
+        }).then((_response: Response) => {
+            return this.transformResult(url_, _response, (_response: Response) => this.processAdmin_ExportUsers(_response));
+        });
+    }
+
+    protected processAdmin_ExportUsers(response: Response): Promise<void> {
+        const status = response.status;
+        let _headers: any = {}; if (response.headers && response.headers.forEach) { response.headers.forEach((v: any, k: any) => _headers[k] = v); };
+        if (status === 200) {
+            return response.text().then((_responseText) => {
+            return;
+            });
+        } else if (status !== 200 && status !== 204) {
+            return response.text().then((_responseText) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            });
+        }
+        return Promise.resolve<void>(null as any);
+    }
+
+    admin_PreviewUserImport(sendInvite?: boolean | null | undefined, file?: FileParameter | null | undefined): Promise<UserImportPreviewDto | null> {
+        let url_ = this.baseUrl + "/api/Admin/users/import/preview?";
+        if (sendInvite !== undefined && sendInvite !== null)
+            url_ += "sendInvite=" + encodeURIComponent("" + sendInvite) + "&";
+        url_ = url_.replace(/[?&]$/, "");
+
+        const content_ = new FormData();
+        if (file !== null && file !== undefined)
+            content_.append("file", file.data, file.fileName ? file.fileName : "file");
+
+        let options_: RequestInit = {
+            body: content_,
+            method: "POST",
+            headers: {
+                "Accept": "application/json"
+            }
+        };
+
+        return this.transformOptions(options_).then(transformedOptions_ => {
+            return this.http.fetch(url_, transformedOptions_);
+        }).then((_response: Response) => {
+            return this.transformResult(url_, _response, (_response: Response) => this.processAdmin_PreviewUserImport(_response));
+        });
+    }
+
+    protected processAdmin_PreviewUserImport(response: Response): Promise<UserImportPreviewDto | null> {
+        const status = response.status;
+        let _headers: any = {}; if (response.headers && response.headers.forEach) { response.headers.forEach((v: any, k: any) => _headers[k] = v); };
+        if (status === 200) {
+            return response.text().then((_responseText) => {
+            let result200: any = null;
+            let resultData200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
+            result200 = resultData200 ? UserImportPreviewDto.fromJS(resultData200) : null as any;
+            return result200;
+            });
+        } else if (status === 400) {
+            return response.text().then((_responseText) => {
+            let result400: any = null;
+            let resultData400 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
+                result400 = resultData400 !== undefined ? resultData400 : null as any;
+    
+            return throwException("A server side error occurred.", status, _responseText, _headers, result400);
+            });
+        } else if (status !== 200 && status !== 204) {
+            return response.text().then((_responseText) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            });
+        }
+        return Promise.resolve<UserImportPreviewDto | null>(null as any);
+    }
+
+    admin_ImportUsers(sendInvite?: boolean | null | undefined, file?: FileParameter | null | undefined): Promise<UserImportResultDto | null> {
+        let url_ = this.baseUrl + "/api/Admin/users/import?";
+        if (sendInvite !== undefined && sendInvite !== null)
+            url_ += "sendInvite=" + encodeURIComponent("" + sendInvite) + "&";
+        url_ = url_.replace(/[?&]$/, "");
+
+        const content_ = new FormData();
+        if (file !== null && file !== undefined)
+            content_.append("file", file.data, file.fileName ? file.fileName : "file");
+
+        let options_: RequestInit = {
+            body: content_,
+            method: "POST",
+            headers: {
+                "Accept": "application/json"
+            }
+        };
+
+        return this.transformOptions(options_).then(transformedOptions_ => {
+            return this.http.fetch(url_, transformedOptions_);
+        }).then((_response: Response) => {
+            return this.transformResult(url_, _response, (_response: Response) => this.processAdmin_ImportUsers(_response));
+        });
+    }
+
+    protected processAdmin_ImportUsers(response: Response): Promise<UserImportResultDto | null> {
+        const status = response.status;
+        let _headers: any = {}; if (response.headers && response.headers.forEach) { response.headers.forEach((v: any, k: any) => _headers[k] = v); };
+        if (status === 200) {
+            return response.text().then((_responseText) => {
+            let result200: any = null;
+            let resultData200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
+            result200 = resultData200 ? UserImportResultDto.fromJS(resultData200) : null as any;
+            return result200;
+            });
+        } else if (status === 400) {
+            return response.text().then((_responseText) => {
+            let result400: any = null;
+            let resultData400 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
+                result400 = resultData400 !== undefined ? resultData400 : null as any;
+    
+            return throwException("A server side error occurred.", status, _responseText, _headers, result400);
+            });
+        } else if (status !== 200 && status !== 204) {
+            return response.text().then((_responseText) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            });
+        }
+        return Promise.resolve<UserImportResultDto | null>(null as any);
+    }
+
     admin_SearchAuditLogs(filter: AuditLogFilter): Promise<ResultPageOfAuditLogEntryDto | null> {
         let url_ = this.baseUrl + "/api/Admin/logs/audit/search";
         url_ = url_.replace(/[?&]$/, "");
@@ -7166,6 +7310,230 @@ export interface IRevokeSessionsResultDto {
     authorizations?: number;
 }
 
+export class UserImportPreviewDto implements IUserImportPreviewDto {
+    rows?: UserImportRowDto[];
+    total?: number;
+    valid?: number;
+    invalid?: number;
+
+    constructor(data?: IUserImportPreviewDto) {
+        if (data) {
+            for (var property in data) {
+                if (data.hasOwnProperty(property))
+                    (this as any)[property] = (data as any)[property];
+            }
+        }
+    }
+
+    init(_data?: any) {
+        if (_data) {
+            if (Array.isArray(_data["rows"])) {
+                this.rows = [] as any;
+                for (let item of _data["rows"])
+                    this.rows!.push(UserImportRowDto.fromJS(item));
+            }
+            this.total = _data["total"];
+            this.valid = _data["valid"];
+            this.invalid = _data["invalid"];
+        }
+    }
+
+    static fromJS(data: any): UserImportPreviewDto {
+        data = typeof data === 'object' ? data : {};
+        let result = new UserImportPreviewDto();
+        result.init(data);
+        return result;
+    }
+
+    toJSON(data?: any) {
+        data = typeof data === 'object' ? data : {};
+        if (Array.isArray(this.rows)) {
+            data["rows"] = [];
+            for (let item of this.rows)
+                data["rows"].push(item ? item.toJSON() : undefined as any);
+        }
+        data["total"] = this.total;
+        data["valid"] = this.valid;
+        data["invalid"] = this.invalid;
+        return data;
+    }
+}
+
+export interface IUserImportPreviewDto {
+    rows?: UserImportRowDto[];
+    total?: number;
+    valid?: number;
+    invalid?: number;
+}
+
+export class UserImportRowDto implements IUserImportRowDto {
+    line?: number;
+    email?: string;
+    username?: string;
+    roles?: string[];
+    language?: string | undefined;
+    sendInvite?: boolean;
+    emailConfirmed?: boolean;
+    errors?: string[];
+    unknownRoles?: string[];
+    outcome?: string | undefined;
+    userId?: string | undefined;
+    warnings?: string[];
+
+    constructor(data?: IUserImportRowDto) {
+        if (data) {
+            for (var property in data) {
+                if (data.hasOwnProperty(property))
+                    (this as any)[property] = (data as any)[property];
+            }
+        }
+    }
+
+    init(_data?: any) {
+        if (_data) {
+            this.line = _data["line"];
+            this.email = _data["email"];
+            this.username = _data["username"];
+            if (Array.isArray(_data["roles"])) {
+                this.roles = [] as any;
+                for (let item of _data["roles"])
+                    this.roles!.push(item);
+            }
+            this.language = _data["language"];
+            this.sendInvite = _data["sendInvite"];
+            this.emailConfirmed = _data["emailConfirmed"];
+            if (Array.isArray(_data["errors"])) {
+                this.errors = [] as any;
+                for (let item of _data["errors"])
+                    this.errors!.push(item);
+            }
+            if (Array.isArray(_data["unknownRoles"])) {
+                this.unknownRoles = [] as any;
+                for (let item of _data["unknownRoles"])
+                    this.unknownRoles!.push(item);
+            }
+            this.outcome = _data["outcome"];
+            this.userId = _data["userId"];
+            if (Array.isArray(_data["warnings"])) {
+                this.warnings = [] as any;
+                for (let item of _data["warnings"])
+                    this.warnings!.push(item);
+            }
+        }
+    }
+
+    static fromJS(data: any): UserImportRowDto {
+        data = typeof data === 'object' ? data : {};
+        let result = new UserImportRowDto();
+        result.init(data);
+        return result;
+    }
+
+    toJSON(data?: any) {
+        data = typeof data === 'object' ? data : {};
+        data["line"] = this.line;
+        data["email"] = this.email;
+        data["username"] = this.username;
+        if (Array.isArray(this.roles)) {
+            data["roles"] = [];
+            for (let item of this.roles)
+                data["roles"].push(item);
+        }
+        data["language"] = this.language;
+        data["sendInvite"] = this.sendInvite;
+        data["emailConfirmed"] = this.emailConfirmed;
+        if (Array.isArray(this.errors)) {
+            data["errors"] = [];
+            for (let item of this.errors)
+                data["errors"].push(item);
+        }
+        if (Array.isArray(this.unknownRoles)) {
+            data["unknownRoles"] = [];
+            for (let item of this.unknownRoles)
+                data["unknownRoles"].push(item);
+        }
+        data["outcome"] = this.outcome;
+        data["userId"] = this.userId;
+        if (Array.isArray(this.warnings)) {
+            data["warnings"] = [];
+            for (let item of this.warnings)
+                data["warnings"].push(item);
+        }
+        return data;
+    }
+}
+
+export interface IUserImportRowDto {
+    line?: number;
+    email?: string;
+    username?: string;
+    roles?: string[];
+    language?: string | undefined;
+    sendInvite?: boolean;
+    emailConfirmed?: boolean;
+    errors?: string[];
+    unknownRoles?: string[];
+    outcome?: string | undefined;
+    userId?: string | undefined;
+    warnings?: string[];
+}
+
+export class UserImportResultDto implements IUserImportResultDto {
+    rows?: UserImportRowDto[];
+    created?: number;
+    skipped?: number;
+    failed?: number;
+
+    constructor(data?: IUserImportResultDto) {
+        if (data) {
+            for (var property in data) {
+                if (data.hasOwnProperty(property))
+                    (this as any)[property] = (data as any)[property];
+            }
+        }
+    }
+
+    init(_data?: any) {
+        if (_data) {
+            if (Array.isArray(_data["rows"])) {
+                this.rows = [] as any;
+                for (let item of _data["rows"])
+                    this.rows!.push(UserImportRowDto.fromJS(item));
+            }
+            this.created = _data["created"];
+            this.skipped = _data["skipped"];
+            this.failed = _data["failed"];
+        }
+    }
+
+    static fromJS(data: any): UserImportResultDto {
+        data = typeof data === 'object' ? data : {};
+        let result = new UserImportResultDto();
+        result.init(data);
+        return result;
+    }
+
+    toJSON(data?: any) {
+        data = typeof data === 'object' ? data : {};
+        if (Array.isArray(this.rows)) {
+            data["rows"] = [];
+            for (let item of this.rows)
+                data["rows"].push(item ? item.toJSON() : undefined as any);
+        }
+        data["created"] = this.created;
+        data["skipped"] = this.skipped;
+        data["failed"] = this.failed;
+        return data;
+    }
+}
+
+export interface IUserImportResultDto {
+    rows?: UserImportRowDto[];
+    created?: number;
+    skipped?: number;
+    failed?: number;
+}
+
 export class ResultPageOfAuditLogEntryDto implements IResultPageOfAuditLogEntryDto {
     items?: AuditLogEntryDto[];
     totalCount?: number;
@@ -9190,6 +9558,11 @@ export interface IClaimsIdentity {
     name?: string | undefined;
     nameClaimType?: string;
     roleClaimType?: string;
+}
+
+export interface FileParameter {
+    data: any;
+    fileName: string;
 }
 
 export class ApiException extends Error {

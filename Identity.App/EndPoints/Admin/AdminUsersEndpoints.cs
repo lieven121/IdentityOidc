@@ -1,13 +1,17 @@
 using Identity.App.EndPoints.Admin.Models;
+using Identity.App.Helpers;
 using Identity.App.Services;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Mvc;
 
 namespace Identity.App.EndPoints.Admin;
 
-/// <summary>Admin center, Users: the user detail page (sessions, grants, passkeys, delete).</summary>
+/// <summary>Admin center, Users: the user detail page (sessions, grants, passkeys, delete) and CSV import/export.</summary>
 public static class AdminUsersEndpoints
 {
+    // The file plus the multipart overhead.
+    private const long MaxUploadBytes = UserImportExportService.MaxImportBytes + 64 * 1024;
+
     /// <summary>Mapped on the Admin group (AdminEndpoints), which requires the Admin role.</summary>
     public static RouteGroupBuilder MapAdminUsersEndpoints(this RouteGroupBuilder group)
     {
@@ -34,6 +38,24 @@ public static class AdminUsersEndpoints
 
         group.MapPost("users/bulk/delete", BulkDeleteUsersHandler)
             .WithName("Admin/BulkDeleteUsers");
+
+        group.MapGet("users/export", ExportUsersHandler)
+            .WithName("Admin/ExportUsers")
+            .Produces(StatusCodes.Status200OK, contentType: "text/csv");
+
+        // Multipart uploads. Antiforgery tokens aren't used by the SPA; the admin cookie is
+        // SameSite=Lax, so a cross-site form post doesn't carry it.
+        group.MapPost("users/import/preview", PreviewImportHandler)
+            .WithName("Admin/PreviewUserImport")
+            .DisableAntiforgery()
+            .WithMetadata(new RequestSizeLimitAttribute(MaxUploadBytes))
+            .WithFormOptions(multipartBodyLengthLimit: MaxUploadBytes);
+
+        group.MapPost("users/import", ImportUsersHandler)
+            .WithName("Admin/ImportUsers")
+            .DisableAntiforgery()
+            .WithMetadata(new RequestSizeLimitAttribute(MaxUploadBytes))
+            .WithFormOptions(multipartBodyLengthLimit: MaxUploadBytes);
 
         return group;
     }
@@ -115,5 +137,45 @@ public static class AdminUsersEndpoints
         if (dto.UserIds.Count > UserManagementService.MaxBulkUsers)
             return TypedResults.BadRequest(messages.Get("bulk.too-many-users", UserManagementService.MaxBulkUsers));
         return TypedResults.Ok(await userAdmin.BulkDeleteAsync(dto, cancellationToken));
+    }
+
+    private static async Task<FileContentHttpResult> ExportUsersHandler(
+        [AsParameters] UsersExportFilter filter,
+        UserImportExportService importExport,
+        CancellationToken cancellationToken)
+        => TypedResults.File(await importExport.ExportCsvAsync(filter.ToUsersFilter(), cancellationToken), Csv.ContentType, Csv.FileName("users"));
+
+    private static async Task<Results<Ok<UserImportPreviewDto>, BadRequest<string>>> PreviewImportHandler(
+        IFormFile file,
+        [FromForm] bool? sendInvite,
+        UserImportExportService importExport,
+        ApiMessages messages,
+        CancellationToken cancellationToken)
+    {
+        try
+        {
+            return TypedResults.Ok(await importExport.PreviewAsync(file, sendInvite ?? false, cancellationToken));
+        }
+        catch (UserImportException e)
+        {
+            return TypedResults.BadRequest(messages.Get(e.Code, e.Args));
+        }
+    }
+
+    private static async Task<Results<Ok<UserImportResultDto>, BadRequest<string>>> ImportUsersHandler(
+        IFormFile file,
+        [FromForm] bool? sendInvite,
+        UserImportExportService importExport,
+        ApiMessages messages,
+        CancellationToken cancellationToken)
+    {
+        try
+        {
+            return TypedResults.Ok(await importExport.ImportAsync(file, sendInvite ?? false, cancellationToken));
+        }
+        catch (UserImportException e)
+        {
+            return TypedResults.BadRequest(messages.Get(e.Code, e.Args));
+        }
     }
 }

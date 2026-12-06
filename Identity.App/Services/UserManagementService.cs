@@ -72,60 +72,7 @@ public class UserManagementService
 
     public async Task<Results<Ok<ResultPage<EndPoints.Users.Models.UserDto>>, ForbidHttpResult>> GetUsers(UsersFilter? filter = null)
     {
-        var qry = _userManager.Users.AsQueryable();
-
-        if (filter != null)
-        {
-            if (!string.IsNullOrWhiteSpace(filter.Search))
-            {
-                var search = filter.Search.Trim().ToLower();
-                qry = qry.Where(q =>
-                    (q.Email != null && q.Email.ToLower().Contains(search)) ||
-                    (q.UserName != null && q.UserName.ToLower().Contains(search)));
-            }
-
-            if (!string.IsNullOrWhiteSpace(filter.Username))
-            {
-                var username = filter.Username.Trim().ToLower();
-                qry = qry.Where(q => q.UserName != null && q.UserName.ToLower().Contains(username));
-            }
-
-            if (!string.IsNullOrWhiteSpace(filter.Email))
-            {
-                var email = filter.Email.Trim().ToLower();
-                qry = qry.Where(q => q.Email != null && q.Email.ToLower().Contains(email));
-            }
-
-            if (!string.IsNullOrWhiteSpace(filter.Role))
-            {
-                var normalizedRole = _roleManager.NormalizeKey(filter.Role.Trim());
-                var roleUserIds = _dbContext.UserRoles
-                    .Join(_dbContext.Roles, ur => ur.RoleId, r => r.Id, (ur, r) => new { ur.UserId, r.NormalizedName })
-                    .Where(x => x.NormalizedName == normalizedRole)
-                    .Select(x => x.UserId);
-                qry = qry.Where(q => roleUserIds.Contains(q.Id));
-            }
-
-            if (filter.Status != UserStatusFilter.All)
-            {
-                // SQLite can't compare DateTimeOffset values, so the (few) locked-out users are found in memory.
-                var now = DateTimeOffset.UtcNow;
-                var lockedIds = (await _userManager.Users
-                        .Where(u => u.LockoutEnd != null)
-                        .Select(u => new { u.Id, u.LockoutEnd })
-                        .ToListAsync())
-                    .Where(u => u.LockoutEnd > now)
-                    .Select(u => u.Id)
-                    .ToList();
-
-                qry = filter.Status switch
-                {
-                    UserStatusFilter.Deactivated => qry.Where(q => q.DeactivatedAt != null),
-                    UserStatusFilter.Locked => qry.Where(q => lockedIds.Contains(q.Id)),
-                    _ => qry.Where(q => q.DeactivatedAt == null && !lockedIds.Contains(q.Id)),
-                };
-            }
-        }
+        var qry = await FilterAsync(filter);
 
         qry = OrderUsers(qry, filter?.SortBy ?? UserSortField.Email, filter?.SortDescending ?? false);
 
@@ -157,8 +104,68 @@ public class UserManagementService
         });
     }
 
+    /// <summary>The users matching the filter (search, role, status), unsorted and unpaged.</summary>
+    public async Task<IQueryable<ApplicationUser>> FilterAsync(UsersFilter? filter)
+    {
+        var qry = _userManager.Users.AsQueryable();
+        if (filter == null)
+            return qry;
+
+        if (!string.IsNullOrWhiteSpace(filter.Search))
+        {
+            var search = filter.Search.Trim().ToLower();
+            qry = qry.Where(q =>
+                (q.Email != null && q.Email.ToLower().Contains(search)) ||
+                (q.UserName != null && q.UserName.ToLower().Contains(search)));
+        }
+
+        if (!string.IsNullOrWhiteSpace(filter.Username))
+        {
+            var username = filter.Username.Trim().ToLower();
+            qry = qry.Where(q => q.UserName != null && q.UserName.ToLower().Contains(username));
+        }
+
+        if (!string.IsNullOrWhiteSpace(filter.Email))
+        {
+            var email = filter.Email.Trim().ToLower();
+            qry = qry.Where(q => q.Email != null && q.Email.ToLower().Contains(email));
+        }
+
+        if (!string.IsNullOrWhiteSpace(filter.Role))
+        {
+            var normalizedRole = _roleManager.NormalizeKey(filter.Role.Trim());
+            var roleUserIds = _dbContext.UserRoles
+                .Join(_dbContext.Roles, ur => ur.RoleId, r => r.Id, (ur, r) => new { ur.UserId, r.NormalizedName })
+                .Where(x => x.NormalizedName == normalizedRole)
+                .Select(x => x.UserId);
+            qry = qry.Where(q => roleUserIds.Contains(q.Id));
+        }
+
+        if (filter.Status != UserStatusFilter.All)
+        {
+            // SQLite can't compare DateTimeOffset values, so the (few) locked-out users are found in memory.
+            var now = DateTimeOffset.UtcNow;
+            var lockedIds = (await _userManager.Users
+                    .Where(u => u.LockoutEnd != null)
+                    .Select(u => new { u.Id, u.LockoutEnd })
+                    .ToListAsync())
+                .Where(u => u.LockoutEnd > now)
+                .Select(u => u.Id)
+                .ToList();
+
+            qry = filter.Status switch
+            {
+                UserStatusFilter.Deactivated => qry.Where(q => q.DeactivatedAt != null),
+                UserStatusFilter.Locked => qry.Where(q => lockedIds.Contains(q.Id)),
+                _ => qry.Where(q => q.DeactivatedAt == null && !lockedIds.Contains(q.Id)),
+            };
+        }
+
+        return qry;
+    }
+
     // Always a total order (Id last), so paging is stable.
-    private static IQueryable<ApplicationUser> OrderUsers(IQueryable<ApplicationUser> qry, UserSortField sortBy, bool descending)
+    public static IQueryable<ApplicationUser> OrderUsers(IQueryable<ApplicationUser> qry, UserSortField sortBy, bool descending)
     {
         IOrderedQueryable<ApplicationUser> ordered = sortBy switch
         {

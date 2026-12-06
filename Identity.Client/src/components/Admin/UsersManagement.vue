@@ -12,6 +12,8 @@ import {
 } from '@/resources/api-clients/identity-api-client'
 import { apiErrorMessage, useConfirmDialog } from '@/utils/dialogs'
 import { RouteNames } from '@/router/routes'
+import { downloadFromApi } from '@/utils/download'
+import UserImportDialog from './Users/UserImportDialog.vue'
 import { useToast } from 'primevue'
 
 const { t } = useTranslation('admin-users')
@@ -251,6 +253,34 @@ const setActive = async (user: UserDto, active: boolean) => {
   }
 }
 
+// CSV export of the users matching the current search and filters.
+const isExporting = ref(false)
+const exportUsers = async () => {
+  isExporting.value = true
+  try {
+    const query = table.query()
+    await downloadFromApi(
+      '/api/Admin/users/export',
+      {
+        search: query.search,
+        role: roleFilter.value,
+        status: statusFilter.value,
+        sortBy: sortFields[query.sortField] ?? UserSortField.Email,
+        sortDescending: query.sortDescending,
+      },
+      'users.csv',
+    )
+  } catch (error) {
+    console.error('Export failed:', error)
+    notify('error', t('export.failed'))
+  } finally {
+    isExporting.value = false
+  }
+}
+
+// CSV import (wizard dialog).
+const showImport = ref(false)
+
 const detailRoute = (user: UserDto) => ({
   name: RouteNames.AdminUserDetail,
   params: { id: user.id },
@@ -303,6 +333,21 @@ const handleCreateUser = async () => {
 <template>
   <AdminPage :title="t('title')" :description="t('description')" icon="fa-duotone fa-users">
     <template #actions>
+      <Button
+        :label="t('export.button')"
+        icon="fa-duotone fa-file-export"
+        severity="secondary"
+        outlined
+        :loading="isExporting"
+        @click="exportUsers"
+      />
+      <Button
+        :label="t('import.button')"
+        icon="fa-duotone fa-file-import"
+        severity="secondary"
+        outlined
+        @click="showImport = true"
+      />
       <Button
         :label="t('add-user')"
         icon="fa-duotone fa-plus"
@@ -493,6 +538,8 @@ const handleCreateUser = async () => {
       </DataTable>
     </div>
   </AdminPage>
+
+  <UserImportDialog v-model:visible="showImport" @imported="loadUsers" />
 
   <!-- Create User Dialog -->
   <Dialog
