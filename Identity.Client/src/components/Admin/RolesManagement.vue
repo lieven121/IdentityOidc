@@ -244,124 +244,100 @@ const removeMember = async (member: RoleMemberDto) => {
 </script>
 
 <template>
-  <Card class="account-card roles-card">
-    <template #title>
-      <div class="card-header with-actions">
-        <div class="title-section">
-          <i class="fa-duotone fa-key"></i>
-          <h1>{{ t('title') }}</h1>
-        </div>
-        <Button
-          :label="t('create.button')"
-          icon="fa-duotone fa-plus"
-          severity="success"
-          @click="createRole"
-        />
-      </div>
+  <AdminPage :title="t('title')" :description="t('description')" icon="fa-duotone fa-key">
+    <template #actions>
+      <Button
+        :label="t('create.button')"
+        icon="fa-duotone fa-plus"
+        severity="success"
+        @click="createRole"
+      />
     </template>
-    <template #content>
-      <div class="roles-content">
-        <p class="section-description">{{ t('description') }}</p>
+    <div class="roles-content">
+      <FilterBar v-model:search="search" :search-placeholder="t('search.placeholder')" />
 
-        <InputGroup class="search-bar">
-          <InputGroupAddon>
-            <i class="fa-duotone fa-magnifying-glass"></i>
-          </InputGroupAddon>
-          <InputText v-model="search" :placeholder="t('search.placeholder')" />
-          <InputGroupAddon v-if="search">
-            <Button
-              icon="fa-duotone fa-xmark"
-              text
-              rounded
-              severity="secondary"
-              @click="search = ''"
-            />
-          </InputGroupAddon>
-        </InputGroup>
+      <div v-if="isLoading && roles.length === 0" class="loading-state">
+        <ProgressSpinner />
+        <p>{{ t('loading') }}</p>
+      </div>
 
-        <div v-if="isLoading && roles.length === 0" class="loading-state">
-          <ProgressSpinner />
-          <p>{{ t('loading') }}</p>
-        </div>
+      <template v-else>
+        <template v-for="(role, index) in filteredRoles" :key="role.id">
+          <Divider v-if="index > 0" />
 
-        <template v-else>
-          <template v-for="(role, index) in filteredRoles" :key="role.id">
-            <Divider v-if="index > 0" />
-
-            <div class="role-section">
-              <div class="subsection-header">
-                <div class="subsection-title">
-                  <h3>{{ role.name }}</h3>
-                  <span class="user-count">
-                    <i class="fa-duotone fa-users"></i>
-                    {{ t('user-count', { count: role.userCount }) }}
-                  </span>
-                  <Tag
-                    v-if="role.isConfigManaged"
-                    :value="t('config-managed')"
-                    severity="secondary"
-                    icon="fa-duotone fa-lock"
-                  />
-                  <Tag
-                    v-if="role.requiresTwoFactor"
-                    :value="t('two-factor.tag')"
-                    severity="warn"
-                    icon="fa-duotone fa-shield-check"
-                    v-tooltip.top="
-                      role.twoFactorConfigManaged ? t('two-factor.config-hint') : undefined
-                    "
+          <div class="role-section">
+            <div class="subsection-header">
+              <div class="subsection-title">
+                <h3>{{ role.name }}</h3>
+                <span class="user-count">
+                  <i class="fa-duotone fa-users"></i>
+                  {{ t('user-count', { count: role.userCount }) }}
+                </span>
+                <Tag
+                  v-if="role.isConfigManaged"
+                  :value="t('config-managed')"
+                  severity="secondary"
+                  icon="fa-duotone fa-lock"
+                />
+                <Tag
+                  v-if="role.requiresTwoFactor"
+                  :value="t('two-factor.tag')"
+                  severity="warn"
+                  icon="fa-duotone fa-shield-check"
+                  v-tooltip.top="
+                    role.twoFactorConfigManaged ? t('two-factor.config-hint') : undefined
+                  "
+                />
+              </div>
+              <div class="subsection-actions">
+                <div class="two-factor-toggle" v-tooltip.top="t('two-factor.toggle')">
+                  <ToggleSwitch
+                    :model-value="!!role.requiresTwoFactor"
+                    :disabled="role.twoFactorConfigManaged || busyRole === role.id"
+                    :aria-label="t('two-factor.toggle')"
+                    @update:model-value="(value: boolean) => setTwoFactor(role, value)"
                   />
                 </div>
-                <div class="subsection-actions">
-                  <div class="two-factor-toggle" v-tooltip.top="t('two-factor.toggle')">
-                    <ToggleSwitch
-                      :model-value="!!role.requiresTwoFactor"
-                      :disabled="role.twoFactorConfigManaged || busyRole === role.id"
-                      :aria-label="t('two-factor.toggle')"
-                      @update:model-value="(value: boolean) => setTwoFactor(role, value)"
-                    />
-                  </div>
+                <Button
+                  icon="fa-duotone fa-users"
+                  text
+                  rounded
+                  severity="info"
+                  @click="viewRole(role)"
+                  v-tooltip.top="t('members.tooltip')"
+                />
+                <template v-if="!role.isConfigManaged">
                   <Button
-                    icon="fa-duotone fa-users"
+                    icon="fa-duotone fa-pen"
                     text
                     rounded
-                    severity="info"
-                    @click="viewRole(role)"
-                    v-tooltip.top="t('members.tooltip')"
+                    severity="secondary"
+                    :disabled="busyRole === role.id"
+                    @click="renameRole(role)"
+                    v-tooltip.top="t('rename.tooltip')"
                   />
-                  <template v-if="!role.isConfigManaged">
-                    <Button
-                      icon="fa-duotone fa-pen"
-                      text
-                      rounded
-                      severity="secondary"
-                      :disabled="busyRole === role.id"
-                      @click="renameRole(role)"
-                      v-tooltip.top="t('rename.tooltip')"
-                    />
-                    <Button
-                      icon="fa-duotone fa-trash"
-                      text
-                      rounded
-                      severity="danger"
-                      :loading="busyRole === role.id"
-                      @click="deleteRole(role)"
-                      v-tooltip.top="t('delete.tooltip')"
-                    />
-                  </template>
-                </div>
+                  <Button
+                    icon="fa-duotone fa-trash"
+                    text
+                    rounded
+                    severity="danger"
+                    :loading="busyRole === role.id"
+                    @click="deleteRole(role)"
+                    v-tooltip.top="t('delete.tooltip')"
+                  />
+                </template>
               </div>
             </div>
-          </template>
-
-          <div v-if="filteredRoles.length === 0" class="empty-state">
-            <i class="fa-duotone fa-key"></i>
-            <p>{{ search ? t('search.no-match', { search }) : t('empty') }}</p>
           </div>
         </template>
-      </div>
-    </template>
-  </Card>
+
+        <div v-if="filteredRoles.length === 0" class="empty-state">
+          <i class="fa-duotone fa-key"></i>
+          <p>{{ search ? t('search.no-match', { search }) : t('empty') }}</p>
+        </div>
+      </template>
+    </div>
+  </AdminPage>
 
   <!-- Role Members Dialog -->
   <Dialog
@@ -436,14 +412,7 @@ const removeMember = async (member: RoleMemberDto) => {
 </template>
 
 <style lang="scss" scoped>
-@use '../account-shared.scss' as *;
-
-.roles-card {
-  height: 100%;
-  overflow: hidden;
-  display: flex;
-  flex-direction: column;
-}
+@use '../Account/account-shared.scss' as *;
 
 .roles-content {
   display: flex;
@@ -451,8 +420,8 @@ const removeMember = async (member: RoleMemberDto) => {
   gap: 0;
 }
 
-.search-bar {
-  margin: 1rem 0 0.5rem;
+.filter-bar {
+  margin-bottom: 0.5rem;
 }
 
 .role-section {

@@ -176,6 +176,7 @@ declare global {
   const unrefElement: typeof import('@vueuse/core')['unrefElement']
   const until: typeof import('@vueuse/core')['until']
   const useActiveElement: typeof import('@vueuse/core')['useActiveElement']
+  const useAdminBreadcrumb: typeof import('./src/composables/useAdminBreadcrumb')['useAdminBreadcrumb']
   const useAnimate: typeof import('@vueuse/core')['useAnimate']
   const useArrayDifference: typeof import('@vueuse/core')['useArrayDifference']
   const useArrayEvery: typeof import('@vueuse/core')['useArrayEvery']
@@ -300,6 +301,7 @@ declare global {
   const useScriptTag: typeof import('@vueuse/core')['useScriptTag']
   const useScroll: typeof import('@vueuse/core')['useScroll']
   const useScrollLock: typeof import('@vueuse/core')['useScrollLock']
+  const useServerTable: typeof import('./src/composables/useServerTable')['useServerTable']
   const useSessionStorage: typeof import('@vueuse/core')['useSessionStorage']
   const useShare: typeof import('@vueuse/core')['useShare']
   const useSlots: typeof import('vue')['useSlots']
@@ -369,6 +371,9 @@ declare global {
   // @ts-ignore
   export type { Component, Slot, Slots, ComponentPublicInstance, ComputedRef, DirectiveBinding, ExtractDefaultPropTypes, ExtractPropTypes, ExtractPublicPropTypes, InjectionKey, PropType, Ref, ShallowRef, MaybeRef, MaybeRefOrGetter, VNode, WritableComputedRef } from 'vue'
   import('vue')
+  // @ts-ignore
+  export type { ServerTableQuery, ServerTablePage, ServerTableOptions } from './src/composables/useServerTable'
+  import('./src/composables/useServerTable')
   // @ts-ignore
   export type { ClientBase, StatusClient, UsersClient, AdminClient, ExternalClient, IdentityClient, OpenIdConnectClient, StatusDto, UserDto, UpdateUserDto, UpdatePasswordDto, TwoFactorStatusDto, TwoFactorSetupDto, RecoveryCodesDto, Enable2faDto, TwoFactorCodeDto, PasskeyDto, PasskeyOptionsDto, PasskeyCreationOptionsRequestDto, AddPasskeyDto, ResultPageOfUserDto, UsersFilter, UserStatusFilter, UserSortField, CreateUserDto, UpdateUserDto2, ResetPasswordDto, BulkUserResultDto, BulkRolesDto, BulkUsersDto, UserScopeBlockDto, ApplicationDto, ApplicationSecretDto, SaveApplicationDto, SetClientSecretDto, RoleInfo, RoleNameDto, RoleMemberDto, RoleTwoFactorDto, ScopeBlockResultDto, ScopeBlockRequestDto, LoginRequest, PasskeyCredentialDto, ForgotPasswordDto, AccountErrorDto, SetPasswordWithCodeDto, ConfirmEmailDto, ApplicationInfoDto, Claim, ClaimsIdentity, ApiException, IStatusDto, IUserDto, IUpdateUserDto, IUpdatePasswordDto, ITwoFactorStatusDto, ITwoFactorSetupDto, IRecoveryCodesDto, IEnable2faDto, ITwoFactorCodeDto, IPasskeyDto, IPasskeyOptionsDto, IPasskeyCreationOptionsRequestDto, IAddPasskeyDto, IResultPageOfUserDto, IUsersFilter, ICreateUserDto, IUpdateUserDto2, IResetPasswordDto, IBulkUserResultDto, IBulkRolesDto, IBulkUsersDto, IUserScopeBlockDto, IApplicationDto, IApplicationSecretDto, ISaveApplicationDto, ISetClientSecretDto, IRoleInfo, IRoleNameDto, IRoleMemberDto, IRoleTwoFactorDto, IScopeBlockResultDto, IScopeBlockRequestDto, ILoginRequest, IPasskeyCredentialDto, IForgotPasswordDto, IAccountErrorDto, ISetPasswordWithCodeDto, IConfirmEmailDto, IApplicationInfoDto, IClaim, IClaimsIdentity } from './src/resources/api-clients/identity-api-client'
   import('./src/resources/api-clients/identity-api-client')

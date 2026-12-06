@@ -13,6 +13,8 @@ export const RouteNames = {
   AccountDefault: 'AccountDefault',
   AccountInfo: 'AccountInfo',
   Security: 'Security',
+  // Admin center (/admin, layouts/AdminLayout.vue; nav in components/Admin/admin-nav.ts)
+  Admin: 'Admin',
   AdminUsers: 'AdminUsers',
   AdminRoles: 'AdminRoles',
   AdminApplications: 'AdminApplications',

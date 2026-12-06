@@ -1,9 +1,7 @@
 {
   "back-to-menu": "Terug naar het menu",
   "menu.account-info": "Accountgegevens",
-  "menu.applications": "Applicaties",
+  "menu.admin-center": "Beheercentrum",
   "menu.logout": "Afmelden",
-  "menu.roles": "Rollen",
-  "menu.security": "Beveiliging",
-  "menu.users": "Gebruikers"
+  "menu.security": "Beveiliging"
 }

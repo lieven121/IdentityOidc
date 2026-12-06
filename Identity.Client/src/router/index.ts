@@ -47,11 +47,7 @@ const router = createRouter({
       path: '/account',
       name: RouteNames.Account,
       component: () => import('../views/AccountView.vue'),
-      beforeEnter: (to, from, next) => {
-        const userStore = useUserStore()
-        if (userStore.isAuthenticated) next()
-        else next('/login?ReturnUrl=' + encodeURIComponent(to.fullPath))
-      },
+      meta: { requiresAuth: true },
       children: [
         {
           path: '',
@@ -68,23 +64,41 @@ const router = createRouter({
           name: RouteNames.Security,
           component: () => import('../components/Account/Security/SecuritySettings.vue'),
         },
+        // Old admin URLs (before the admin center).
         {
-          path: 'admin/users',
+          path: 'admin/:rest(.*)*',
+          redirect: (to) => ({
+            path: `/admin/${[to.params.rest].flat().join('/')}`,
+            query: to.query,
+          }),
+        },
+      ],
+    },
+    // Admin center: admins only (the guard below), nav in components/Admin/admin-nav.ts.
+    {
+      path: '/admin',
+      name: RouteNames.Admin,
+      component: () => import('../layouts/AdminLayout.vue'),
+      meta: { requiresAuth: true, requiresAdmin: true },
+      redirect: { name: RouteNames.AdminUsers },
+      children: [
+        {
+          path: 'users',
           name: RouteNames.AdminUsers,
-          component: () => import('../components/Account/Admin/UsersManagement.vue'),
-          meta: { requiresAdmin: true },
+          component: () => import('../components/Admin/UsersManagement.vue'),
+          meta: { titleKey: 'admin:nav.users' },
         },
         {
-          path: 'admin/roles',
+          path: 'roles',
           name: RouteNames.AdminRoles,
-          component: () => import('../components/Account/Admin/RolesManagement.vue'),
-          meta: { requiresAdmin: true },
+          component: () => import('../components/Admin/RolesManagement.vue'),
+          meta: { titleKey: 'admin:nav.roles' },
         },
         {
-          path: 'admin/applications',
+          path: 'applications',
           name: RouteNames.AdminApplications,
-          component: () => import('../components/Account/Admin/ApplicationsManagement.vue'),
-          meta: { requiresAdmin: true },
+          component: () => import('../components/Admin/ApplicationsManagement.vue'),
+          meta: { titleKey: 'admin:nav.applications' },
         },
       ],
     },
@@ -127,7 +141,10 @@ router.beforeEach(async (to, from, next) => {
     RouteNames.Error,
     RouteNames.NotFound,
   ]
-  if (userStore.user?.requiresTwoFactorSetup && !exempt.includes(to.name)) {
+  // meta is merged from parent to child, so children of /account and /admin inherit these.
+  if (to.meta.requiresAuth && !userStore.isAuthenticated) {
+    next('/login?ReturnUrl=' + encodeURIComponent(to.fullPath))
+  } else if (userStore.user?.requiresTwoFactorSetup && !exempt.includes(to.name)) {
     next({
       name: RouteNames.Security,
       query: {

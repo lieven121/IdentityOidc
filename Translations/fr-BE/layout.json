@@ -1,9 +1,7 @@
 {
   "back-to-menu": "Retour au menu",
   "menu.account-info": "Informations du compte",
-  "menu.applications": "Applications",
+  "menu.admin-center": "Centre d'administration",
   "menu.logout": "Se déconnecter",
-  "menu.roles": "Rôles",
-  "menu.security": "Sécurité",
-  "menu.users": "Utilisateurs"
+  "menu.security": "Sécurité"
 }

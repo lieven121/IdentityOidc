@@ -14,7 +14,6 @@ import {
   UserScopeBlockDto,
 } from '@/resources/api-clients/identity-api-client'
 import { apiErrorMessage, useConfirmDialog } from '@/utils/dialogs'
-import type { DataTablePageEvent, DataTableSortEvent } from 'primevue/datatable'
 import { useToast } from 'primevue'
 
 const { t } = useTranslation('admin-users')
@@ -29,16 +28,8 @@ const notify = (
 ) => toast.add({ severity, summary, detail, life: 4000, group: 'notifications' })
 
 // List: server-side search, filters, paging and sorting.
-const users = ref<UserDto[]>([])
-const totalRecords = ref(0)
-const isLoading = ref(false)
-const search = ref('')
 const roleFilter = ref<string | null>(null)
 const statusFilter = ref<UserStatusFilter>(UserStatusFilter.All)
-const page = ref(0)
-const rows = ref(10)
-const sortField = ref<string>('email')
-const sortOrder = ref<1 | -1>(1)
 const selection = ref<UserDto[]>([])
 const allRoles = ref<string[]>([])
 
@@ -56,54 +47,27 @@ const sortFields: Record<string, UserSortField> = {
   twoFactorEnabled: UserSortField.TwoFactorEnabled,
 }
 
-let loadId = 0
-const loadUsers = async () => {
-  const id = ++loadId
-  isLoading.value = true
-  try {
-    const result = await adminClient.admin_GetUsersSearch(
+const table = useServerTable<UserDto>(
+  (query) =>
+    adminClient.admin_GetUsersSearch(
       new UsersFilter({
-        search: search.value.trim() || undefined,
+        search: query.search || undefined,
         role: roleFilter.value ?? undefined,
         status: statusFilter.value,
-        page: page.value,
-        pageSize: rows.value,
-        sortBy: sortFields[sortField.value] ?? UserSortField.Email,
-        sortDescending: sortOrder.value === -1,
+        page: query.page,
+        pageSize: query.pageSize,
+        sortBy: sortFields[query.sortField] ?? UserSortField.Email,
+        sortDescending: query.sortDescending,
       }),
-    )
-    if (id !== loadId) return
-    users.value = result?.items ?? []
-    totalRecords.value = result?.totalCount ?? 0
-  } catch (error) {
-    if (id !== loadId) return
-    console.error('Failed to load users:', error)
-    notify('error', t('toast.load-failed'))
-  } finally {
-    if (id === loadId) isLoading.value = false
-  }
-}
-
-const reloadFromFirstPage = () => {
-  page.value = 0
-  loadUsers()
-}
-
-watchDebounced(search, reloadFromFirstPage, { debounce: 300 })
-watch([roleFilter, statusFilter], reloadFromFirstPage)
-
-const onPage = (event: DataTablePageEvent) => {
-  page.value = event.page
-  rows.value = event.rows
-  loadUsers()
-}
-
-const onSort = (event: DataTableSortEvent) => {
-  sortField.value = typeof event.sortField === 'string' ? event.sortField : 'email'
-  sortOrder.value = event.sortOrder === -1 ? -1 : 1
-  page.value = 0
-  loadUsers()
-}
+    ),
+  {
+    sortField: 'email',
+    filters: [roleFilter, statusFilter],
+    onError: () => notify('error', t('toast.load-failed')),
+  },
+)
+const search = table.search
+const loadUsers = table.reload
 
 const loadRoles = async () => {
   try {
@@ -113,10 +77,7 @@ const loadRoles = async () => {
   }
 }
 
-onMounted(() => {
-  loadUsers()
-  loadRoles()
-})
+onMounted(loadRoles)
 
 const statusTags = (user: UserDto) => {
   const tags: { value: string; severity: string; icon: string }[] = []
@@ -538,222 +499,188 @@ const handleResetPassword = async () => {
 </script>
 
 <template>
-  <Card class="account-card users-card">
-    <template #title>
-      <div class="card-header with-actions">
-        <div class="title-section">
-          <i class="fa-duotone fa-users"></i>
-          <h1>{{ t('title') }}</h1>
-        </div>
+  <AdminPage :title="t('title')" :description="t('description')" icon="fa-duotone fa-users">
+    <template #actions>
+      <Button
+        :label="t('add-user')"
+        icon="fa-duotone fa-plus"
+        severity="success"
+        @click="openCreateUserDialog"
+      />
+    </template>
+
+    <div class="users-content">
+      <FilterBar v-model:search="search" :search-placeholder="t('search.placeholder')">
+        <Select
+          v-model="roleFilter"
+          :options="allRoles"
+          :placeholder="t('filter.role')"
+          show-clear
+          class="filter-field"
+        />
+        <Select
+          v-model="statusFilter"
+          :options="statusOptions"
+          option-label="label"
+          option-value="value"
+          class="filter-field"
+        />
+      </FilterBar>
+
+      <div v-if="selection.length" class="bulk-toolbar">
+        <span class="bulk-count">{{ t('bulk.selected', { count: selection.length }) }}</span>
+        <Select
+          v-model="bulkRole"
+          :options="allRoles"
+          :placeholder="t('bulk.select-role')"
+          class="filter-select"
+        />
         <Button
-          :label="t('add-user')"
+          :label="t('bulk.add-role.button')"
           icon="fa-duotone fa-plus"
+          size="small"
+          :disabled="!bulkRole"
+          :loading="isBulkBusy"
+          @click="bulkChangeRole(true)"
+        />
+        <Button
+          :label="t('bulk.remove-role.button')"
+          icon="fa-duotone fa-minus"
+          size="small"
+          severity="danger"
+          outlined
+          :disabled="!bulkRole || isBulkBusy"
+          @click="bulkChangeRole(false)"
+        />
+        <Button
+          :label="t('bulk.invite.button')"
+          icon="fa-duotone fa-paper-plane"
+          size="small"
+          severity="secondary"
+          outlined
+          :disabled="isBulkBusy"
+          @click="bulkInvite"
+        />
+        <Button
+          :label="t('bulk.deactivate.button')"
+          icon="fa-duotone fa-ban"
+          size="small"
+          severity="danger"
+          outlined
+          :disabled="isBulkBusy"
+          @click="bulkSetActive(false)"
+        />
+        <Button
+          :label="t('bulk.reactivate.button')"
+          icon="fa-duotone fa-circle-check"
+          size="small"
           severity="success"
-          @click="openCreateUserDialog"
+          outlined
+          :disabled="isBulkBusy"
+          @click="bulkSetActive(true)"
+        />
+        <Button
+          :label="t('bulk.clear')"
+          icon="fa-duotone fa-xmark"
+          size="small"
+          text
+          severity="secondary"
+          @click="selection = []"
         />
       </div>
-    </template>
-    <template #content>
-      <div class="users-content">
-        <p class="section-description">{{ t('description') }}</p>
 
-        <div class="search-bar">
-          <InputGroup class="search-input">
-            <InputGroupAddon>
-              <i class="fa-duotone fa-magnifying-glass"></i>
-            </InputGroupAddon>
-            <InputText v-model="search" :placeholder="t('search.placeholder')" />
-            <InputGroupAddon v-if="search">
-              <Button
-                icon="fa-duotone fa-xmark"
-                text
-                rounded
-                severity="secondary"
-                :aria-label="t('search.clear')"
-                @click="search = ''"
+      <DataTable
+        v-model:selection="selection"
+        v-bind="table.tableProps.value"
+        data-key="id"
+        striped-rows
+        class="users-table"
+        @page="table.onPage"
+        @sort="table.onSort"
+      >
+        <template #empty>
+          <div class="empty-state">
+            <i class="fa-duotone fa-users"></i>
+            <p>{{ t('empty') }}</p>
+          </div>
+        </template>
+        <Column selection-mode="multiple" header-style="width: 3rem" />
+        <Column field="username" :header="t('column.username')" sortable>
+          <template #body="{ data }">
+            <div class="user-cell">
+              <Avatar
+                :label="data.username?.[0]?.toUpperCase()"
+                shape="circle"
+                style="background-color: var(--primary-color)"
               />
-            </InputGroupAddon>
-          </InputGroup>
-          <Select
-            v-model="roleFilter"
-            :options="allRoles"
-            :placeholder="t('filter.role')"
-            show-clear
-            class="filter-select"
-          />
-          <Select
-            v-model="statusFilter"
-            :options="statusOptions"
-            option-label="label"
-            option-value="value"
-            class="filter-select"
-          />
-        </div>
-
-        <div v-if="selection.length" class="bulk-toolbar">
-          <span class="bulk-count">{{ t('bulk.selected', { count: selection.length }) }}</span>
-          <Select
-            v-model="bulkRole"
-            :options="allRoles"
-            :placeholder="t('bulk.select-role')"
-            class="filter-select"
-          />
-          <Button
-            :label="t('bulk.add-role.button')"
-            icon="fa-duotone fa-plus"
-            size="small"
-            :disabled="!bulkRole"
-            :loading="isBulkBusy"
-            @click="bulkChangeRole(true)"
-          />
-          <Button
-            :label="t('bulk.remove-role.button')"
-            icon="fa-duotone fa-minus"
-            size="small"
-            severity="danger"
-            outlined
-            :disabled="!bulkRole || isBulkBusy"
-            @click="bulkChangeRole(false)"
-          />
-          <Button
-            :label="t('bulk.invite.button')"
-            icon="fa-duotone fa-paper-plane"
-            size="small"
-            severity="secondary"
-            outlined
-            :disabled="isBulkBusy"
-            @click="bulkInvite"
-          />
-          <Button
-            :label="t('bulk.deactivate.button')"
-            icon="fa-duotone fa-ban"
-            size="small"
-            severity="danger"
-            outlined
-            :disabled="isBulkBusy"
-            @click="bulkSetActive(false)"
-          />
-          <Button
-            :label="t('bulk.reactivate.button')"
-            icon="fa-duotone fa-circle-check"
-            size="small"
-            severity="success"
-            outlined
-            :disabled="isBulkBusy"
-            @click="bulkSetActive(true)"
-          />
-          <Button
-            :label="t('bulk.clear')"
-            icon="fa-duotone fa-xmark"
-            size="small"
-            text
-            severity="secondary"
-            @click="selection = []"
-          />
-        </div>
-
-        <DataTable
-          v-model:selection="selection"
-          :value="users"
-          lazy
-          paginator
-          :first="page * rows"
-          :rows="rows"
-          :total-records="totalRecords"
-          :rows-per-page-options="[10, 20, 50, 100]"
-          :loading="isLoading"
-          :sort-field="sortField"
-          :sort-order="sortOrder"
-          data-key="id"
-          striped-rows
-          class="users-table"
-          @page="onPage"
-          @sort="onSort"
-        >
-          <template #empty>
-            <div class="empty-state">
-              <i class="fa-duotone fa-users"></i>
-              <p>{{ t('empty') }}</p>
+              <span class="username">{{ data.username }}</span>
             </div>
           </template>
-          <Column selection-mode="multiple" header-style="width: 3rem" />
-          <Column field="username" :header="t('column.username')" sortable>
-            <template #body="{ data }">
-              <div class="user-cell">
-                <Avatar
-                  :label="data.username?.[0]?.toUpperCase()"
-                  shape="circle"
-                  style="background-color: var(--primary-color)"
-                />
-                <span class="username">{{ data.username }}</span>
-              </div>
-            </template>
-          </Column>
-          <Column field="email" :header="t('column.email')" sortable />
-          <Column :header="t('column.roles')">
-            <template #body="{ data }">
-              <div class="tags-cell">
-                <Tag v-for="role in data.roles" :key="role" :value="role" severity="secondary" />
-              </div>
-            </template>
-          </Column>
-          <Column :header="t('column.status')">
-            <template #body="{ data }">
-              <div class="tags-cell">
-                <Tag
-                  v-for="tag in statusTags(data)"
-                  :key="tag.value"
-                  :value="tag.value"
-                  :severity="tag.severity"
-                  :icon="tag.icon"
-                />
-                <Tag
-                  v-if="data.twoFactorEnabled"
-                  :value="t('status.2fa')"
-                  severity="info"
-                  icon="fa-duotone fa-shield-check"
-                />
-              </div>
-            </template>
-          </Column>
-          <Column :header="t('column.actions')" header-style="width: 6rem">
-            <template #body="{ data }">
-              <div class="action-buttons">
-                <Button
-                  icon="fa-duotone fa-pen"
-                  text
-                  rounded
-                  severity="info"
-                  @click="viewUser(data)"
-                  v-tooltip.top="t('edit')"
-                />
-                <Button
-                  v-if="data.deactivated"
-                  icon="fa-duotone fa-circle-check"
-                  text
-                  rounded
-                  severity="success"
-                  :disabled="isAccountActionBusy"
-                  @click="setActive(data, true)"
-                  v-tooltip.top="t('action.reactivate')"
-                />
-                <Button
-                  v-else
-                  icon="fa-duotone fa-ban"
-                  text
-                  rounded
-                  severity="danger"
-                  :disabled="isAccountActionBusy"
-                  @click="setActive(data, false)"
-                  v-tooltip.top="t('action.deactivate')"
-                />
-              </div>
-            </template>
-          </Column>
-        </DataTable>
-      </div>
-    </template>
-  </Card>
+        </Column>
+        <Column field="email" :header="t('column.email')" sortable />
+        <Column :header="t('column.roles')">
+          <template #body="{ data }">
+            <div class="tags-cell">
+              <Tag v-for="role in data.roles" :key="role" :value="role" severity="secondary" />
+            </div>
+          </template>
+        </Column>
+        <Column :header="t('column.status')">
+          <template #body="{ data }">
+            <div class="tags-cell">
+              <Tag
+                v-for="tag in statusTags(data)"
+                :key="tag.value"
+                :value="tag.value"
+                :severity="tag.severity"
+                :icon="tag.icon"
+              />
+              <Tag
+                v-if="data.twoFactorEnabled"
+                :value="t('status.2fa')"
+                severity="info"
+                icon="fa-duotone fa-shield-check"
+              />
+            </div>
+          </template>
+        </Column>
+        <Column :header="t('column.actions')" header-style="width: 6rem">
+          <template #body="{ data }">
+            <div class="action-buttons">
+              <Button
+                icon="fa-duotone fa-pen"
+                text
+                rounded
+                severity="info"
+                @click="viewUser(data)"
+                v-tooltip.top="t('edit')"
+              />
+              <Button
+                v-if="data.deactivated"
+                icon="fa-duotone fa-circle-check"
+                text
+                rounded
+                severity="success"
+                :disabled="isAccountActionBusy"
+                @click="setActive(data, true)"
+                v-tooltip.top="t('action.reactivate')"
+              />
+              <Button
+                v-else
+                icon="fa-duotone fa-ban"
+                text
+                rounded
+                severity="danger"
+                :disabled="isAccountActionBusy"
+                @click="setActive(data, false)"
+                v-tooltip.top="t('action.deactivate')"
+              />
+            </div>
+          </template>
+        </Column>
+      </DataTable>
+    </div>
+  </AdminPage>
 
   <!-- User Details Dialog -->
   <Dialog
@@ -1028,36 +955,12 @@ const handleResetPassword = async () => {
 </template>
 
 <style lang="scss" scoped>
-@use '../account-shared.scss' as *;
-
-.users-card {
-  height: 100%;
-  overflow: hidden;
-  display: flex;
-  flex-direction: column;
-}
+@use '../Account/account-shared.scss' as *;
 
 .users-content {
   display: flex;
   flex-direction: column;
   gap: 0.75rem;
-}
-
-.search-bar {
-  display: flex;
-  gap: 0.5rem;
-  flex-wrap: wrap;
-  margin-top: 0.5rem;
-
-  .search-input {
-    flex: 2;
-    min-width: 220px;
-  }
-
-  .filter-select {
-    flex: 1;
-    min-width: 150px;
-  }
 }
 
 .bulk-toolbar {

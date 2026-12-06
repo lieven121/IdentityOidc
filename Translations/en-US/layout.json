@@ -1,9 +1,7 @@
 {
   "back-to-menu": "Back to menu",
   "menu.account-info": "Account Info",
-  "menu.applications": "Applications",
+  "menu.admin-center": "Admin center",
   "menu.logout": "Logout",
-  "menu.roles": "Roles",
-  "menu.security": "Security",
-  "menu.users": "Users"
+  "menu.security": "Security"
 }

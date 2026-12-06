@@ -29,29 +29,15 @@ const menuItems = computed<MenuItem[]>(() => {
     },
   ]
 
-  // Add admin section if user is admin
+  // Admins: a link to the admin center (/admin), which has its own layout.
   if (userStore.isAdmin) {
-    items.push(
-      {
-        label: t('menu.users'),
-        icon: 'fa-duotone fa-users',
-        routeName: RouteNames.AdminUsers,
-        adminOnly: true,
-        dividerBefore: true,
-      },
-      {
-        label: t('menu.roles'),
-        icon: 'fa-duotone fa-key',
-        routeName: RouteNames.AdminRoles,
-        adminOnly: true,
-      },
-      {
-        label: t('menu.applications'),
-        icon: 'fa-duotone fa-box',
-        routeName: RouteNames.AdminApplications,
-        adminOnly: true,
-      },
-    )
+    items.push({
+      label: t('menu.admin-center'),
+      icon: 'fa-duotone fa-building-shield',
+      routeName: RouteNames.Admin,
+      adminOnly: true,
+      dividerBefore: true,
+    })
   }
 
   return items
