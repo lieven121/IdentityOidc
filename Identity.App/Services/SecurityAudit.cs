@@ -56,6 +56,7 @@ public enum SecurityEvent
     PasswordResetCompleted = 1404,
     EmailConfirmationSent = 1405,
     EmailConfirmed = 1406,
+    TestMailSent = 1407,
 
     // Deactivation
     UserDeactivated = 1500,

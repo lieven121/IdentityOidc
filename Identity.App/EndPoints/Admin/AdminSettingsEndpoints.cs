@@ -1,8 +1,11 @@
+using System.Net.Mail;
+using Identity.App.Email;
 using Identity.App.EndPoints.Admin.Models;
 using Identity.App.Services;
 using Identity.App.Services.Logging;
 using Identity.App.Services.Settings;
 using Microsoft.AspNetCore.Http.HttpResults;
+using MailKit.Security;
 using Microsoft.AspNetCore.Mvc;
 
 namespace Identity.App.EndPoints.Admin;
@@ -21,6 +24,21 @@ public static class AdminSettingsEndpoints
 
         group.MapPut("settings/logs", SaveLogSettingsHandler)
             .WithName("Admin/SaveLogSettings");
+
+        group.MapGet("settings/mail", GetMailSettingsHandler)
+            .WithName("Admin/GetMailSettings");
+
+        group.MapPut("settings/mail", SaveMailSettingsHandler)
+            .WithName("Admin/SaveMailSettings");
+
+        group.MapDelete("settings/mail", ResetMailSettingsHandler)
+            .WithName("Admin/ResetMailSettings");
+
+        group.MapPost("settings/mail/test", SendTestMailHandler)
+            .WithName("Admin/SendTestMail");
+
+        group.MapGet("settings/mail/preview/{template}", PreviewMailHandler)
+            .WithName("Admin/PreviewMail");
 
         return group;
     }
@@ -58,6 +76,182 @@ public static class AdminSettingsEndpoints
         DefaultRetentionDays = snapshot.Defaults.RetentionDays,
         DefaultAppLogMinimumLevel = snapshot.Defaults.AppLogMinimumLevel,
         AppLogCapacity = store.Capacity,
-        UpdatedAt = snapshot.UpdatedAt is { } updatedAt ? DateTime.SpecifyKind(updatedAt, DateTimeKind.Utc) : null,
+        UpdatedAt = Utc(snapshot.UpdatedAt),
     };
+
+    // Mail
+
+    private static async Task<Ok<MailSettingsDto>> GetMailSettingsHandler(
+        SettingsService settings,
+        PublicUrls urls,
+        MailStatus status,
+        ServerTranslations translations,
+        CancellationToken cancellationToken)
+        => TypedResults.Ok(ToDto(await settings.GetSnapshotAsync<MailSettings>(cancellationToken), urls, status, translations));
+
+    private static async Task<Results<Ok<MailSettingsDto>, BadRequest<string>>> SaveMailSettingsHandler(
+        [FromBody] SaveMailSettingsDto dto,
+        SettingsService settings,
+        PublicUrls urls,
+        MailStatus status,
+        ServerTranslations translations,
+        ApiMessages messages,
+        CancellationToken cancellationToken)
+    {
+        var current = await settings.GetAsync<MailSettings>(cancellationToken);
+        if (ToMailSettings(dto, current, messages, out var values) is { } error)
+            return TypedResults.BadRequest(error);
+
+        await settings.SetAsync(values, cancellationToken);
+        return TypedResults.Ok(ToDto(await settings.GetSnapshotAsync<MailSettings>(cancellationToken), urls, status, translations));
+    }
+
+    private static async Task<Ok<MailSettingsDto>> ResetMailSettingsHandler(
+        SettingsService settings,
+        PublicUrls urls,
+        MailStatus status,
+        ServerTranslations translations,
+        CancellationToken cancellationToken)
+    {
+        await settings.ResetAsync<MailSettings>(cancellationToken);
+        return TypedResults.Ok(ToDto(await settings.GetSnapshotAsync<MailSettings>(cancellationToken), urls, status, translations));
+    }
+
+    private static async Task<Results<Ok<TestMailResultDto>, BadRequest<string>>> SendTestMailHandler(
+        [FromBody] SendTestMailDto dto,
+        SettingsService settings,
+        EmailService emailService,
+        ServerTranslations translations,
+        SecurityAudit audit,
+        ApiMessages messages,
+        HttpContext httpContext,
+        CancellationToken cancellationToken)
+    {
+        var to = dto.To?.Trim();
+        if (string.IsNullOrEmpty(to) || !MailAddress.TryCreate(to, out _))
+            return TypedResults.BadRequest(messages.Get("settings.mail.invalid-recipient"));
+
+        var snapshot = await settings.GetSnapshotAsync<MailSettings>(cancellationToken);
+        var values = snapshot.Effective;
+        if (dto.Settings != null)
+        {
+            if (ToMailSettings(dto.Settings, values, messages, out var posted) is { } error)
+                return TypedResults.BadRequest(error);
+            // Null: the password in use now; empty: the appsettings password (as saving would do).
+            posted.SmtpPassword = dto.Settings.SmtpPassword switch
+            {
+                null => values.SmtpPassword,
+                "" => snapshot.Defaults.SmtpPassword,
+                var password => password,
+            };
+            values = posted;
+        }
+
+        var culture = translations.ResolveRequestLanguage(httpContext) ?? ServerTranslations.DefaultLanguage;
+        var failure = await emailService.SendTestAsync(values, to, culture, cancellationToken);
+        audit.Log(SecurityEvent.TestMailSent, success: failure == null, userEmail: to,
+            detail: failure == null ? $"host={values.SmtpHost}" : $"host={values.SmtpHost} error={failure}");
+        return TypedResults.Ok(new TestMailResultDto { Success = failure == null, Error = failure });
+    }
+
+    private static async Task<Results<Ok<MailPreviewDto>, NotFound>> PreviewMailHandler(
+        [FromRoute] string template,
+        [FromQuery] string? lang,
+        EmailService emailService,
+        ServerTranslations translations,
+        HttpContext httpContext)
+    {
+        if (!EmailService.Templates.ContainsKey(template))
+            return TypedResults.NotFound();
+        var language = translations.ResolveLanguage(lang)
+            ?? translations.ResolveRequestLanguage(httpContext)
+            ?? ServerTranslations.DefaultLanguage;
+        var mail = await emailService.RenderPreviewAsync(template, language);
+        return TypedResults.Ok(new MailPreviewDto
+        {
+            Template = template,
+            Language = language,
+            Subject = mail.Subject,
+            Html = mail.Html,
+        });
+    }
+
+    /// <summary>Validates and normalizes posted mail settings; returns the error message, or null when valid.</summary>
+    private static string? ToMailSettings(SaveMailSettingsDto dto, MailSettings current, ApiMessages messages, out MailSettings values)
+    {
+        values = new MailSettings
+        {
+            SmtpHost = Clean(dto.SmtpHost),
+            SmtpPort = dto.SmtpPort,
+            SmtpUsername = Clean(dto.SmtpUsername),
+            SmtpPassword = dto.SmtpPassword,
+            SmtpSecurity = dto.SmtpSecurity?.Trim() ?? "Auto",
+            From = Clean(dto.From),
+            FromName = Clean(dto.FromName),
+            PublicUrl = Clean(dto.PublicUrl)?.TrimEnd('/'),
+            InviteLifetimeDays = current.InviteLifetimeDays,
+        };
+
+        if (values.SmtpHost is { } host && (host.Length > 255 || host.Any(char.IsWhiteSpace)))
+            return messages.Get("settings.mail.invalid-host");
+        if (values.SmtpPort is < 1 or > 65535)
+            return messages.Get("settings.mail.port-range");
+        if (int.TryParse(values.SmtpSecurity, out _) ||
+            !Enum.TryParse<SecureSocketOptions>(values.SmtpSecurity, ignoreCase: true, out var security))
+            return messages.Get("settings.mail.invalid-security");
+        values.SmtpSecurity = security.ToString();
+        if (values.From != null && !MailAddress.TryCreate(values.From, out _))
+            return messages.Get("settings.mail.invalid-from");
+        if (values.FromName is { Length: > 100 })
+            return messages.Get("settings.mail.invalid-from-name");
+        if (values.PublicUrl != null &&
+            (!Uri.TryCreate(values.PublicUrl, UriKind.Absolute, out var url) || url.Scheme is not ("https" or "http") ||
+             !string.IsNullOrEmpty(url.Query) || !string.IsNullOrEmpty(url.Fragment)))
+            return messages.Get("settings.mail.invalid-public-url");
+        return null;
+    }
+
+    private static string? Clean(string? value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
+
+    private static MailSettingsDto ToDto(
+        SettingsSnapshot<MailSettings> snapshot, PublicUrls urls, MailStatus status, ServerTranslations translations)
+    {
+        var effective = snapshot.Effective;
+        var defaults = snapshot.Defaults;
+        return new MailSettingsDto
+        {
+            SmtpHost = effective.SmtpHost,
+            SmtpPort = effective.SmtpPort,
+            SmtpUsername = effective.SmtpUsername,
+            HasPassword = !string.IsNullOrEmpty(effective.SmtpPassword),
+            SmtpSecurity = effective.SmtpSecurity,
+            From = effective.From,
+            FromName = effective.FromName,
+            PublicUrl = effective.PublicUrl,
+            IsSmtpConfigured = effective.IsSmtpConfigured,
+            SenderAddress = effective.SenderAddress,
+            EffectivePublicUrl = urls.TryGetBaseUrl(),
+            Defaults = new MailSettingsDefaultsDto
+            {
+                SmtpHost = defaults.SmtpHost,
+                SmtpPort = defaults.SmtpPort,
+                SmtpUsername = defaults.SmtpUsername,
+                HasPassword = !string.IsNullOrEmpty(defaults.SmtpPassword),
+                SmtpSecurity = defaults.SmtpSecurity,
+                From = defaults.From,
+                FromName = defaults.FromName,
+                PublicUrl = defaults.PublicUrl,
+            },
+            Overridden = [.. snapshot.OverriddenKeys.Order()],
+            Templates = [.. EmailService.Templates.Keys.Where(k => k != "test")],
+            Languages = [.. translations.Languages],
+            LastSentAt = status.LastSentAt,
+            LastFailedAt = status.LastFailedAt,
+            LastError = status.LastError,
+            UpdatedAt = Utc(snapshot.UpdatedAt),
+            UpdatedBy = snapshot.UpdatedBy,
+        };
+    }
+
+    private static DateTime? Utc(DateTime? value) => value is { } v ? DateTime.SpecifyKind(v, DateTimeKind.Utc) : null;
 }

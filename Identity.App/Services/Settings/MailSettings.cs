@@ -30,8 +30,24 @@ public class MailSettings : ISettingsSection<MailSettings>
     /// <summary>How long an invite link stays valid.</summary>
     public int InviteLifetimeDays { get; set; } = 7;
 
+    /// <summary>
+    /// The public address of the SPA, the base of the links in mails. appsettings:
+    /// Hosting:PublicUrl. Empty: OpenIddict:Issuer (see <see cref="PublicUrls"/>).
+    /// </summary>
+    public string? PublicUrl { get; set; }
+
     [System.Text.Json.Serialization.JsonIgnore]
     public bool IsSmtpConfigured => !string.IsNullOrWhiteSpace(SmtpHost);
+
+    /// <summary>The sender name, also the product name in the texts.</summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    public string ProductName => string.IsNullOrWhiteSpace(FromName) ? "Identity" : FromName;
+
+    /// <summary>The sender address: From, else the SMTP username, else no-reply@localhost.</summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    public string SenderAddress => !string.IsNullOrWhiteSpace(From) ? From
+        : !string.IsNullOrWhiteSpace(SmtpUsername) && SmtpUsername.Contains('@') ? SmtpUsername
+        : "no-reply@localhost";
 
     public static MailSettings FromConfiguration(IConfiguration configuration)
     {
@@ -46,6 +62,7 @@ public class MailSettings : ISettingsSection<MailSettings>
             From = email.From,
             FromName = email.FromName,
             InviteLifetimeDays = email.InviteLifetimeDays,
+            PublicUrl = configuration[PublicUrls.ConfigurationKey],
         };
     }
 }

@@ -67,6 +67,7 @@
   "event.role-renamed": "Rôle renommé",
   "event.role-two-factor-changed": "Vérification en deux étapes du rôle modifiée",
   "event.settings-updated": "Paramètres modifiés",
+  "event.test-mail-sent": "E-mail de test envoyé",
   "event.token-issued": "Jeton délivré",
   "event.token-refresh-denied": "Renouvellement du jeton refusé",
   "event.two-factor-disabled": "Vérification en deux étapes désactivée",

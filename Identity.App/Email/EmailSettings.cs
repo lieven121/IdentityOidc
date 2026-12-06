@@ -1,8 +1,10 @@
 namespace Identity.App.Email;
 
 /// <summary>
-/// The "Email" configuration section. Without Smtp:Host no mail is sent; the mail (including its
-/// link) is written to the log instead, which is meant for development.
+/// The "Email" configuration section: the defaults of the mail settings
+/// (Services/Settings/MailSettings), which can be overridden in the admin center. Without an SMTP
+/// host no mail is sent; the mail (including its link) is written to the log instead, which is
+/// meant for development.
 /// </summary>
 public class EmailSettings
 {
@@ -18,8 +20,6 @@ public class EmailSettings
 
     /// <summary>How long an invite link stays valid. Password reset and confirmation links last one day.</summary>
     public int InviteLifetimeDays { get; set; } = 7;
-
-    public string ProductName => string.IsNullOrWhiteSpace(FromName) ? "Identity" : FromName;
 }
 
 public class SmtpSettings

@@ -10,6 +10,8 @@ defineProps<{
   icon?: string
   /** No padding around the content. */
   flush?: boolean
+  /** No card around the content: for pages made of their own cards (settings). */
+  bare?: boolean
 }>()
 
 defineSlots<{
@@ -35,7 +37,10 @@ defineSlots<{
       </div>
     </header>
     <slot name="toolbar" />
-    <div class="admin-page-body" :class="{ flush }">
+    <div v-if="bare" class="admin-page-bare">
+      <slot />
+    </div>
+    <div v-else class="admin-page-body" :class="{ flush }">
       <slot />
     </div>
   </section>
@@ -86,6 +91,10 @@ defineSlots<{
   display: flex;
   gap: 0.5rem;
   flex-wrap: wrap;
+}
+
+.admin-page-bare {
+  min-width: 0;
 }
 
 .admin-page-body {

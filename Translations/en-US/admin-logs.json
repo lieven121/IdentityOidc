@@ -67,6 +67,7 @@
   "event.role-renamed": "Role renamed",
   "event.role-two-factor-changed": "Role two-factor changed",
   "event.settings-updated": "Settings updated",
+  "event.test-mail-sent": "Test email sent",
   "event.token-issued": "Token issued",
   "event.token-refresh-denied": "Token refresh denied",
   "event.two-factor-disabled": "Two-factor disabled",

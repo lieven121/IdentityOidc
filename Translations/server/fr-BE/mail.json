@@ -20,5 +20,9 @@
   "password-reset-link.subject": "Réinitialiser votre mot de passe {0}",
   "password-reset.button": "Se connecter",
   "password-reset.intro": "Un administrateur a réinitialisé le mot de passe de votre compte {0}. Si vous ne vous y attendiez pas, contactez votre administrateur.",
-  "password-reset.subject": "Votre mot de passe {0} a été réinitialisé"
+  "password-reset.subject": "Votre mot de passe {0} a été réinitialisé",
+  "preview.sample-name": "Jean Dupont",
+  "test.intro": "Ceci est un e-mail de test de {0}. L'envoi d'e-mails fonctionne.",
+  "test.note": "Un administrateur a envoyé cet e-mail depuis le centre d'administration pour vérifier les paramètres de messagerie.",
+  "test.subject": "E-mail de test de {0}"
 }

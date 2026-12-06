@@ -73,7 +73,9 @@ export const adminNav: AdminNavGroup[] = [
     id: 'settings',
     labelKey: 'nav.group.settings',
     icon: 'fa-duotone fa-gear',
-    items: [],
+    items: [
+      { routeName: RouteNames.AdminMail, labelKey: 'nav.mail', icon: 'fa-duotone fa-envelope' },
+    ],
   },
 ]
 

@@ -67,6 +67,7 @@
   "event.role-renamed": "Rol hernoemd",
   "event.role-two-factor-changed": "Tweestapsverificatie voor rol gewijzigd",
   "event.settings-updated": "Instellingen gewijzigd",
+  "event.test-mail-sent": "Testmail verstuurd",
   "event.token-issued": "Token uitgegeven",
   "event.token-refresh-denied": "Token vernieuwen geweigerd",
   "event.two-factor-disabled": "Tweestapsverificatie uitgeschakeld",

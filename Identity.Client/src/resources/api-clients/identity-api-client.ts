@@ -3009,6 +3009,219 @@ export class AdminClient extends ClientBase {
         }
         return Promise.resolve<LogSettingsDto | null>(null as any);
     }
+
+    admin_GetMailSettings(): Promise<MailSettingsDto | null> {
+        let url_ = this.baseUrl + "/api/Admin/settings/mail";
+        url_ = url_.replace(/[?&]$/, "");
+
+        let options_: RequestInit = {
+            method: "GET",
+            headers: {
+                "Accept": "application/json"
+            }
+        };
+
+        return this.transformOptions(options_).then(transformedOptions_ => {
+            return this.http.fetch(url_, transformedOptions_);
+        }).then((_response: Response) => {
+            return this.transformResult(url_, _response, (_response: Response) => this.processAdmin_GetMailSettings(_response));
+        });
+    }
+
+    protected processAdmin_GetMailSettings(response: Response): Promise<MailSettingsDto | null> {
+        const status = response.status;
+        let _headers: any = {}; if (response.headers && response.headers.forEach) { response.headers.forEach((v: any, k: any) => _headers[k] = v); };
+        if (status === 200) {
+            return response.text().then((_responseText) => {
+            let result200: any = null;
+            let resultData200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
+            result200 = resultData200 ? MailSettingsDto.fromJS(resultData200) : null as any;
+            return result200;
+            });
+        } else if (status !== 200 && status !== 204) {
+            return response.text().then((_responseText) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            });
+        }
+        return Promise.resolve<MailSettingsDto | null>(null as any);
+    }
+
+    admin_SaveMailSettings(dto: SaveMailSettingsDto): Promise<MailSettingsDto | null> {
+        let url_ = this.baseUrl + "/api/Admin/settings/mail";
+        url_ = url_.replace(/[?&]$/, "");
+
+        const content_ = JSON.stringify(dto);
+
+        let options_: RequestInit = {
+            body: content_,
+            method: "PUT",
+            headers: {
+                "Content-Type": "application/json",
+                "Accept": "application/json"
+            }
+        };
+
+        return this.transformOptions(options_).then(transformedOptions_ => {
+            return this.http.fetch(url_, transformedOptions_);
+        }).then((_response: Response) => {
+            return this.transformResult(url_, _response, (_response: Response) => this.processAdmin_SaveMailSettings(_response));
+        });
+    }
+
+    protected processAdmin_SaveMailSettings(response: Response): Promise<MailSettingsDto | null> {
+        const status = response.status;
+        let _headers: any = {}; if (response.headers && response.headers.forEach) { response.headers.forEach((v: any, k: any) => _headers[k] = v); };
+        if (status === 200) {
+            return response.text().then((_responseText) => {
+            let result200: any = null;
+            let resultData200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
+            result200 = resultData200 ? MailSettingsDto.fromJS(resultData200) : null as any;
+            return result200;
+            });
+        } else if (status === 400) {
+            return response.text().then((_responseText) => {
+            let result400: any = null;
+            let resultData400 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
+                result400 = resultData400 !== undefined ? resultData400 : null as any;
+    
+            return throwException("A server side error occurred.", status, _responseText, _headers, result400);
+            });
+        } else if (status !== 200 && status !== 204) {
+            return response.text().then((_responseText) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            });
+        }
+        return Promise.resolve<MailSettingsDto | null>(null as any);
+    }
+
+    admin_ResetMailSettings(): Promise<MailSettingsDto | null> {
+        let url_ = this.baseUrl + "/api/Admin/settings/mail";
+        url_ = url_.replace(/[?&]$/, "");
+
+        let options_: RequestInit = {
+            method: "DELETE",
+            headers: {
+                "Accept": "application/json"
+            }
+        };
+
+        return this.transformOptions(options_).then(transformedOptions_ => {
+            return this.http.fetch(url_, transformedOptions_);
+        }).then((_response: Response) => {
+            return this.transformResult(url_, _response, (_response: Response) => this.processAdmin_ResetMailSettings(_response));
+        });
+    }
+
+    protected processAdmin_ResetMailSettings(response: Response): Promise<MailSettingsDto | null> {
+        const status = response.status;
+        let _headers: any = {}; if (response.headers && response.headers.forEach) { response.headers.forEach((v: any, k: any) => _headers[k] = v); };
+        if (status === 200) {
+            return response.text().then((_responseText) => {
+            let result200: any = null;
+            let resultData200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
+            result200 = resultData200 ? MailSettingsDto.fromJS(resultData200) : null as any;
+            return result200;
+            });
+        } else if (status !== 200 && status !== 204) {
+            return response.text().then((_responseText) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            });
+        }
+        return Promise.resolve<MailSettingsDto | null>(null as any);
+    }
+
+    admin_SendTestMail(dto: SendTestMailDto): Promise<TestMailResultDto | null> {
+        let url_ = this.baseUrl + "/api/Admin/settings/mail/test";
+        url_ = url_.replace(/[?&]$/, "");
+
+        const content_ = JSON.stringify(dto);
+
+        let options_: RequestInit = {
+            body: content_,
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json",
+                "Accept": "application/json"
+            }
+        };
+
+        return this.transformOptions(options_).then(transformedOptions_ => {
+            return this.http.fetch(url_, transformedOptions_);
+        }).then((_response: Response) => {
+            return this.transformResult(url_, _response, (_response: Response) => this.processAdmin_SendTestMail(_response));
+        });
+    }
+
+    protected processAdmin_SendTestMail(response: Response): Promise<TestMailResultDto | null> {
+        const status = response.status;
+        let _headers: any = {}; if (response.headers && response.headers.forEach) { response.headers.forEach((v: any, k: any) => _headers[k] = v); };
+        if (status === 200) {
+            return response.text().then((_responseText) => {
+            let result200: any = null;
+            let resultData200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
+            result200 = resultData200 ? TestMailResultDto.fromJS(resultData200) : null as any;
+            return result200;
+            });
+        } else if (status === 400) {
+            return response.text().then((_responseText) => {
+            let result400: any = null;
+            let resultData400 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
+                result400 = resultData400 !== undefined ? resultData400 : null as any;
+    
+            return throwException("A server side error occurred.", status, _responseText, _headers, result400);
+            });
+        } else if (status !== 200 && status !== 204) {
+            return response.text().then((_responseText) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            });
+        }
+        return Promise.resolve<TestMailResultDto | null>(null as any);
+    }
+
+    admin_PreviewMail(template: string, lang?: string | null | undefined): Promise<MailPreviewDto | null> {
+        let url_ = this.baseUrl + "/api/Admin/settings/mail/preview/{template}?";
+        if (template === undefined || template === null)
+            throw new globalThis.Error("The parameter 'template' must be defined.");
+        url_ = url_.replace("{template}", encodeURIComponent("" + template));
+        if (lang !== undefined && lang !== null)
+            url_ += "lang=" + encodeURIComponent("" + lang) + "&";
+        url_ = url_.replace(/[?&]$/, "");
+
+        let options_: RequestInit = {
+            method: "GET",
+            headers: {
+                "Accept": "application/json"
+            }
+        };
+
+        return this.transformOptions(options_).then(transformedOptions_ => {
+            return this.http.fetch(url_, transformedOptions_);
+        }).then((_response: Response) => {
+            return this.transformResult(url_, _response, (_response: Response) => this.processAdmin_PreviewMail(_response));
+        });
+    }
+
+    protected processAdmin_PreviewMail(response: Response): Promise<MailPreviewDto | null> {
+        const status = response.status;
+        let _headers: any = {}; if (response.headers && response.headers.forEach) { response.headers.forEach((v: any, k: any) => _headers[k] = v); };
+        if (status === 200) {
+            return response.text().then((_responseText) => {
+            let result200: any = null;
+            let resultData200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
+            result200 = resultData200 ? MailPreviewDto.fromJS(resultData200) : null as any;
+            return result200;
+            });
+        } else if (status === 404) {
+            return response.text().then((_responseText) => {
+            return throwException("A server side error occurred.", status, _responseText, _headers);
+            });
+        } else if (status !== 200 && status !== 204) {
+            return response.text().then((_responseText) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            });
+        }
+        return Promise.resolve<MailPreviewDto | null>(null as any);
+    }
 }
 
 export class ExternalClient extends ClientBase {
@@ -6406,6 +6619,404 @@ export class SaveLogSettingsDto implements ISaveLogSettingsDto {
 export interface ISaveLogSettingsDto {
     retentionDays?: number;
     appLogMinimumLevel?: LogLevel;
+}
+
+export class MailSettingsDto implements IMailSettingsDto {
+    smtpHost?: string | undefined;
+    smtpPort?: number;
+    smtpUsername?: string | undefined;
+    hasPassword?: boolean;
+    smtpSecurity!: string;
+    from?: string | undefined;
+    fromName?: string | undefined;
+    publicUrl?: string | undefined;
+    isSmtpConfigured?: boolean;
+    senderAddress!: string;
+    effectivePublicUrl?: string | undefined;
+    defaults!: MailSettingsDefaultsDto;
+    overridden!: string[];
+    templates!: string[];
+    languages!: string[];
+    lastSentAt?: Date | undefined;
+    lastFailedAt?: Date | undefined;
+    lastError?: string | undefined;
+    updatedAt?: Date | undefined;
+    updatedBy?: string | undefined;
+
+    constructor(data?: IMailSettingsDto) {
+        if (data) {
+            for (var property in data) {
+                if (data.hasOwnProperty(property))
+                    (this as any)[property] = (data as any)[property];
+            }
+        }
+        if (!data) {
+            this.defaults = new MailSettingsDefaultsDto();
+            this.overridden = [];
+            this.templates = [];
+            this.languages = [];
+        }
+    }
+
+    init(_data?: any) {
+        if (_data) {
+            this.smtpHost = _data["smtpHost"];
+            this.smtpPort = _data["smtpPort"];
+            this.smtpUsername = _data["smtpUsername"];
+            this.hasPassword = _data["hasPassword"];
+            this.smtpSecurity = _data["smtpSecurity"];
+            this.from = _data["from"];
+            this.fromName = _data["fromName"];
+            this.publicUrl = _data["publicUrl"];
+            this.isSmtpConfigured = _data["isSmtpConfigured"];
+            this.senderAddress = _data["senderAddress"];
+            this.effectivePublicUrl = _data["effectivePublicUrl"];
+            this.defaults = _data["defaults"] ? MailSettingsDefaultsDto.fromJS(_data["defaults"]) : new MailSettingsDefaultsDto();
+            if (Array.isArray(_data["overridden"])) {
+                this.overridden = [] as any;
+                for (let item of _data["overridden"])
+                    this.overridden!.push(item);
+            }
+            if (Array.isArray(_data["templates"])) {
+                this.templates = [] as any;
+                for (let item of _data["templates"])
+                    this.templates!.push(item);
+            }
+            if (Array.isArray(_data["languages"])) {
+                this.languages = [] as any;
+                for (let item of _data["languages"])
+                    this.languages!.push(item);
+            }
+            this.lastSentAt = _data["lastSentAt"] ? new Date(_data["lastSentAt"].toString()) : undefined as any;
+            this.lastFailedAt = _data["lastFailedAt"] ? new Date(_data["lastFailedAt"].toString()) : undefined as any;
+            this.lastError = _data["lastError"];
+            this.updatedAt = _data["updatedAt"] ? new Date(_data["updatedAt"].toString()) : undefined as any;
+            this.updatedBy = _data["updatedBy"];
+        }
+    }
+
+    static fromJS(data: any): MailSettingsDto {
+        data = typeof data === 'object' ? data : {};
+        let result = new MailSettingsDto();
+        result.init(data);
+        return result;
+    }
+
+    toJSON(data?: any) {
+        data = typeof data === 'object' ? data : {};
+        data["smtpHost"] = this.smtpHost;
+        data["smtpPort"] = this.smtpPort;
+        data["smtpUsername"] = this.smtpUsername;
+        data["hasPassword"] = this.hasPassword;
+        data["smtpSecurity"] = this.smtpSecurity;
+        data["from"] = this.from;
+        data["fromName"] = this.fromName;
+        data["publicUrl"] = this.publicUrl;
+        data["isSmtpConfigured"] = this.isSmtpConfigured;
+        data["senderAddress"] = this.senderAddress;
+        data["effectivePublicUrl"] = this.effectivePublicUrl;
+        data["defaults"] = this.defaults ? this.defaults.toJSON() : undefined as any;
+        if (Array.isArray(this.overridden)) {
+            data["overridden"] = [];
+            for (let item of this.overridden)
+                data["overridden"].push(item);
+        }
+        if (Array.isArray(this.templates)) {
+            data["templates"] = [];
+            for (let item of this.templates)
+                data["templates"].push(item);
+        }
+        if (Array.isArray(this.languages)) {
+            data["languages"] = [];
+            for (let item of this.languages)
+                data["languages"].push(item);
+        }
+        data["lastSentAt"] = this.lastSentAt ? this.lastSentAt.toISOString() : undefined as any;
+        data["lastFailedAt"] = this.lastFailedAt ? this.lastFailedAt.toISOString() : undefined as any;
+        data["lastError"] = this.lastError;
+        data["updatedAt"] = this.updatedAt ? this.updatedAt.toISOString() : undefined as any;
+        data["updatedBy"] = this.updatedBy;
+        return data;
+    }
+}
+
+export interface IMailSettingsDto {
+    smtpHost?: string | undefined;
+    smtpPort?: number;
+    smtpUsername?: string | undefined;
+    hasPassword?: boolean;
+    smtpSecurity: string;
+    from?: string | undefined;
+    fromName?: string | undefined;
+    publicUrl?: string | undefined;
+    isSmtpConfigured?: boolean;
+    senderAddress: string;
+    effectivePublicUrl?: string | undefined;
+    defaults: MailSettingsDefaultsDto;
+    overridden: string[];
+    templates: string[];
+    languages: string[];
+    lastSentAt?: Date | undefined;
+    lastFailedAt?: Date | undefined;
+    lastError?: string | undefined;
+    updatedAt?: Date | undefined;
+    updatedBy?: string | undefined;
+}
+
+export class MailSettingsDefaultsDto implements IMailSettingsDefaultsDto {
+    smtpHost?: string | undefined;
+    smtpPort?: number;
+    smtpUsername?: string | undefined;
+    hasPassword?: boolean;
+    smtpSecurity!: string;
+    from?: string | undefined;
+    fromName?: string | undefined;
+    publicUrl?: string | undefined;
+
+    constructor(data?: IMailSettingsDefaultsDto) {
+        if (data) {
+            for (var property in data) {
+                if (data.hasOwnProperty(property))
+                    (this as any)[property] = (data as any)[property];
+            }
+        }
+    }
+
+    init(_data?: any) {
+        if (_data) {
+            this.smtpHost = _data["smtpHost"];
+            this.smtpPort = _data["smtpPort"];
+            this.smtpUsername = _data["smtpUsername"];
+            this.hasPassword = _data["hasPassword"];
+            this.smtpSecurity = _data["smtpSecurity"];
+            this.from = _data["from"];
+            this.fromName = _data["fromName"];
+            this.publicUrl = _data["publicUrl"];
+        }
+    }
+
+    static fromJS(data: any): MailSettingsDefaultsDto {
+        data = typeof data === 'object' ? data : {};
+        let result = new MailSettingsDefaultsDto();
+        result.init(data);
+        return result;
+    }
+
+    toJSON(data?: any) {
+        data = typeof data === 'object' ? data : {};
+        data["smtpHost"] = this.smtpHost;
+        data["smtpPort"] = this.smtpPort;
+        data["smtpUsername"] = this.smtpUsername;
+        data["hasPassword"] = this.hasPassword;
+        data["smtpSecurity"] = this.smtpSecurity;
+        data["from"] = this.from;
+        data["fromName"] = this.fromName;
+        data["publicUrl"] = this.publicUrl;
+        return data;
+    }
+}
+
+export interface IMailSettingsDefaultsDto {
+    smtpHost?: string | undefined;
+    smtpPort?: number;
+    smtpUsername?: string | undefined;
+    hasPassword?: boolean;
+    smtpSecurity: string;
+    from?: string | undefined;
+    fromName?: string | undefined;
+    publicUrl?: string | undefined;
+}
+
+export class SaveMailSettingsDto implements ISaveMailSettingsDto {
+    smtpHost?: string | undefined;
+    smtpPort?: number;
+    smtpUsername?: string | undefined;
+    smtpPassword?: string | undefined;
+    smtpSecurity?: string;
+    from?: string | undefined;
+    fromName?: string | undefined;
+    publicUrl?: string | undefined;
+
+    constructor(data?: ISaveMailSettingsDto) {
+        if (data) {
+            for (var property in data) {
+                if (data.hasOwnProperty(property))
+                    (this as any)[property] = (data as any)[property];
+            }
+        }
+    }
+
+    init(_data?: any) {
+        if (_data) {
+            this.smtpHost = _data["smtpHost"];
+            this.smtpPort = _data["smtpPort"];
+            this.smtpUsername = _data["smtpUsername"];
+            this.smtpPassword = _data["smtpPassword"];
+            this.smtpSecurity = _data["smtpSecurity"];
+            this.from = _data["from"];
+            this.fromName = _data["fromName"];
+            this.publicUrl = _data["publicUrl"];
+        }
+    }
+
+    static fromJS(data: any): SaveMailSettingsDto {
+        data = typeof data === 'object' ? data : {};
+        let result = new SaveMailSettingsDto();
+        result.init(data);
+        return result;
+    }
+
+    toJSON(data?: any) {
+        data = typeof data === 'object' ? data : {};
+        data["smtpHost"] = this.smtpHost;
+        data["smtpPort"] = this.smtpPort;
+        data["smtpUsername"] = this.smtpUsername;
+        data["smtpPassword"] = this.smtpPassword;
+        data["smtpSecurity"] = this.smtpSecurity;
+        data["from"] = this.from;
+        data["fromName"] = this.fromName;
+        data["publicUrl"] = this.publicUrl;
+        return data;
+    }
+}
+
+export interface ISaveMailSettingsDto {
+    smtpHost?: string | undefined;
+    smtpPort?: number;
+    smtpUsername?: string | undefined;
+    smtpPassword?: string | undefined;
+    smtpSecurity?: string;
+    from?: string | undefined;
+    fromName?: string | undefined;
+    publicUrl?: string | undefined;
+}
+
+export class TestMailResultDto implements ITestMailResultDto {
+    success?: boolean;
+    error?: string | undefined;
+
+    constructor(data?: ITestMailResultDto) {
+        if (data) {
+            for (var property in data) {
+                if (data.hasOwnProperty(property))
+                    (this as any)[property] = (data as any)[property];
+            }
+        }
+    }
+
+    init(_data?: any) {
+        if (_data) {
+            this.success = _data["success"];
+            this.error = _data["error"];
+        }
+    }
+
+    static fromJS(data: any): TestMailResultDto {
+        data = typeof data === 'object' ? data : {};
+        let result = new TestMailResultDto();
+        result.init(data);
+        return result;
+    }
+
+    toJSON(data?: any) {
+        data = typeof data === 'object' ? data : {};
+        data["success"] = this.success;
+        data["error"] = this.error;
+        return data;
+    }
+}
+
+export interface ITestMailResultDto {
+    success?: boolean;
+    error?: string | undefined;
+}
+
+export class SendTestMailDto implements ISendTestMailDto {
+    to!: string;
+    settings?: SaveMailSettingsDto | undefined;
+
+    constructor(data?: ISendTestMailDto) {
+        if (data) {
+            for (var property in data) {
+                if (data.hasOwnProperty(property))
+                    (this as any)[property] = (data as any)[property];
+            }
+        }
+    }
+
+    init(_data?: any) {
+        if (_data) {
+            this.to = _data["to"];
+            this.settings = _data["settings"] ? SaveMailSettingsDto.fromJS(_data["settings"]) : undefined as any;
+        }
+    }
+
+    static fromJS(data: any): SendTestMailDto {
+        data = typeof data === 'object' ? data : {};
+        let result = new SendTestMailDto();
+        result.init(data);
+        return result;
+    }
+
+    toJSON(data?: any) {
+        data = typeof data === 'object' ? data : {};
+        data["to"] = this.to;
+        data["settings"] = this.settings ? this.settings.toJSON() : undefined as any;
+        return data;
+    }
+}
+
+export interface ISendTestMailDto {
+    to: string;
+    settings?: SaveMailSettingsDto | undefined;
+}
+
+export class MailPreviewDto implements IMailPreviewDto {
+    template!: string;
+    language!: string;
+    subject!: string;
+    html!: string;
+
+    constructor(data?: IMailPreviewDto) {
+        if (data) {
+            for (var property in data) {
+                if (data.hasOwnProperty(property))
+                    (this as any)[property] = (data as any)[property];
+            }
+        }
+    }
+
+    init(_data?: any) {
+        if (_data) {
+            this.template = _data["template"];
+            this.language = _data["language"];
+            this.subject = _data["subject"];
+            this.html = _data["html"];
+        }
+    }
+
+    static fromJS(data: any): MailPreviewDto {
+        data = typeof data === 'object' ? data : {};
+        let result = new MailPreviewDto();
+        result.init(data);
+        return result;
+    }
+
+    toJSON(data?: any) {
+        data = typeof data === 'object' ? data : {};
+        data["template"] = this.template;
+        data["language"] = this.language;
+        data["subject"] = this.subject;
+        data["html"] = this.html;
+        return data;
+    }
+}
+
+export interface IMailPreviewDto {
+    template: string;
+    language: string;
+    subject: string;
+    html: string;
 }
 
 export class ScopeBlockResultDto implements IScopeBlockResultDto {

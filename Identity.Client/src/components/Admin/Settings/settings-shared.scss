@@ -1,0 +1,14 @@
+// Shared layout of the admin center settings pages (Admin/Settings/*).
+
+.settings-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  min-width: 0;
+}
+
+.settings-loading {
+  display: flex;
+  justify-content: center;
+  padding: 2.5rem;
+}

@@ -20,5 +20,9 @@
   "password-reset-link.subject": "Je wachtwoord voor {0} opnieuw instellen",
   "password-reset.button": "Aanmelden",
   "password-reset.intro": "Een beheerder heeft het wachtwoord van je {0}-account opnieuw ingesteld. Had je dit niet verwacht? Neem dan contact op met je beheerder.",
-  "password-reset.subject": "Je wachtwoord voor {0} werd opnieuw ingesteld"
+  "password-reset.subject": "Je wachtwoord voor {0} werd opnieuw ingesteld",
+  "preview.sample-name": "Jan Janssens",
+  "test.intro": "Dit is een testmail van {0}. Het versturen van e-mails werkt.",
+  "test.note": "Een beheerder verstuurde deze e-mail vanuit het beheercentrum om de mailinstellingen te controleren.",
+  "test.subject": "Testmail van {0}"
 }

@@ -21,6 +21,7 @@ export const RouteNames = {
   AdminSignInLogs: 'AdminSignInLogs',
   AdminAuditLogs: 'AdminAuditLogs',
   AdminAppLogs: 'AdminAppLogs',
+  AdminMail: 'AdminMail',
 } as const
 
 export type RouteName = (typeof RouteNames)[keyof typeof RouteNames]
