@@ -230,6 +230,8 @@
   "status.all": "All statuses",
   "status.deactivated": "Deactivated",
   "status.locked": "Locked",
+  "status.no-mfa": "Without 2FA",
+  "status.pending-invite": "Invite pending",
   "status.unconfirmed": "Email unconfirmed",
   "title": "User Management",
   "toast.2fa-reset": "Two-factor authentication reset",

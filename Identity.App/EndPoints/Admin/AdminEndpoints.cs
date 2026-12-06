@@ -138,6 +138,9 @@ public static class AdminEndpoints
             .WithName("Admin/ResetUser2faByEmail");
 
         // Admin center: user detail (AdminUsersEndpoints), logs (AdminLogsEndpoints) and settings (AdminSettingsEndpoints).
+        group.MapGet("overview", GetOverviewHandler)
+            .WithName("Admin/GetOverview");
+
         group
             .MapAdminUsersEndpoints()
             .MapAdminLogsEndpoints()
@@ -145,6 +148,11 @@ public static class AdminEndpoints
 
         return app;
     }
+
+    private static async Task<Ok<AdminOverviewDto>> GetOverviewHandler(
+        AdminOverviewService overview,
+        CancellationToken cancellationToken)
+        => TypedResults.Ok(await overview.GetAsync(cancellationToken));
 
     // User Role Management Handlers
 

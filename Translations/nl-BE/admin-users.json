@@ -230,6 +230,8 @@
   "status.all": "Alle statussen",
   "status.deactivated": "Gedeactiveerd",
   "status.locked": "Geblokkeerd",
+  "status.no-mfa": "Zonder tweestapsverificatie",
+  "status.pending-invite": "Uitnodiging openstaand",
   "status.unconfirmed": "E-mail niet bevestigd",
   "title": "Gebruikersbeheer",
   "toast.2fa-reset": "Tweestapsverificatie gereset",

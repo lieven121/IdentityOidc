@@ -157,6 +157,10 @@ public class UserManagementService
             {
                 UserStatusFilter.Deactivated => qry.Where(q => q.DeactivatedAt != null),
                 UserStatusFilter.Locked => qry.Where(q => lockedIds.Contains(q.Id)),
+                UserStatusFilter.Unconfirmed => qry.Where(q => q.DeactivatedAt == null && !q.EmailConfirmed),
+                UserStatusFilter.PendingInvite => qry.Where(q => q.DeactivatedAt == null && !q.EmailConfirmed && q.PasswordHash == null),
+                UserStatusFilter.NoTwoFactor => qry.Where(q => q.DeactivatedAt == null && !q.TwoFactorEnabled &&
+                    !_dbContext.UserPasskeys.Any(p => p.UserId == q.Id)),
                 _ => qry.Where(q => q.DeactivatedAt == null && !lockedIds.Contains(q.Id)),
             };
         }

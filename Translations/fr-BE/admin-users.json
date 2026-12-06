@@ -230,6 +230,8 @@
   "status.all": "Tous les statuts",
   "status.deactivated": "Désactivé",
   "status.locked": "Verrouillé",
+  "status.no-mfa": "Sans double authentification",
+  "status.pending-invite": "Invitation en attente",
   "status.unconfirmed": "E-mail non confirmé",
   "title": "Gestion des utilisateurs",
   "toast.2fa-reset": "Authentification à deux facteurs réinitialisée",

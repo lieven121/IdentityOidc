@@ -2764,6 +2764,42 @@ export class AdminClient extends ClientBase {
         return Promise.resolve<void>(null as any);
     }
 
+    admin_GetOverview(): Promise<AdminOverviewDto | null> {
+        let url_ = this.baseUrl + "/api/Admin/overview";
+        url_ = url_.replace(/[?&]$/, "");
+
+        let options_: RequestInit = {
+            method: "GET",
+            headers: {
+                "Accept": "application/json"
+            }
+        };
+
+        return this.transformOptions(options_).then(transformedOptions_ => {
+            return this.http.fetch(url_, transformedOptions_);
+        }).then((_response: Response) => {
+            return this.transformResult(url_, _response, (_response: Response) => this.processAdmin_GetOverview(_response));
+        });
+    }
+
+    protected processAdmin_GetOverview(response: Response): Promise<AdminOverviewDto | null> {
+        const status = response.status;
+        let _headers: any = {}; if (response.headers && response.headers.forEach) { response.headers.forEach((v: any, k: any) => _headers[k] = v); };
+        if (status === 200) {
+            return response.text().then((_responseText) => {
+            let result200: any = null;
+            let resultData200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
+            result200 = resultData200 ? AdminOverviewDto.fromJS(resultData200) : null as any;
+            return result200;
+            });
+        } else if (status !== 200 && status !== 204) {
+            return response.text().then((_responseText) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            });
+        }
+        return Promise.resolve<AdminOverviewDto | null>(null as any);
+    }
+
     admin_GetUserDetail(userId: string): Promise<UserDetailDto | null> {
         let url_ = this.baseUrl + "/api/Admin/users/{userId}/detail";
         if (userId === undefined || userId === null)
@@ -6233,6 +6269,9 @@ export enum UserStatusFilter {
     Active = 1,
     Deactivated = 2,
     Locked = 3,
+    Unconfirmed = 4,
+    PendingInvite = 5,
+    NoTwoFactor = 6,
 }
 
 export enum UserSortField {
@@ -7050,6 +7089,455 @@ export interface IRoleTwoFactorDto {
     required?: boolean;
 }
 
+export class AdminOverviewDto implements IAdminOverviewDto {
+    users!: UserCountsDto;
+    signIns?: SignInDayDto[];
+    topFailingIps?: FailingIpDto[];
+    applications?: number;
+    certificates?: CertificateInfoDto[];
+    mail!: MailStatusDto;
+    recentAdminActivity?: AuditLogEntryDto[];
+
+    constructor(data?: IAdminOverviewDto) {
+        if (data) {
+            for (var property in data) {
+                if (data.hasOwnProperty(property))
+                    (this as any)[property] = (data as any)[property];
+            }
+        }
+        if (!data) {
+            this.users = new UserCountsDto();
+            this.mail = new MailStatusDto();
+        }
+    }
+
+    init(_data?: any) {
+        if (_data) {
+            this.users = _data["users"] ? UserCountsDto.fromJS(_data["users"]) : new UserCountsDto();
+            if (Array.isArray(_data["signIns"])) {
+                this.signIns = [] as any;
+                for (let item of _data["signIns"])
+                    this.signIns!.push(SignInDayDto.fromJS(item));
+            }
+            if (Array.isArray(_data["topFailingIps"])) {
+                this.topFailingIps = [] as any;
+                for (let item of _data["topFailingIps"])
+                    this.topFailingIps!.push(FailingIpDto.fromJS(item));
+            }
+            this.applications = _data["applications"];
+            if (Array.isArray(_data["certificates"])) {
+                this.certificates = [] as any;
+                for (let item of _data["certificates"])
+                    this.certificates!.push(CertificateInfoDto.fromJS(item));
+            }
+            this.mail = _data["mail"] ? MailStatusDto.fromJS(_data["mail"]) : new MailStatusDto();
+            if (Array.isArray(_data["recentAdminActivity"])) {
+                this.recentAdminActivity = [] as any;
+                for (let item of _data["recentAdminActivity"])
+                    this.recentAdminActivity!.push(AuditLogEntryDto.fromJS(item));
+            }
+        }
+    }
+
+    static fromJS(data: any): AdminOverviewDto {
+        data = typeof data === 'object' ? data : {};
+        let result = new AdminOverviewDto();
+        result.init(data);
+        return result;
+    }
+
+    toJSON(data?: any) {
+        data = typeof data === 'object' ? data : {};
+        data["users"] = this.users ? this.users.toJSON() : undefined as any;
+        if (Array.isArray(this.signIns)) {
+            data["signIns"] = [];
+            for (let item of this.signIns)
+                data["signIns"].push(item ? item.toJSON() : undefined as any);
+        }
+        if (Array.isArray(this.topFailingIps)) {
+            data["topFailingIps"] = [];
+            for (let item of this.topFailingIps)
+                data["topFailingIps"].push(item ? item.toJSON() : undefined as any);
+        }
+        data["applications"] = this.applications;
+        if (Array.isArray(this.certificates)) {
+            data["certificates"] = [];
+            for (let item of this.certificates)
+                data["certificates"].push(item ? item.toJSON() : undefined as any);
+        }
+        data["mail"] = this.mail ? this.mail.toJSON() : undefined as any;
+        if (Array.isArray(this.recentAdminActivity)) {
+            data["recentAdminActivity"] = [];
+            for (let item of this.recentAdminActivity)
+                data["recentAdminActivity"].push(item ? item.toJSON() : undefined as any);
+        }
+        return data;
+    }
+}
+
+export interface IAdminOverviewDto {
+    users: UserCountsDto;
+    signIns?: SignInDayDto[];
+    topFailingIps?: FailingIpDto[];
+    applications?: number;
+    certificates?: CertificateInfoDto[];
+    mail: MailStatusDto;
+    recentAdminActivity?: AuditLogEntryDto[];
+}
+
+export class UserCountsDto implements IUserCountsDto {
+    total?: number;
+    active?: number;
+    deactivated?: number;
+    locked?: number;
+    withoutMfa?: number;
+    unconfirmed?: number;
+    pendingInvites?: number;
+    adminsWithoutMfa?: number;
+
+    constructor(data?: IUserCountsDto) {
+        if (data) {
+            for (var property in data) {
+                if (data.hasOwnProperty(property))
+                    (this as any)[property] = (data as any)[property];
+            }
+        }
+    }
+
+    init(_data?: any) {
+        if (_data) {
+            this.total = _data["total"];
+            this.active = _data["active"];
+            this.deactivated = _data["deactivated"];
+            this.locked = _data["locked"];
+            this.withoutMfa = _data["withoutMfa"];
+            this.unconfirmed = _data["unconfirmed"];
+            this.pendingInvites = _data["pendingInvites"];
+            this.adminsWithoutMfa = _data["adminsWithoutMfa"];
+        }
+    }
+
+    static fromJS(data: any): UserCountsDto {
+        data = typeof data === 'object' ? data : {};
+        let result = new UserCountsDto();
+        result.init(data);
+        return result;
+    }
+
+    toJSON(data?: any) {
+        data = typeof data === 'object' ? data : {};
+        data["total"] = this.total;
+        data["active"] = this.active;
+        data["deactivated"] = this.deactivated;
+        data["locked"] = this.locked;
+        data["withoutMfa"] = this.withoutMfa;
+        data["unconfirmed"] = this.unconfirmed;
+        data["pendingInvites"] = this.pendingInvites;
+        data["adminsWithoutMfa"] = this.adminsWithoutMfa;
+        return data;
+    }
+}
+
+export interface IUserCountsDto {
+    total?: number;
+    active?: number;
+    deactivated?: number;
+    locked?: number;
+    withoutMfa?: number;
+    unconfirmed?: number;
+    pendingInvites?: number;
+    adminsWithoutMfa?: number;
+}
+
+export class SignInDayDto implements ISignInDayDto {
+    date?: Date;
+    succeeded?: number;
+    failed?: number;
+
+    constructor(data?: ISignInDayDto) {
+        if (data) {
+            for (var property in data) {
+                if (data.hasOwnProperty(property))
+                    (this as any)[property] = (data as any)[property];
+            }
+        }
+    }
+
+    init(_data?: any) {
+        if (_data) {
+            this.date = _data["date"] ? new Date(_data["date"].toString()) : undefined as any;
+            this.succeeded = _data["succeeded"];
+            this.failed = _data["failed"];
+        }
+    }
+
+    static fromJS(data: any): SignInDayDto {
+        data = typeof data === 'object' ? data : {};
+        let result = new SignInDayDto();
+        result.init(data);
+        return result;
+    }
+
+    toJSON(data?: any) {
+        data = typeof data === 'object' ? data : {};
+        data["date"] = this.date ? this.date.toISOString() : undefined as any;
+        data["succeeded"] = this.succeeded;
+        data["failed"] = this.failed;
+        return data;
+    }
+}
+
+export interface ISignInDayDto {
+    date?: Date;
+    succeeded?: number;
+    failed?: number;
+}
+
+export class FailingIpDto implements IFailingIpDto {
+    ipAddress!: string;
+    failures?: number;
+    lastAt?: Date;
+
+    constructor(data?: IFailingIpDto) {
+        if (data) {
+            for (var property in data) {
+                if (data.hasOwnProperty(property))
+                    (this as any)[property] = (data as any)[property];
+            }
+        }
+    }
+
+    init(_data?: any) {
+        if (_data) {
+            this.ipAddress = _data["ipAddress"];
+            this.failures = _data["failures"];
+            this.lastAt = _data["lastAt"] ? new Date(_data["lastAt"].toString()) : undefined as any;
+        }
+    }
+
+    static fromJS(data: any): FailingIpDto {
+        data = typeof data === 'object' ? data : {};
+        let result = new FailingIpDto();
+        result.init(data);
+        return result;
+    }
+
+    toJSON(data?: any) {
+        data = typeof data === 'object' ? data : {};
+        data["ipAddress"] = this.ipAddress;
+        data["failures"] = this.failures;
+        data["lastAt"] = this.lastAt ? this.lastAt.toISOString() : undefined as any;
+        return data;
+    }
+}
+
+export interface IFailingIpDto {
+    ipAddress: string;
+    failures?: number;
+    lastAt?: Date;
+}
+
+export class CertificateInfoDto implements ICertificateInfoDto {
+    usage!: string;
+    subject?: string | undefined;
+    thumbprint?: string | undefined;
+    notAfter?: Date | undefined;
+
+    constructor(data?: ICertificateInfoDto) {
+        if (data) {
+            for (var property in data) {
+                if (data.hasOwnProperty(property))
+                    (this as any)[property] = (data as any)[property];
+            }
+        }
+    }
+
+    init(_data?: any) {
+        if (_data) {
+            this.usage = _data["usage"];
+            this.subject = _data["subject"];
+            this.thumbprint = _data["thumbprint"];
+            this.notAfter = _data["notAfter"] ? new Date(_data["notAfter"].toString()) : undefined as any;
+        }
+    }
+
+    static fromJS(data: any): CertificateInfoDto {
+        data = typeof data === 'object' ? data : {};
+        let result = new CertificateInfoDto();
+        result.init(data);
+        return result;
+    }
+
+    toJSON(data?: any) {
+        data = typeof data === 'object' ? data : {};
+        data["usage"] = this.usage;
+        data["subject"] = this.subject;
+        data["thumbprint"] = this.thumbprint;
+        data["notAfter"] = this.notAfter ? this.notAfter.toISOString() : undefined as any;
+        return data;
+    }
+}
+
+export interface ICertificateInfoDto {
+    usage: string;
+    subject?: string | undefined;
+    thumbprint?: string | undefined;
+    notAfter?: Date | undefined;
+}
+
+export class MailStatusDto implements IMailStatusDto {
+    smtpConfigured?: boolean;
+    lastSentAt?: Date | undefined;
+    lastFailedAt?: Date | undefined;
+    lastError?: string | undefined;
+    lastAttemptFailed?: boolean;
+
+    constructor(data?: IMailStatusDto) {
+        if (data) {
+            for (var property in data) {
+                if (data.hasOwnProperty(property))
+                    (this as any)[property] = (data as any)[property];
+            }
+        }
+    }
+
+    init(_data?: any) {
+        if (_data) {
+            this.smtpConfigured = _data["smtpConfigured"];
+            this.lastSentAt = _data["lastSentAt"] ? new Date(_data["lastSentAt"].toString()) : undefined as any;
+            this.lastFailedAt = _data["lastFailedAt"] ? new Date(_data["lastFailedAt"].toString()) : undefined as any;
+            this.lastError = _data["lastError"];
+            this.lastAttemptFailed = _data["lastAttemptFailed"];
+        }
+    }
+
+    static fromJS(data: any): MailStatusDto {
+        data = typeof data === 'object' ? data : {};
+        let result = new MailStatusDto();
+        result.init(data);
+        return result;
+    }
+
+    toJSON(data?: any) {
+        data = typeof data === 'object' ? data : {};
+        data["smtpConfigured"] = this.smtpConfigured;
+        data["lastSentAt"] = this.lastSentAt ? this.lastSentAt.toISOString() : undefined as any;
+        data["lastFailedAt"] = this.lastFailedAt ? this.lastFailedAt.toISOString() : undefined as any;
+        data["lastError"] = this.lastError;
+        data["lastAttemptFailed"] = this.lastAttemptFailed;
+        return data;
+    }
+}
+
+export interface IMailStatusDto {
+    smtpConfigured?: boolean;
+    lastSentAt?: Date | undefined;
+    lastFailedAt?: Date | undefined;
+    lastError?: string | undefined;
+    lastAttemptFailed?: boolean;
+}
+
+export class AuditLogEntryDto implements IAuditLogEntryDto {
+    id?: number;
+    timestamp?: Date;
+    eventId?: number;
+    eventName!: string;
+    category?: AuditCategory;
+    success?: boolean;
+    userId?: string | undefined;
+    userEmail?: string | undefined;
+    actorUserId?: string | undefined;
+    actorEmail?: string | undefined;
+    actorClientId?: string | undefined;
+    clientId?: string | undefined;
+    ipAddress?: string | undefined;
+    userAgent?: string | undefined;
+    detail?: string | undefined;
+
+    constructor(data?: IAuditLogEntryDto) {
+        if (data) {
+            for (var property in data) {
+                if (data.hasOwnProperty(property))
+                    (this as any)[property] = (data as any)[property];
+            }
+        }
+    }
+
+    init(_data?: any) {
+        if (_data) {
+            this.id = _data["id"];
+            this.timestamp = _data["timestamp"] ? new Date(_data["timestamp"].toString()) : undefined as any;
+            this.eventId = _data["eventId"];
+            this.eventName = _data["eventName"];
+            this.category = _data["category"];
+            this.success = _data["success"];
+            this.userId = _data["userId"];
+            this.userEmail = _data["userEmail"];
+            this.actorUserId = _data["actorUserId"];
+            this.actorEmail = _data["actorEmail"];
+            this.actorClientId = _data["actorClientId"];
+            this.clientId = _data["clientId"];
+            this.ipAddress = _data["ipAddress"];
+            this.userAgent = _data["userAgent"];
+            this.detail = _data["detail"];
+        }
+    }
+
+    static fromJS(data: any): AuditLogEntryDto {
+        data = typeof data === 'object' ? data : {};
+        let result = new AuditLogEntryDto();
+        result.init(data);
+        return result;
+    }
+
+    toJSON(data?: any) {
+        data = typeof data === 'object' ? data : {};
+        data["id"] = this.id;
+        data["timestamp"] = this.timestamp ? this.timestamp.toISOString() : undefined as any;
+        data["eventId"] = this.eventId;
+        data["eventName"] = this.eventName;
+        data["category"] = this.category;
+        data["success"] = this.success;
+        data["userId"] = this.userId;
+        data["userEmail"] = this.userEmail;
+        data["actorUserId"] = this.actorUserId;
+        data["actorEmail"] = this.actorEmail;
+        data["actorClientId"] = this.actorClientId;
+        data["clientId"] = this.clientId;
+        data["ipAddress"] = this.ipAddress;
+        data["userAgent"] = this.userAgent;
+        data["detail"] = this.detail;
+        return data;
+    }
+}
+
+export interface IAuditLogEntryDto {
+    id?: number;
+    timestamp?: Date;
+    eventId?: number;
+    eventName: string;
+    category?: AuditCategory;
+    success?: boolean;
+    userId?: string | undefined;
+    userEmail?: string | undefined;
+    actorUserId?: string | undefined;
+    actorEmail?: string | undefined;
+    actorClientId?: string | undefined;
+    clientId?: string | undefined;
+    ipAddress?: string | undefined;
+    userAgent?: string | undefined;
+    detail?: string | undefined;
+}
+
+export enum AuditCategory {
+    SignIn = 0,
+    Token = 1,
+    Account = 2,
+    Admin = 3,
+    Mail = 4,
+    Deactivation = 5,
+}
+
 export class UserDetailDto implements IUserDetailDto {
     user!: UserDto;
     createdAt?: Date | undefined;
@@ -7580,107 +8068,6 @@ export class ResultPageOfAuditLogEntryDto implements IResultPageOfAuditLogEntryD
 export interface IResultPageOfAuditLogEntryDto {
     items?: AuditLogEntryDto[];
     totalCount?: number;
-}
-
-export class AuditLogEntryDto implements IAuditLogEntryDto {
-    id?: number;
-    timestamp?: Date;
-    eventId?: number;
-    eventName!: string;
-    category?: AuditCategory;
-    success?: boolean;
-    userId?: string | undefined;
-    userEmail?: string | undefined;
-    actorUserId?: string | undefined;
-    actorEmail?: string | undefined;
-    actorClientId?: string | undefined;
-    clientId?: string | undefined;
-    ipAddress?: string | undefined;
-    userAgent?: string | undefined;
-    detail?: string | undefined;
-
-    constructor(data?: IAuditLogEntryDto) {
-        if (data) {
-            for (var property in data) {
-                if (data.hasOwnProperty(property))
-                    (this as any)[property] = (data as any)[property];
-            }
-        }
-    }
-
-    init(_data?: any) {
-        if (_data) {
-            this.id = _data["id"];
-            this.timestamp = _data["timestamp"] ? new Date(_data["timestamp"].toString()) : undefined as any;
-            this.eventId = _data["eventId"];
-            this.eventName = _data["eventName"];
-            this.category = _data["category"];
-            this.success = _data["success"];
-            this.userId = _data["userId"];
-            this.userEmail = _data["userEmail"];
-            this.actorUserId = _data["actorUserId"];
-            this.actorEmail = _data["actorEmail"];
-            this.actorClientId = _data["actorClientId"];
-            this.clientId = _data["clientId"];
-            this.ipAddress = _data["ipAddress"];
-            this.userAgent = _data["userAgent"];
-            this.detail = _data["detail"];
-        }
-    }
-
-    static fromJS(data: any): AuditLogEntryDto {
-        data = typeof data === 'object' ? data : {};
-        let result = new AuditLogEntryDto();
-        result.init(data);
-        return result;
-    }
-
-    toJSON(data?: any) {
-        data = typeof data === 'object' ? data : {};
-        data["id"] = this.id;
-        data["timestamp"] = this.timestamp ? this.timestamp.toISOString() : undefined as any;
-        data["eventId"] = this.eventId;
-        data["eventName"] = this.eventName;
-        data["category"] = this.category;
-        data["success"] = this.success;
-        data["userId"] = this.userId;
-        data["userEmail"] = this.userEmail;
-        data["actorUserId"] = this.actorUserId;
-        data["actorEmail"] = this.actorEmail;
-        data["actorClientId"] = this.actorClientId;
-        data["clientId"] = this.clientId;
-        data["ipAddress"] = this.ipAddress;
-        data["userAgent"] = this.userAgent;
-        data["detail"] = this.detail;
-        return data;
-    }
-}
-
-export interface IAuditLogEntryDto {
-    id?: number;
-    timestamp?: Date;
-    eventId?: number;
-    eventName: string;
-    category?: AuditCategory;
-    success?: boolean;
-    userId?: string | undefined;
-    userEmail?: string | undefined;
-    actorUserId?: string | undefined;
-    actorEmail?: string | undefined;
-    actorClientId?: string | undefined;
-    clientId?: string | undefined;
-    ipAddress?: string | undefined;
-    userAgent?: string | undefined;
-    detail?: string | undefined;
-}
-
-export enum AuditCategory {
-    SignIn = 0,
-    Token = 1,
-    Account = 2,
-    Admin = 3,
-    Mail = 4,
-    Deactivation = 5,
 }
 
 export class AuditLogFilter implements IAuditLogFilter {

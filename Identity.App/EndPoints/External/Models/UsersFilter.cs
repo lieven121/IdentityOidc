@@ -42,6 +42,12 @@ public enum UserStatusFilter
     Deactivated,
     /// <summary>Temporarily locked out after failed sign-ins.</summary>
     Locked,
+    /// <summary>Not deactivated, email address not confirmed.</summary>
+    Unconfirmed,
+    /// <summary>Not deactivated, invited but not accepted yet: no password and email not confirmed.</summary>
+    PendingInvite,
+    /// <summary>Not deactivated, without an authenticator app or a passkey.</summary>
+    NoTwoFactor,
 }
 
 public enum UserSortField

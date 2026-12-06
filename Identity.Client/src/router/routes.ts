@@ -15,6 +15,7 @@ export const RouteNames = {
   Security: 'Security',
   // Admin center (/admin, layouts/AdminLayout.vue; nav in components/Admin/admin-nav.ts)
   Admin: 'Admin',
+  AdminOverview: 'AdminOverview',
   AdminUsers: 'AdminUsers',
   AdminUserDetail: 'AdminUserDetail',
   AdminRoles: 'AdminRoles',

@@ -23,6 +23,16 @@ export interface AdminNavGroup {
  */
 export const adminNav: AdminNavGroup[] = [
   {
+    id: 'overview',
+    items: [
+      {
+        routeName: RouteNames.AdminOverview,
+        labelKey: 'nav.overview',
+        icon: 'fa-duotone fa-gauge',
+      },
+    ],
+  },
+  {
     id: 'identity',
     labelKey: 'nav.group.identity',
     icon: 'fa-duotone fa-id-card',

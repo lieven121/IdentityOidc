@@ -80,8 +80,15 @@ const router = createRouter({
       name: RouteNames.Admin,
       component: () => import('../layouts/AdminLayout.vue'),
       meta: { requiresAuth: true, requiresAdmin: true },
-      redirect: { name: RouteNames.AdminUsers },
+      // Links to the admin center (by name) open the overview.
+      redirect: { name: RouteNames.AdminOverview },
       children: [
+        {
+          path: '',
+          name: RouteNames.AdminOverview,
+          component: () => import('../components/Admin/Overview/Overview.vue'),
+          meta: { titleKey: 'admin:nav.overview' },
+        },
         {
           path: 'users',
           name: RouteNames.AdminUsers,

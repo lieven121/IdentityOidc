@@ -29,8 +29,20 @@ const notify = (
 ) => toast.add({ severity, summary, detail, life: 4000, group: 'notifications' })
 
 // List: server-side search, filters, paging and sorting.
-const roleFilter = ref<string | null>(null)
-const statusFilter = ref<UserStatusFilter>(UserStatusFilter.All)
+// ?status= and ?role= link here filtered (e.g. from the overview tiles).
+const statusQueryValues: Record<string, UserStatusFilter> = {
+  active: UserStatusFilter.Active,
+  deactivated: UserStatusFilter.Deactivated,
+  locked: UserStatusFilter.Locked,
+  unconfirmed: UserStatusFilter.Unconfirmed,
+  'pending-invite': UserStatusFilter.PendingInvite,
+  'no-mfa': UserStatusFilter.NoTwoFactor,
+}
+const queryText = (value: unknown) => (typeof value === 'string' && value ? value : null)
+const roleFilter = ref<string | null>(queryText(route.query.role))
+const statusFilter = ref<UserStatusFilter>(
+  statusQueryValues[queryText(route.query.status) ?? ''] ?? UserStatusFilter.All,
+)
 const selection = ref<UserDto[]>([])
 const allRoles = ref<string[]>([])
 
@@ -39,6 +51,9 @@ const statusOptions = computed(() => [
   { label: t('status.active'), value: UserStatusFilter.Active },
   { label: t('status.deactivated'), value: UserStatusFilter.Deactivated },
   { label: t('status.locked'), value: UserStatusFilter.Locked },
+  { label: t('status.unconfirmed'), value: UserStatusFilter.Unconfirmed },
+  { label: t('status.pending-invite'), value: UserStatusFilter.PendingInvite },
+  { label: t('status.no-mfa'), value: UserStatusFilter.NoTwoFactor },
 ])
 
 const sortFields: Record<string, UserSortField> = {
