@@ -58,7 +58,7 @@ export class StatusClient extends ClientBase {
     constructor(baseUrl?: string, http?: { fetch(url: RequestInfo, init?: RequestInit): Promise<Response> }) {
         super();
         this.http = http ? http : window as any;
-        this.baseUrl = this.getBaseUrl("http://localhost:5299", baseUrl);
+        this.baseUrl = this.getBaseUrl("https://localhost:7038", baseUrl);
     }
 
     status(): Promise<StatusDto | null> {
@@ -106,7 +106,7 @@ export class BrandingClient extends ClientBase {
     constructor(baseUrl?: string, http?: { fetch(url: RequestInfo, init?: RequestInit): Promise<Response> }) {
         super();
         this.http = http ? http : window as any;
-        this.baseUrl = this.getBaseUrl("http://localhost:5299", baseUrl);
+        this.baseUrl = this.getBaseUrl("https://localhost:7038", baseUrl);
     }
 
     getBranding(): Promise<PublicBrandingDto | null> {
@@ -154,7 +154,7 @@ export class UsersClient extends ClientBase {
     constructor(baseUrl?: string, http?: { fetch(url: RequestInfo, init?: RequestInit): Promise<Response> }) {
         super();
         this.http = http ? http : window as any;
-        this.baseUrl = this.getBaseUrl("http://localhost:5299", baseUrl);
+        this.baseUrl = this.getBaseUrl("https://localhost:7038", baseUrl);
     }
 
     currentUser(): Promise<UserDto> {
@@ -715,7 +715,7 @@ export class AdminClient extends ClientBase {
     constructor(baseUrl?: string, http?: { fetch(url: RequestInfo, init?: RequestInit): Promise<Response> }) {
         super();
         this.http = http ? http : window as any;
-        this.baseUrl = this.getBaseUrl("http://localhost:5299", baseUrl);
+        this.baseUrl = this.getBaseUrl("https://localhost:7038", baseUrl);
     }
 
     admin_GetUsers(): Promise<ResultPageOfUserDto | null> {
@@ -4171,7 +4171,7 @@ export class ExternalClient extends ClientBase {
     constructor(baseUrl?: string, http?: { fetch(url: RequestInfo, init?: RequestInit): Promise<Response> }) {
         super();
         this.http = http ? http : window as any;
-        this.baseUrl = this.getBaseUrl("http://localhost:5299", baseUrl);
+        this.baseUrl = this.getBaseUrl("https://localhost:7038", baseUrl);
     }
 
     external_GetUsers(): Promise<ResultPageOfUserDto | null> {
@@ -4966,7 +4966,7 @@ export class IdentityClient extends ClientBase {
     constructor(baseUrl?: string, http?: { fetch(url: RequestInfo, init?: RequestInit): Promise<Response> }) {
         super();
         this.http = http ? http : window as any;
-        this.baseUrl = this.getBaseUrl("http://localhost:5299", baseUrl);
+        this.baseUrl = this.getBaseUrl("https://localhost:7038", baseUrl);
     }
 
     login(dto: LoginRequest): Promise<void> {
@@ -5367,7 +5367,7 @@ export class OpenIdConnectClient extends ClientBase {
     constructor(baseUrl?: string, http?: { fetch(url: RequestInfo, init?: RequestInit): Promise<Response> }) {
         super();
         this.http = http ? http : window as any;
-        this.baseUrl = this.getBaseUrl("http://localhost:5299", baseUrl);
+        this.baseUrl = this.getBaseUrl("https://localhost:7038", baseUrl);
     }
 
     authorize(): Promise<void> {
