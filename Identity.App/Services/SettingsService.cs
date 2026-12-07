@@ -58,6 +58,16 @@ public class SettingsService(
 
     private readonly IDataProtector _protector = dataProtectionProvider.CreateProtector("Identity.App.Settings.v1");
 
+    private volatile bool _databaseReady;
+
+    /// <summary>
+    /// Called once the migrations have run (Hosting/DataProtectionConfig.MigrateDatabaseAsync).
+    /// Until then reads return the appsettings values without touching the database: migrating
+    /// builds the EF model, which reads IdentityOptions, which reads the security policies here,
+    /// and on a database from before the admin center the Settings table doesn't exist yet.
+    /// </summary>
+    public void MarkDatabaseReady() => _databaseReady = true;
+
     /// <summary>Raised with the section key after a section was saved or reset.</summary>
     public event Action<string>? Changed;
 
@@ -70,6 +80,8 @@ public class SettingsService(
 
     public SettingsSnapshot<T> GetSnapshot<T>() where T : class, ISettingsSection<T>
     {
+        if (!_databaseReady)
+            return BuildSnapshot<T>(null);
         if (cache.TryGetValue(CacheKey<T>(), out SettingsSnapshot<T>? cached) && cached != null)
             return cached;
 
@@ -80,6 +92,8 @@ public class SettingsService(
 
     public async Task<SettingsSnapshot<T>> GetSnapshotAsync<T>(CancellationToken cancellationToken = default) where T : class, ISettingsSection<T>
     {
+        if (!_databaseReady)
+            return BuildSnapshot<T>(null);
         if (cache.TryGetValue(CacheKey<T>(), out SettingsSnapshot<T>? cached) && cached != null)
             return cached;
 

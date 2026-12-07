@@ -1,4 +1,5 @@
 using Identity.App.Data;
+using Identity.App.Services;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.EntityFrameworkCore;
 
@@ -30,5 +31,6 @@ public static class DataProtectionConfig
     {
         using var scope = app.Services.CreateScope();
         await scope.ServiceProvider.GetRequiredService<ApplicationDbContext>().Database.MigrateAsync();
+        app.Services.GetRequiredService<SettingsService>().MarkDatabaseReady();
     }
 }
