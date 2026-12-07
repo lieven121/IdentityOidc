@@ -1,0 +1,64 @@
+// Compact admin grids: one line per record, small tags and small icon buttons.
+// Use from a scoped style block: `@use '<path>/Shared/admin-table.scss' as *;` and give the
+// DataTable `size="small"` and the class "compact-table".
+.compact-table {
+  :deep(.p-datatable-thead > tr > th) {
+    white-space: nowrap;
+  }
+
+  :deep(.p-datatable-tbody > tr > td) {
+    padding-block: 0.3rem;
+    vertical-align: middle;
+  }
+
+  :deep(.p-datatable-tbody > tr.row-link) {
+    cursor: pointer;
+  }
+
+  :deep(.p-tag) {
+    font-size: 0.75rem;
+    padding: 0.05rem 0.4rem;
+    gap: 0.25rem;
+  }
+
+  :deep(.p-tag .p-tag-icon) {
+    font-size: 0.7rem;
+  }
+
+  :deep(.actions-cell) {
+    white-space: nowrap;
+    text-align: right;
+  }
+}
+
+.tags-cell {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 0.25rem;
+  min-width: 0;
+}
+
+.cell-ellipsis {
+  display: inline-block;
+  max-width: 18rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  vertical-align: middle;
+}
+
+.cell-mono {
+  font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+  font-size: 0.8rem;
+}
+
+.cell-muted {
+  color: var(--p-text-muted-color);
+  font-size: 0.8rem;
+}
+
+.compact-table :deep(.actions-cell .action-buttons) {
+  justify-content: flex-end;
+  gap: 0;
+}

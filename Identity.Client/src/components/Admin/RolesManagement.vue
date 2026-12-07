@@ -24,10 +24,56 @@ const roles = ref<RoleInfo[]>([])
 const isLoading = ref(false)
 const busyRole = ref<string | null>(null)
 const search = ref('')
+const twoFactorFilter = ref<boolean | null>(null)
+const sourceFilter = ref<'config' | 'custom' | null>(null)
+const membersFilter = ref<boolean | null>(null)
+
+const yesNoOptions = computed(() => [
+  { value: true, label: t('filter.yes') },
+  { value: false, label: t('filter.no') },
+])
+const sourceOptions = computed(() => [
+  { value: 'config', label: t('filter.source.config'), aliases: ['configuration'] },
+  { value: 'custom', label: t('filter.source.custom') },
+])
+
+const filters = useGridFilters([
+  {
+    key: '2fa',
+    label: t('filter.two-factor'),
+    icon: 'fad fa-shield-check',
+    model: twoFactorFilter,
+    empty: null,
+    options: yesNoOptions,
+  },
+  {
+    key: 'source',
+    label: t('filter.source'),
+    icon: 'fad fa-lock',
+    model: sourceFilter,
+    empty: null,
+    options: sourceOptions,
+  },
+  {
+    key: 'members',
+    label: t('filter.has-members'),
+    icon: 'fad fa-users',
+    model: membersFilter,
+    empty: null,
+    options: yesNoOptions,
+  },
+])
 
 const filteredRoles = computed(() => {
   const term = search.value.trim().toLowerCase()
-  return term ? roles.value.filter((role) => role.name.toLowerCase().includes(term)) : roles.value
+  return roles.value.filter(
+    (role) =>
+      (!term || role.name.toLowerCase().includes(term)) &&
+      (twoFactorFilter.value === null || !!role.requiresTwoFactor === twoFactorFilter.value) &&
+      (sourceFilter.value === null ||
+        !!role.isConfigManaged === (sourceFilter.value === 'config')) &&
+      (membersFilter.value === null || (role.userCount ?? 0) > 0 === membersFilter.value),
+  )
 })
 
 const selectedRole = ref<RoleInfo | null>(null)
@@ -254,88 +300,160 @@ const removeMember = async (member: RoleMemberDto) => {
       />
     </template>
     <div class="roles-content">
-      <FilterBar v-model:search="search" :search-placeholder="t('search.placeholder')" />
+      <GridFilterBar
+        v-model:search="search"
+        :search-placeholder="t('search.placeholder')"
+        :active-count="filters.activeCount.value"
+        :chips="filters.chips.value"
+        :tokens="filters.searchTokens.value"
+        :result-count="filteredRoles.length"
+        :total-count="roles.length"
+        @clear="filters.clear"
+        @clear-chip="filters.clearChip"
+        @apply-token="filters.applyToken"
+      >
+        <GridFilterField :label="t('filter.two-factor')" icon="fad fa-shield-check">
+          <SelectButton
+            v-model="twoFactorFilter"
+            :options="yesNoOptions"
+            option-label="label"
+            option-value="value"
+          />
+        </GridFilterField>
+        <GridFilterField :label="t('filter.source')" icon="fad fa-lock">
+          <SelectButton
+            v-model="sourceFilter"
+            :options="sourceOptions"
+            option-label="label"
+            option-value="value"
+          />
+        </GridFilterField>
+        <GridFilterField :label="t('filter.has-members')" icon="fad fa-users">
+          <SelectButton
+            v-model="membersFilter"
+            :options="yesNoOptions"
+            option-label="label"
+            option-value="value"
+          />
+        </GridFilterField>
+        <template #actions>
+          <Button
+            v-tooltip.top="t('admin:action.refresh')"
+            icon="fa-duotone fa-arrows-rotate"
+            text
+            severity="secondary"
+            :aria-label="t('admin:action.refresh')"
+            :loading="isLoading"
+            @click="loadRoles"
+          />
+        </template>
+      </GridFilterBar>
 
-      <div v-if="isLoading && roles.length === 0" class="loading-state">
-        <ProgressSpinner />
-        <p>{{ t('loading') }}</p>
-      </div>
-
-      <template v-else>
-        <template v-for="(role, index) in filteredRoles" :key="role.id">
-          <Divider v-if="index > 0" />
-
-          <div class="role-section">
-            <div class="subsection-header">
-              <div class="subsection-title">
-                <h3>{{ role.name }}</h3>
-                <span class="user-count">
-                  <i class="fa-duotone fa-users"></i>
-                  {{ t('user-count', { count: role.userCount }) }}
-                </span>
-                <Tag
-                  v-if="role.isConfigManaged"
-                  :value="t('config-managed')"
-                  severity="secondary"
-                  icon="fa-duotone fa-lock"
-                />
-                <Tag
-                  v-if="role.requiresTwoFactor"
-                  :value="t('two-factor.tag')"
-                  severity="warn"
-                  icon="fa-duotone fa-shield-check"
-                  v-tooltip.top="
-                    role.twoFactorConfigManaged ? t('two-factor.config-hint') : undefined
-                  "
-                />
-              </div>
-              <div class="subsection-actions">
-                <div class="two-factor-toggle" v-tooltip.top="t('two-factor.toggle')">
-                  <ToggleSwitch
-                    :model-value="!!role.requiresTwoFactor"
-                    :disabled="role.twoFactorConfigManaged || busyRole === role.id"
-                    :aria-label="t('two-factor.toggle')"
-                    @update:model-value="(value: boolean) => setTwoFactor(role, value)"
-                  />
-                </div>
-                <Button
-                  icon="fa-duotone fa-users"
-                  text
-                  rounded
-                  severity="info"
-                  @click="viewRole(role)"
-                  v-tooltip.top="t('members.tooltip')"
-                />
-                <template v-if="!role.isConfigManaged">
-                  <Button
-                    icon="fa-duotone fa-pen"
-                    text
-                    rounded
-                    severity="secondary"
-                    :disabled="busyRole === role.id"
-                    @click="renameRole(role)"
-                    v-tooltip.top="t('rename.tooltip')"
-                  />
-                  <Button
-                    icon="fa-duotone fa-trash"
-                    text
-                    rounded
-                    severity="danger"
-                    :loading="busyRole === role.id"
-                    @click="deleteRole(role)"
-                    v-tooltip.top="t('delete.tooltip')"
-                  />
-                </template>
-              </div>
-            </div>
+      <DataTable
+        :value="filteredRoles"
+        :loading="isLoading && roles.length === 0"
+        data-key="id"
+        size="small"
+        sort-field="name"
+        :sort-order="1"
+        removable-sort
+        class="compact-table"
+        :row-class="() => 'row-link'"
+        @row-click="viewRole($event.data)"
+      >
+        <template #empty>
+          <div class="empty-state">
+            <i class="fa-duotone fa-key"></i>
+            <p>{{ search ? t('search.no-match', { search }) : t('empty') }}</p>
           </div>
         </template>
-
-        <div v-if="filteredRoles.length === 0" class="empty-state">
-          <i class="fa-duotone fa-key"></i>
-          <p>{{ search ? t('search.no-match', { search }) : t('empty') }}</p>
-        </div>
-      </template>
+        <Column field="name" :header="t('column.name')" sortable>
+          <template #body="{ data }">
+            <span class="role-name">{{ data.name }}</span>
+          </template>
+        </Column>
+        <Column field="userCount" :header="t('column.members')" sortable>
+          <template #body="{ data }">
+            <span class="cell-muted"
+              ><i class="fa-duotone fa-users"></i> {{ data.userCount ?? 0 }}</span
+            >
+          </template>
+        </Column>
+        <Column :header="t('column.flags')">
+          <template #body="{ data }">
+            <div class="tags-cell">
+              <Tag
+                v-if="data.isConfigManaged"
+                v-tooltip.top="t('config-managed')"
+                severity="secondary"
+                icon="fa-duotone fa-lock"
+                :value="t('filter.source.config')"
+              />
+              <Tag
+                v-if="data.requiresTwoFactor"
+                v-tooltip.top="
+                  data.twoFactorConfigManaged ? t('two-factor.config-hint') : undefined
+                "
+                :value="t('two-factor.tag')"
+                severity="warn"
+                icon="fa-duotone fa-shield-check"
+              />
+            </div>
+          </template>
+        </Column>
+        <Column :header="t('column.require-2fa')" header-style="width: 7rem">
+          <template #body="{ data }">
+            <div class="two-factor-toggle" v-tooltip.top="t('two-factor.toggle')" @click.stop>
+              <ToggleSwitch
+                :model-value="!!data.requiresTwoFactor"
+                :disabled="data.twoFactorConfigManaged || busyRole === data.id"
+                :aria-label="t('two-factor.toggle')"
+                @update:model-value="(value: boolean) => setTwoFactor(data, value)"
+              />
+            </div>
+          </template>
+        </Column>
+        <Column header-style="width: 7rem" body-class="actions-cell">
+          <template #body="{ data }">
+            <div class="action-buttons" @click.stop>
+              <Button
+                icon="fa-duotone fa-users"
+                text
+                rounded
+                size="small"
+                severity="info"
+                :aria-label="t('members.tooltip')"
+                @click="viewRole(data)"
+                v-tooltip.top="t('members.tooltip')"
+              />
+              <template v-if="!data.isConfigManaged">
+                <Button
+                  icon="fa-duotone fa-pen"
+                  text
+                  rounded
+                  size="small"
+                  severity="secondary"
+                  :aria-label="t('rename.tooltip')"
+                  :disabled="busyRole === data.id"
+                  @click="renameRole(data)"
+                  v-tooltip.top="t('rename.tooltip')"
+                />
+                <Button
+                  icon="fa-duotone fa-trash"
+                  text
+                  rounded
+                  size="small"
+                  severity="danger"
+                  :aria-label="t('delete.tooltip')"
+                  :loading="busyRole === data.id"
+                  @click="deleteRole(data)"
+                  v-tooltip.top="t('delete.tooltip')"
+                />
+              </template>
+            </div>
+          </template>
+        </Column>
+      </DataTable>
     </div>
   </AdminPage>
 
@@ -413,35 +531,21 @@ const removeMember = async (member: RoleMemberDto) => {
 
 <style lang="scss" scoped>
 @use '../Account/account-shared.scss' as *;
+@use './Shared/admin-table.scss' as *;
 
 .roles-content {
   display: flex;
   flex-direction: column;
-  gap: 0;
+  gap: 0.75rem;
 }
 
-.filter-bar {
-  margin-bottom: 0.5rem;
-}
-
-.role-section {
-  display: flex;
-  flex-direction: column;
-  gap: 1rem;
+.role-name {
+  font-weight: 600;
 }
 
 .two-factor-toggle {
-  display: flex;
+  display: inline-flex;
   align-items: center;
-  margin-right: 0.5rem;
-}
-
-.user-count {
-  display: flex;
-  align-items: center;
-  gap: 0.4rem;
-  color: var(--p-slate-500);
-  font-size: 0.9rem;
 }
 
 .role-details {

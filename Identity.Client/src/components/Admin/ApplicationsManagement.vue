@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import ApplicationDialog from '@/components/Admin/ApplicationDialog.vue'
 import ClientSecretDialog from '@/components/Admin/ClientSecretDialog.vue'
-import CopyField from '@/components/Common/CopyField.vue'
 import {
   AdminClient,
   ApplicationDto,
@@ -25,22 +24,107 @@ const permissions = ref<string[]>([])
 const isLoading = ref(false)
 const deletingId = ref<string | null>(null)
 const search = ref('')
+const typeFilter = ref<string | null>(null)
+const sourceFilter = ref<'config' | 'custom' | null>(null)
+const scopeFilter = ref<string[]>([])
+const roleFilter = ref<string[]>([])
+const permissionFilter = ref<string[]>([])
 
-// Matches name, client ID, type, scopes and required roles.
+const toOptions = (values: string[]) => values.map((value) => ({ value, label: value }))
+const typeOptions = computed(() => [
+  { value: 'public', label: t('type.public') },
+  { value: 'confidential', label: t('type.confidential') },
+])
+const sourceOptions = computed(() => [
+  { value: 'config', label: t('filter.source.config'), aliases: ['configuration'] },
+  { value: 'custom', label: t('filter.source.custom') },
+])
+// Only values some application actually has: an option that matches nothing is noise.
+const usedValues = (pick: (app: ApplicationDto) => string[] | null | undefined) =>
+  toOptions([...new Set(applications.value.flatMap((app) => pick(app) ?? []))].sort())
+const scopeOptions = computed(() => usedValues((app) => app.scopes))
+const roleOptions = computed(() => usedValues((app) => app.requiredRoles))
+const permissionOptions = computed(() => usedValues((app) => app.permissions))
+
+const filters = useGridFilters([
+  {
+    key: 'type',
+    label: t('field.client-type'),
+    icon: 'fad fa-shield-halved',
+    model: typeFilter,
+    empty: null,
+    options: typeOptions,
+  },
+  {
+    key: 'source',
+    label: t('filter.source'),
+    icon: 'fad fa-lock',
+    model: sourceFilter,
+    empty: null,
+    options: sourceOptions,
+  },
+  {
+    key: 'scope',
+    label: t('field.scopes'),
+    icon: 'fad fa-list-check',
+    model: scopeFilter,
+    empty: [],
+    options: scopeOptions,
+  },
+  {
+    key: 'role',
+    label: t('field.required-roles'),
+    icon: 'fad fa-key',
+    model: roleFilter,
+    empty: [],
+    options: roleOptions,
+  },
+  {
+    key: 'permission',
+    label: t('field.permissions'),
+    icon: 'fad fa-user-gear',
+    model: permissionFilter,
+    empty: [],
+    options: permissionOptions,
+  },
+])
+
+const hasAll = (values: string[] | null | undefined, wanted: string[]) =>
+  wanted.every((w) => values?.includes(w))
+
+// Free text matches name, client ID, type, scopes, permissions and required roles.
 const filteredApplications = computed(() => {
   const term = search.value.trim().toLowerCase()
-  if (!term) return applications.value
-  return applications.value.filter((app) =>
-    [
-      app.displayName,
-      app.clientId,
-      app.clientType,
-      ...(app.scopes ?? []),
-      ...(app.permissions ?? []),
-      ...(app.requiredRoles ?? []),
-    ].some((value) => value?.toLowerCase().includes(term)),
+  return applications.value.filter(
+    (app) =>
+      (!term ||
+        [
+          app.displayName,
+          app.clientId,
+          app.clientType,
+          ...(app.scopes ?? []),
+          ...(app.permissions ?? []),
+          ...(app.requiredRoles ?? []),
+        ].some((value) => value?.toLowerCase().includes(term))) &&
+      (typeFilter.value === null || app.clientType === typeFilter.value) &&
+      (sourceFilter.value === null ||
+        !!app.isConfigManaged === (sourceFilter.value === 'config')) &&
+      hasAll(app.scopes, scopeFilter.value) &&
+      hasAll(app.requiredRoles, roleFilter.value) &&
+      hasAll(app.permissions, permissionFilter.value),
   )
 })
+
+const { copy, isSupported: canCopy } = useClipboard()
+const copyClientId = async (app: ApplicationDto) => {
+  await copy(app.clientId)
+  toast.add({
+    severity: 'info',
+    summary: t('common:copy.copied.summary'),
+    life: 2000,
+    group: 'notifications',
+  })
+}
 
 const selectedApp = ref<ApplicationDto | null>(null)
 const showAppDialog = ref(false)
@@ -125,107 +209,189 @@ const deleteApplication = async (app: ApplicationDto) => {
       />
     </template>
     <div class="apps-content">
-      <FilterBar v-model:search="search" :search-placeholder="t('search.placeholder')" />
+      <GridFilterBar
+        v-model:search="search"
+        :search-placeholder="t('search.placeholder')"
+        :active-count="filters.activeCount.value"
+        :chips="filters.chips.value"
+        :tokens="filters.searchTokens.value"
+        :result-count="filteredApplications.length"
+        :total-count="applications.length"
+        @clear="filters.clear"
+        @clear-chip="filters.clearChip"
+        @apply-token="filters.applyToken"
+      >
+        <GridFilterField :label="t('field.client-type')" icon="fad fa-shield-halved">
+          <SelectButton
+            v-model="typeFilter"
+            :options="typeOptions"
+            option-label="label"
+            option-value="value"
+          />
+        </GridFilterField>
+        <GridFilterField :label="t('filter.source')" icon="fad fa-lock">
+          <SelectButton
+            v-model="sourceFilter"
+            :options="sourceOptions"
+            option-label="label"
+            option-value="value"
+          />
+        </GridFilterField>
+        <GridFilterField :label="t('field.scopes')" icon="fad fa-list-check">
+          <MultiSelect
+            v-model="scopeFilter"
+            :options="scopeOptions"
+            option-label="label"
+            option-value="value"
+            filter
+            display="chip"
+            :placeholder="t('filter.any')"
+          />
+        </GridFilterField>
+        <GridFilterField :label="t('field.required-roles')" icon="fad fa-key">
+          <MultiSelect
+            v-model="roleFilter"
+            :options="roleOptions"
+            option-label="label"
+            option-value="value"
+            filter
+            display="chip"
+            :placeholder="t('filter.any')"
+          />
+        </GridFilterField>
+        <GridFilterField :label="t('field.permissions')" icon="fad fa-user-gear">
+          <MultiSelect
+            v-model="permissionFilter"
+            :options="permissionOptions"
+            option-label="label"
+            option-value="value"
+            filter
+            display="chip"
+            :placeholder="t('filter.any')"
+          />
+        </GridFilterField>
+        <template #actions>
+          <Button
+            v-tooltip.top="t('admin:action.refresh')"
+            icon="fa-duotone fa-arrows-rotate"
+            text
+            severity="secondary"
+            :aria-label="t('admin:action.refresh')"
+            :loading="isLoading"
+            @click="loadApplications"
+          />
+        </template>
+      </GridFilterBar>
 
-      <div v-if="isLoading && applications.length === 0" class="loading-state">
-        <ProgressSpinner />
-        <p>{{ t('loading') }}</p>
-      </div>
-
-      <template v-else>
-        <template v-for="(app, index) in filteredApplications" :key="app.clientId">
-          <Divider v-if="index > 0" />
-
-          <div class="app-section">
-            <div class="subsection-header">
-              <div class="subsection-title">
-                <h3>{{ app.displayName || app.clientId }}</h3>
-                <Tag
-                  :value="
-                    app.clientType === 'confidential' ? t('type.confidential') : t('type.public')
-                  "
-                  :severity="app.clientType === 'confidential' ? 'warn' : 'info'"
-                />
-                <Tag
-                  v-if="app.isConfigManaged"
-                  :value="t('config-managed')"
-                  severity="secondary"
-                  icon="fa-duotone fa-lock"
-                />
-              </div>
-              <div class="subsection-actions">
-                <Button
-                  :icon="app.isConfigManaged ? 'fa-duotone fa-eye' : 'fa-duotone fa-pen'"
-                  text
-                  rounded
-                  severity="info"
-                  @click="viewApplication(app)"
-                  v-tooltip.top="app.isConfigManaged ? t('view') : t('edit')"
-                />
-                <Button
-                  v-if="!app.isConfigManaged"
-                  icon="fa-duotone fa-trash"
-                  text
-                  rounded
-                  severity="danger"
-                  :loading="deletingId === app.clientId"
-                  @click="deleteApplication(app)"
-                  v-tooltip.top="t('delete.tooltip')"
-                />
-              </div>
-            </div>
-
-            <div class="app-details-section">
-              <CopyField :label="t('field.client-id')" :value="app.clientId" />
-
-              <div class="detail-item">
-                <label>{{ t('field.scopes') }}</label>
-                <div class="roles-section">
-                  <Tag
-                    v-for="scope in app.scopes"
-                    :key="scope"
-                    :value="scope"
-                    severity="secondary"
-                  />
-                  <span v-if="!app.scopes?.length" class="no-roles">{{
-                    t('scopes.default-only')
-                  }}</span>
-                </div>
-              </div>
-
-              <div v-if="app.permissions?.length" class="detail-item">
-                <label>{{ t('field.permissions') }}</label>
-                <div class="roles-section">
-                  <Tag
-                    v-for="permission in app.permissions"
-                    :key="permission"
-                    :value="permission"
-                    severity="warn"
-                    icon="fa-duotone fa-key"
-                  />
-                </div>
-              </div>
-
-              <div class="detail-item">
-                <label>{{
-                  t('field.required-roles-count', { count: app.requiredRoles?.length || 0 })
-                }}</label>
-                <div class="roles-section">
-                  <Tag v-for="role in app.requiredRoles" :key="role" :value="role" />
-                  <span v-if="!app.requiredRoles?.length" class="no-roles">
-                    {{ t('roles.none-required') }}
-                  </span>
-                </div>
-              </div>
-            </div>
+      <DataTable
+        :value="filteredApplications"
+        :loading="isLoading && applications.length === 0"
+        data-key="clientId"
+        size="small"
+        sort-field="displayName"
+        :sort-order="1"
+        removable-sort
+        scrollable
+        class="compact-table"
+        :row-class="() => 'row-link'"
+        @row-click="viewApplication($event.data)"
+      >
+        <template #empty>
+          <div class="empty-state">
+            <i class="fa-duotone fa-box"></i>
+            <p>{{ search ? t('search.no-match', { search }) : t('empty') }}</p>
           </div>
         </template>
-
-        <div v-if="filteredApplications.length === 0" class="empty-state">
-          <i class="fa-duotone fa-box"></i>
-          <p>{{ search ? t('search.no-match', { search }) : t('empty') }}</p>
-        </div>
-      </template>
+        <Column field="displayName" :header="t('field.display-name')" sortable>
+          <template #body="{ data }">
+            <span class="app-name">{{ data.displayName || data.clientId }}</span>
+            <i
+              v-if="data.isConfigManaged"
+              v-tooltip.top="t('config-managed')"
+              class="fa-duotone fa-lock config-icon"
+              :aria-label="t('config-managed')"
+            ></i>
+          </template>
+        </Column>
+        <Column field="clientId" :header="t('field.client-id')" sortable>
+          <template #body="{ data }">
+            <span class="client-id">
+              <span class="cell-mono cell-ellipsis" :title="data.clientId">{{
+                data.clientId
+              }}</span>
+              <Button
+                v-if="canCopy"
+                icon="fa-duotone fa-copy"
+                text
+                rounded
+                size="small"
+                severity="secondary"
+                class="copy-button"
+                :aria-label="t('common:copy.tooltip', { label: t('field.client-id') })"
+                @click.stop="copyClientId(data)"
+              />
+            </span>
+          </template>
+        </Column>
+        <Column field="clientType" :header="t('column.type')" sortable>
+          <template #body="{ data }">
+            <Tag
+              :value="
+                data.clientType === 'confidential' ? t('type.confidential') : t('type.public')
+              "
+              :severity="data.clientType === 'confidential' ? 'warn' : 'info'"
+            />
+          </template>
+        </Column>
+        <Column :header="t('field.scopes')">
+          <template #body="{ data }">
+            <TagList :items="data.scopes" :max="2" :empty="t('scopes.default-only')" />
+          </template>
+        </Column>
+        <Column :header="t('field.permissions')">
+          <template #body="{ data }">
+            <TagList :items="data.permissions" :max="1" severity="warn" empty="—" />
+          </template>
+        </Column>
+        <Column :header="t('field.required-roles')">
+          <template #body="{ data }">
+            <TagList
+              :items="data.requiredRoles"
+              :max="2"
+              severity="info"
+              :empty="t('roles.any-user')"
+            />
+          </template>
+        </Column>
+        <Column header-style="width: 5rem" body-class="actions-cell">
+          <template #body="{ data }">
+            <div class="action-buttons" @click.stop>
+              <Button
+                :icon="data.isConfigManaged ? 'fa-duotone fa-eye' : 'fa-duotone fa-pen'"
+                text
+                rounded
+                size="small"
+                severity="info"
+                :aria-label="data.isConfigManaged ? t('view') : t('edit')"
+                @click="viewApplication(data)"
+                v-tooltip.top="data.isConfigManaged ? t('view') : t('edit')"
+              />
+              <Button
+                v-if="!data.isConfigManaged"
+                icon="fa-duotone fa-trash"
+                text
+                rounded
+                size="small"
+                severity="danger"
+                :aria-label="t('delete.tooltip')"
+                :loading="deletingId === data.clientId"
+                @click="deleteApplication(data)"
+                v-tooltip.top="t('delete.tooltip')"
+              />
+            </div>
+          </template>
+        </Column>
+      </DataTable>
     </div>
   </AdminPage>
 
@@ -243,51 +409,32 @@ const deleteApplication = async (app: ApplicationDto) => {
 
 <style lang="scss" scoped>
 @use '../Account/account-shared.scss' as *;
+@use './Shared/admin-table.scss' as *;
 
 .apps-content {
   display: flex;
   flex-direction: column;
-  gap: 0;
+  gap: 0.75rem;
 }
 
-.filter-bar {
-  margin-bottom: 0.5rem;
+.app-name {
+  font-weight: 600;
 }
 
-.app-section {
-  display: flex;
-  flex-direction: column;
-  gap: 1rem;
+.config-icon {
+  margin-left: 0.4rem;
+  color: var(--p-text-muted-color);
+  font-size: 0.75rem;
 }
 
-.app-details-section {
-  display: flex;
-  flex-direction: column;
-  gap: 1rem;
-  padding-bottom: 0.5rem;
-}
+.client-id {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.1rem;
 
-.detail-item {
-  display: flex;
-  flex-direction: column;
-  gap: 0.5rem;
-
-  label {
-    font-weight: 600;
-    font-size: 0.9rem;
-    color: var(--text-color-secondary);
-  }
-
-  .roles-section {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.5rem;
-
-    .no-roles {
-      color: var(--text-color-secondary);
-      font-size: 0.9rem;
-      padding: 0.5rem 0;
-    }
+  .copy-button {
+    width: 1.75rem;
+    height: 1.75rem;
   }
 }
 </style>

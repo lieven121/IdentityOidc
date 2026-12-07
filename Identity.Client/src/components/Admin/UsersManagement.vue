@@ -56,6 +56,35 @@ const statusOptions = computed(() => [
   { label: t('status.no-mfa'), value: UserStatusFilter.NoTwoFactor },
 ])
 
+// The status values as filter options, without "All" (that is the empty filter).
+const statusTokenOptions = computed(() =>
+  statusOptions.value
+    .filter((o) => o.value !== UserStatusFilter.All)
+    .map((o) => ({
+      ...o,
+      aliases: Object.keys(statusQueryValues).filter((k) => statusQueryValues[k] === o.value),
+    })),
+)
+
+const filters = useGridFilters([
+  {
+    key: 'role',
+    label: t('filter.label.role'),
+    icon: 'fad fa-key',
+    model: roleFilter,
+    empty: null,
+    options: () => allRoles.value.map((role) => ({ value: role, label: role })),
+  },
+  {
+    key: 'status',
+    label: t('filter.label.status'),
+    icon: 'fad fa-circle-half-stroke',
+    model: statusFilter,
+    empty: UserStatusFilter.All,
+    options: statusTokenOptions,
+  },
+])
+
 const sortFields: Record<string, UserSortField> = {
   email: UserSortField.Email,
   username: UserSortField.Username,
@@ -372,22 +401,50 @@ const handleCreateUser = async () => {
     </template>
 
     <div class="users-content">
-      <FilterBar v-model:search="search" :search-placeholder="t('search.placeholder')">
-        <Select
-          v-model="roleFilter"
-          :options="allRoles"
-          :placeholder="t('filter.role')"
-          show-clear
-          class="filter-field"
-        />
-        <Select
-          v-model="statusFilter"
-          :options="statusOptions"
-          option-label="label"
-          option-value="value"
-          class="filter-field"
-        />
-      </FilterBar>
+      <GridFilterBar
+        v-model:search="search"
+        :search-placeholder="t('search.placeholder')"
+        :active-count="filters.activeCount.value"
+        :chips="filters.chips.value"
+        :tokens="filters.searchTokens.value"
+        :can-reset="filters.canReset.value"
+        @clear="filters.clear"
+        @reset="filters.reset"
+        @clear-chip="filters.clearChip"
+        @apply-token="filters.applyToken"
+      >
+        <GridFilterField :label="t('filter.label.role')" icon="fad fa-key">
+          <Select
+            v-model="roleFilter"
+            :options="allRoles"
+            :placeholder="t('filter.role')"
+            show-clear
+            filter
+          />
+        </GridFilterField>
+        <GridFilterField :label="t('filter.label.status')" icon="fad fa-circle-half-stroke">
+          <Select
+            v-model="statusFilter"
+            :options="statusOptions"
+            option-label="label"
+            option-value="value"
+          />
+        </GridFilterField>
+        <template #actions>
+          <Button
+            v-tooltip.top="t('admin:action.refresh')"
+            icon="fa-duotone fa-arrows-rotate"
+            text
+            severity="secondary"
+            :aria-label="t('admin:action.refresh')"
+            :loading="table.isLoading.value"
+            @click="table.reload()"
+          />
+          <span class="result-total">{{
+            t('result-total', { count: table.totalRecords.value })
+          }}</span>
+        </template>
+      </GridFilterBar>
 
       <div v-if="selection.length" class="bulk-toolbar">
         <span class="bulk-count">{{ t('bulk.selected', { count: selection.length }) }}</span>
@@ -463,8 +520,8 @@ const handleCreateUser = async () => {
         v-model:selection="selection"
         v-bind="table.tableProps.value"
         data-key="id"
-        striped-rows
-        class="users-table"
+        size="small"
+        class="users-table compact-table"
         @page="table.onPage"
         @sort="table.onSort"
       >
@@ -481,18 +538,20 @@ const handleCreateUser = async () => {
               <Avatar
                 :label="data.username?.[0]?.toUpperCase()"
                 shape="circle"
-                style="background-color: var(--primary-color)"
+                class="user-avatar"
               />
               <span class="username">{{ data.username }}</span>
             </RouterLink>
           </template>
         </Column>
-        <Column field="email" :header="t('column.email')" sortable />
+        <Column field="email" :header="t('column.email')" sortable>
+          <template #body="{ data }">
+            <span class="cell-ellipsis" :title="data.email">{{ data.email }}</span>
+          </template>
+        </Column>
         <Column :header="t('column.roles')">
           <template #body="{ data }">
-            <div class="tags-cell">
-              <Tag v-for="role in data.roles" :key="role" :value="role" severity="secondary" />
-            </div>
+            <TagList :items="data.roles" />
           </template>
         </Column>
         <Column :header="t('column.status')">
@@ -507,14 +566,15 @@ const handleCreateUser = async () => {
               />
               <Tag
                 v-if="data.twoFactorEnabled"
-                :value="t('status.2fa')"
+                v-tooltip.top="t('status.2fa')"
                 severity="info"
                 icon="fa-duotone fa-shield-check"
+                :aria-label="t('status.2fa')"
               />
             </div>
           </template>
         </Column>
-        <Column :header="t('column.actions')" header-style="width: 6rem">
+        <Column header-style="width: 5rem" body-class="actions-cell">
           <template #body="{ data }">
             <div class="action-buttons">
               <Button
@@ -523,6 +583,7 @@ const handleCreateUser = async () => {
                 icon="fa-duotone fa-pen"
                 text
                 rounded
+                size="small"
                 severity="info"
                 :aria-label="t('edit')"
                 v-tooltip.top="t('edit')"
@@ -532,6 +593,7 @@ const handleCreateUser = async () => {
                 icon="fa-duotone fa-circle-check"
                 text
                 rounded
+                size="small"
                 severity="success"
                 :disabled="isAccountActionBusy"
                 @click="setActive(data, true)"
@@ -542,6 +604,7 @@ const handleCreateUser = async () => {
                 icon="fa-duotone fa-ban"
                 text
                 rounded
+                size="small"
                 severity="danger"
                 :disabled="isAccountActionBusy"
                 @click="setActive(data, false)"
@@ -610,6 +673,7 @@ const handleCreateUser = async () => {
 
 <style lang="scss" scoped>
 @use '../Account/account-shared.scss' as *;
+@use './Shared/admin-table.scss' as *;
 
 .users-content {
   display: flex;
@@ -637,10 +701,18 @@ const handleCreateUser = async () => {
   }
 }
 
+.result-total {
+  margin-left: auto;
+  color: var(--p-text-muted-color);
+  font-size: var(--font-size-base);
+  white-space: nowrap;
+}
+
 .user-cell {
   display: flex;
   align-items: center;
-  gap: 0.75rem;
+  gap: 0.5rem;
+  white-space: nowrap;
   color: inherit;
   text-decoration: none;
 
@@ -649,15 +721,17 @@ const handleCreateUser = async () => {
     text-decoration: underline;
   }
 
+  .user-avatar {
+    width: 1.5rem;
+    height: 1.5rem;
+    font-size: 0.75rem;
+    background-color: var(--primary-color);
+    color: var(--p-primary-contrast-color);
+  }
+
   .username {
     font-weight: 600;
   }
-}
-
-.tags-cell {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.35rem;
 }
 
 .checkbox-field {

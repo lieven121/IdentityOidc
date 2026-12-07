@@ -39,7 +39,6 @@ const result = ref<'all' | 'success' | 'failure'>('all')
 const userFilter = ref('')
 const clientFilter = ref('')
 const ipFilter = ref('')
-const showMore = ref(false)
 
 const textFilters = computed(() => [userFilter.value, clientFilter.value, ipFilter.value])
 const debouncedText = refDebounced(textFilters, 300)
@@ -48,7 +47,10 @@ const events = ref<AuditEventInfo[]>([])
 const eventOptions = computed(() =>
   events.value
     .filter((e) => e.category !== undefined && props.categories.includes(e.category))
-    .filter((e) => selectedCategories.value.length === 0 || selectedCategories.value.includes(e.category!))
+    .filter(
+      (e) =>
+        selectedCategories.value.length === 0 || selectedCategories.value.includes(e.category!),
+    )
     .map((e) => ({ value: e.name, label: t(eventKey(e.name), { defaultValue: e.name }) })),
 )
 const categoryOptions = computed(() =>
@@ -113,26 +115,63 @@ const table = useServerTable<AuditLogEntryDto>(
 const notify = (severity: 'success' | 'error', summary: string) =>
   toast.add({ severity, summary, life: 4000, group: 'notifications' })
 
-const hasFilters = computed(
-  () =>
-    !!dateRange.value ||
-    selectedCategories.value.length > 0 ||
-    selectedEvents.value.length > 0 ||
-    result.value !== 'all' ||
-    textFilters.value.some((v) => v.trim()) ||
-    !!table.search.value,
-)
+const formatDate = (date: Date | null | undefined) => (date ? date.toLocaleDateString() : '…')
 
-const resetFilters = () => {
-  dateRange.value = null
-  selectedCategories.value = []
-  selectedEvents.value = []
-  result.value = 'all'
-  userFilter.value = ''
-  clientFilter.value = ''
-  ipFilter.value = ''
-  table.search.value = ''
-}
+const filters = useGridFilters([
+  {
+    key: 'date',
+    label: t('filter.date-range'),
+    icon: 'fad fa-calendar',
+    model: dateRange,
+    empty: null,
+    token: false,
+    format: (range: (Date | null)[] | null) =>
+      range?.[1] && range[1] !== range[0]
+        ? `${formatDate(range[0])} – ${formatDate(range[1])}`
+        : formatDate(range?.[0]),
+  },
+  ...(props.variant === 'audit'
+    ? [
+        {
+          key: 'category',
+          label: t('filter.category'),
+          icon: 'fad fa-folder',
+          model: selectedCategories,
+          empty: [],
+          options: categoryOptions,
+        },
+      ]
+    : []),
+  {
+    key: 'event',
+    label: t('filter.event'),
+    icon: 'fad fa-bolt',
+    model: selectedEvents,
+    empty: [],
+    options: eventOptions,
+  },
+  {
+    key: 'result',
+    label: t('column.result'),
+    icon: 'fad fa-circle-check',
+    model: result,
+    empty: 'all',
+    options: () => resultOptions.value.filter((o) => o.value !== 'all'),
+  },
+  ...(props.userId
+    ? []
+    : [
+        { key: 'user', label: t('column.user'), icon: 'fad fa-user', model: userFilter, empty: '' },
+      ]),
+  {
+    key: 'app',
+    label: t('filter.client'),
+    icon: 'fad fa-box',
+    model: clientFilter,
+    empty: '',
+  },
+  { key: 'ip', label: t('filter.ip'), icon: 'fad fa-network-wired', model: ipFilter, empty: '' },
+])
 
 onMounted(async () => {
   try {
@@ -185,7 +224,10 @@ const detailRows = computed(() => {
     { label: t('column.time'), value: formatDateTime(e.timestamp) },
     { label: t('column.event'), value: eventLabel(e.eventName) },
     { label: t('detail.event-id'), value: `${e.eventId} (${e.eventName})` },
-    { label: t('column.category'), value: e.category === undefined ? '' : t(categoryKeys[e.category]) },
+    {
+      label: t('column.category'),
+      value: e.category === undefined ? '' : t(categoryKeys[e.category]),
+    },
     { label: t('column.result'), value: e.success ? t('result.success') : t('result.failure') },
     { label: t('column.user'), value: e.userEmail },
     { label: t('detail.user-id'), value: e.userId, mono: true },
@@ -203,66 +245,71 @@ defineExpose({ reload: table.reload })
 
 <template>
   <div class="audit-log-table">
-    <FilterBar v-model:search="table.search.value" :search-placeholder="t('filter.search')">
-      <DatePicker
-        v-model="dateRange"
-        selection-mode="range"
-        :manual-input="false"
-        show-button-bar
-        show-icon
-        icon-display="input"
-        :placeholder="t('filter.date-range')"
-        :aria-label="t('filter.date-range')"
-        class="filter-field"
-      />
-      <MultiSelect
+    <GridFilterBar
+      v-model:search="table.search.value"
+      :search-placeholder="t('filter.search')"
+      :active-count="filters.activeCount.value"
+      :chips="filters.chips.value"
+      :tokens="filters.searchTokens.value"
+      @clear="filters.clear"
+      @clear-chip="filters.clearChip"
+      @apply-token="filters.applyToken"
+    >
+      <GridFilterField :label="t('filter.date-range')" icon="fad fa-calendar">
+        <DatePicker
+          v-model="dateRange"
+          selection-mode="range"
+          :manual-input="false"
+          show-button-bar
+          show-icon
+          icon-display="input"
+          :placeholder="t('filter.date-range')"
+        />
+      </GridFilterField>
+      <GridFilterField
         v-if="variant === 'audit'"
-        v-model="selectedCategories"
-        :options="categoryOptions"
-        option-label="label"
-        option-value="value"
-        :placeholder="t('filter.category')"
-        :aria-label="t('filter.category')"
-        :max-selected-labels="2"
-        class="filter-field"
-      />
-      <MultiSelect
-        v-model="selectedEvents"
-        :options="eventOptions"
-        option-label="label"
-        option-value="value"
-        filter
-        :placeholder="t('filter.event')"
-        :aria-label="t('filter.event')"
-        :max-selected-labels="1"
-        class="filter-field"
-      />
-      <Select
-        v-model="result"
-        :options="resultOptions"
-        option-label="label"
-        option-value="value"
-        :aria-label="t('column.result')"
-        class="filter-field"
-      />
-      <template #end>
-        <Button
-          :label="t('filter.more')"
-          icon="fa-duotone fa-filter"
-          text
-          severity="secondary"
-          :aria-expanded="showMore"
-          @click="showMore = !showMore"
+        :label="t('filter.category')"
+        icon="fad fa-folder"
+      >
+        <MultiSelect
+          v-model="selectedCategories"
+          :options="categoryOptions"
+          option-label="label"
+          option-value="value"
+          display="chip"
+          :placeholder="t('filter.any')"
         />
-        <Button
-          v-if="hasFilters"
-          v-tooltip.top="t('filter.reset')"
-          icon="fa-duotone fa-filter-circle-xmark"
-          text
-          severity="secondary"
-          :aria-label="t('filter.reset')"
-          @click="resetFilters"
+      </GridFilterField>
+      <GridFilterField :label="t('filter.event')" icon="fad fa-bolt">
+        <MultiSelect
+          v-model="selectedEvents"
+          :options="eventOptions"
+          option-label="label"
+          option-value="value"
+          filter
+          :max-selected-labels="2"
+          :placeholder="t('filter.any')"
         />
+      </GridFilterField>
+      <GridFilterField :label="t('column.result')" icon="fad fa-circle-check">
+        <SelectButton
+          v-model="result"
+          :options="resultOptions"
+          option-label="label"
+          option-value="value"
+          :allow-empty="false"
+        />
+      </GridFilterField>
+      <GridFilterField v-if="!userId" :label="t('column.user')" icon="fad fa-user">
+        <InputText v-model="userFilter" :placeholder="t('filter.user')" />
+      </GridFilterField>
+      <GridFilterField :label="t('filter.client')" icon="fad fa-box">
+        <InputText v-model="clientFilter" />
+      </GridFilterField>
+      <GridFilterField :label="t('filter.ip')" icon="fad fa-network-wired">
+        <InputText v-model="ipFilter" />
+      </GridFilterField>
+      <template #actions>
         <Button
           v-tooltip.top="t('admin:action.refresh')"
           icon="fa-duotone fa-arrows-rotate"
@@ -281,38 +328,15 @@ defineExpose({ reload: table.reload })
           @click="exportCsv"
         />
       </template>
-    </FilterBar>
-
-    <FilterBar v-if="showMore" class="more-filters">
-      <InputText
-        v-if="!userId"
-        v-model="userFilter"
-        :placeholder="t('filter.user')"
-        :aria-label="t('filter.user')"
-        class="filter-field"
-      />
-      <InputText
-        v-model="clientFilter"
-        :placeholder="t('filter.client')"
-        :aria-label="t('filter.client')"
-        class="filter-field"
-      />
-      <InputText
-        v-model="ipFilter"
-        :placeholder="t('filter.ip')"
-        :aria-label="t('filter.ip')"
-        class="filter-field"
-      />
-    </FilterBar>
+    </GridFilterBar>
 
     <DataTable
       v-bind="table.tableProps.value"
       data-key="id"
-      striped-rows
       size="small"
       selection-mode="single"
       :meta-key-selection="false"
-      class="log-table"
+      class="log-table compact-table"
       scrollable
       @page="table.onPage"
       @sort="table.onSort"
@@ -379,7 +403,10 @@ defineExpose({ reload: table.reload })
       <Button
         v-if="selected?.userId && !userId"
         as="router-link"
-        :to="{ name: RouteNames.AdminUsers, query: { search: selected.userEmail ?? selected.userId } }"
+        :to="{
+          name: RouteNames.AdminUsers,
+          query: { search: selected.userEmail ?? selected.userId },
+        }"
         :label="t('detail.open-user')"
         icon="fa-duotone fa-user"
         text
@@ -391,6 +418,7 @@ defineExpose({ reload: table.reload })
 <style lang="scss" scoped>
 @use '../../Account/account-shared.scss' as *;
 @use './log-shared.scss' as *;
+@use '../Shared/admin-table.scss' as *;
 
 .audit-log-table {
   display: flex;

@@ -1,4 +1,8 @@
 {
+  "column.flags": "Propriétés",
+  "column.members": "Membres",
+  "column.name": "Rôle",
+  "column.require-2fa": "Exiger la 2FA",
   "config-managed": "Géré par la configuration",
   "create.button": "Créer un rôle",
   "create.submit": "Créer",
@@ -10,7 +14,13 @@
   "delete.tooltip": "Supprimer",
   "description": "Définissez et gérez des rôles pour contrôler l'accès à la plateforme. Les rôles définis dans la configuration ne peuvent être ni renommés ni supprimés.",
   "empty": "Aucun rôle trouvé",
-  "loading": "Chargement des rôles...",
+  "filter.has-members": "A des membres",
+  "filter.no": "Non",
+  "filter.source": "Source",
+  "filter.source.config": "Configuration",
+  "filter.source.custom": "Créé ici",
+  "filter.two-factor": "2FA obligatoire",
+  "filter.yes": "Oui",
   "members.add": "Ajouter",
   "members.config-user": "Utilisateur configuré",
   "members.config-user-hint": "Les rôles des utilisateurs de OpenIddict:Users sont resynchronisés depuis la configuration à chaque démarrage.",
@@ -51,6 +61,5 @@
   "two-factor.enable.submit": "Exiger la 2FA",
   "two-factor.enable.title": "Exiger l'authentification à deux facteurs",
   "two-factor.tag": "2FA obligatoire",
-  "two-factor.toggle": "Exiger l'authentification à deux facteurs pour les membres",
-  "user-count": "{{count}} utilisateur(s)"
+  "two-factor.toggle": "Exiger l'authentification à deux facteurs pour les membres"
 }

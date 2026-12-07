@@ -26,8 +26,29 @@ const debouncedCategory = refDebounced(categoryFilter, 300)
 const capacity = ref<number | null>(null)
 
 const levelOptions = computed(() =>
-  Object.entries(levelKeys).map(([value, key]) => ({ value: Number(value) as LogLevel, label: t(key) })),
+  Object.entries(levelKeys).map(([value, key]) => ({
+    value: Number(value) as LogLevel,
+    label: t(key),
+  })),
 )
+const filters = useGridFilters([
+  {
+    key: 'level',
+    label: t('filter.level'),
+    icon: 'fad fa-signal',
+    model: minLevel,
+    empty: null,
+    options: levelOptions,
+  },
+  {
+    key: 'logger',
+    label: t('column.logger'),
+    icon: 'fad fa-folder-tree',
+    model: categoryFilter,
+    empty: '',
+  },
+])
+
 const levelLabel = (level: LogLevel | undefined) =>
   level === undefined ? '' : t(levelKeys[level] ?? '', { defaultValue: String(level) })
 
@@ -40,7 +61,11 @@ const currentFilter = (search: string) => ({
 const table = useServerTable<AppLogEntryDto>(
   (query) =>
     adminClient.admin_SearchAppLogs(
-      new AppLogFilter({ ...currentFilter(query.search), page: query.page, pageSize: query.pageSize }),
+      new AppLogFilter({
+        ...currentFilter(query.search),
+        page: query.page,
+        pageSize: query.pageSize,
+      }),
     ),
   {
     sortField: 'timestamp',
@@ -142,24 +167,30 @@ const showDetail = computed({
     </template>
 
     <div class="app-logs">
-      <FilterBar v-model:search="table.search.value" :search-placeholder="t('filter.app-search')">
-        <Select
-          v-model="minLevel"
-          :options="levelOptions"
-          option-label="label"
-          option-value="value"
-          show-clear
-          :placeholder="t('filter.level')"
-          :aria-label="t('filter.level')"
-          class="filter-field"
-        />
-        <InputText
-          v-model="categoryFilter"
-          :placeholder="t('filter.logger')"
-          :aria-label="t('filter.logger')"
-          class="filter-field"
-        />
-        <template #end>
+      <GridFilterBar
+        v-model:search="table.search.value"
+        :search-placeholder="t('filter.app-search')"
+        :active-count="filters.activeCount.value"
+        :chips="filters.chips.value"
+        :tokens="filters.searchTokens.value"
+        @clear="filters.clear"
+        @clear-chip="filters.clearChip"
+        @apply-token="filters.applyToken"
+      >
+        <GridFilterField :label="t('filter.level')" icon="fad fa-signal">
+          <Select
+            v-model="minLevel"
+            :options="levelOptions"
+            option-label="label"
+            option-value="value"
+            show-clear
+            :placeholder="t('filter.any')"
+          />
+        </GridFilterField>
+        <GridFilterField :label="t('column.logger')" icon="fad fa-folder-tree">
+          <InputText v-model="categoryFilter" :placeholder="t('filter.logger')" />
+        </GridFilterField>
+        <template #actions>
           <div class="auto-refresh">
             <ToggleSwitch v-model="autoRefresh" input-id="app-log-auto-refresh" />
             <label for="app-log-auto-refresh">{{ t('auto-refresh') }}</label>
@@ -182,17 +213,16 @@ const showDetail = computed({
             @click="exportCsv"
           />
         </template>
-      </FilterBar>
+      </GridFilterBar>
 
       <DataTable
         v-bind="table.tableProps.value"
         :sort-field="undefined"
         data-key="id"
-        striped-rows
         size="small"
         selection-mode="single"
         :meta-key-selection="false"
-        class="log-table"
+        class="log-table compact-table"
         scrollable
         @page="table.onPage"
         @row-select="selected = $event.data"
@@ -269,6 +299,7 @@ const showDetail = computed({
 <style lang="scss" scoped>
 @use '../../Account/account-shared.scss' as *;
 @use './log-shared.scss' as *;
+@use '../Shared/admin-table.scss' as *;
 
 .app-logs {
   display: flex;

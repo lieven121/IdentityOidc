@@ -1,4 +1,8 @@
 {
+  "column.flags": "Eigenschappen",
+  "column.members": "Leden",
+  "column.name": "Rol",
+  "column.require-2fa": "2FA verplichten",
   "config-managed": "Beheerd door configuratie",
   "create.button": "Rol aanmaken",
   "create.submit": "Aanmaken",
@@ -10,7 +14,13 @@
   "delete.tooltip": "Verwijderen",
   "description": "Definieer en beheer rollen om de toegang op het platform te regelen. Rollen uit de configuratie kunnen niet worden hernoemd of verwijderd.",
   "empty": "Geen rollen gevonden",
-  "loading": "Rollen laden...",
+  "filter.has-members": "Heeft leden",
+  "filter.no": "Nee",
+  "filter.source": "Bron",
+  "filter.source.config": "Configuratie",
+  "filter.source.custom": "Hier aangemaakt",
+  "filter.two-factor": "2FA verplicht",
+  "filter.yes": "Ja",
   "members.add": "Toevoegen",
   "members.config-user": "Geconfigureerde gebruiker",
   "members.config-user-hint": "De rollen van gebruikers in OpenIddict:Users worden bij elke start opnieuw uit de configuratie gesynchroniseerd.",
@@ -51,6 +61,5 @@
   "two-factor.enable.submit": "2FA verplichten",
   "two-factor.enable.title": "Tweestapsverificatie verplichten",
   "two-factor.tag": "2FA verplicht",
-  "two-factor.toggle": "Tweestapsverificatie verplichten voor leden",
-  "user-count": "{{count}} gebruiker(s)"
+  "two-factor.toggle": "Tweestapsverificatie verplichten voor leden"
 }
